@@ -124,6 +124,7 @@ def create_app(
         if not app.testing:
             collector.start()  # 1 回だけ。最初に見るまで COLLECT_SECONDS 待つ
             filler.start()  # 1 回だけ。プレイヤーの通算が求められるまで待つ
+            activity.warm()  # 最初のプレイヤー・試合ページが物差しを読む 30 秒を待たないように
 
     @app.before_request
     def _language():
