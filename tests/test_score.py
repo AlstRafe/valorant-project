@@ -145,6 +145,16 @@ class YardstickTest(unittest.TestCase):
         self.assertEqual(every[1], 5000)
         self.assertEqual((every[0]["acs"][0], every[0]["acs"][-1], len(every[0]["acs"])), (0.0, 4999.0, STICK_POINTS))
 
+    def test_a_page_can_save_matches_while_the_yardstick_is_read(self):
+        # 物差しを読む間も試合を書ける（書き込みのロックを持たない。前は試合ページが 22 秒待った）
+        self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
+        rows = self.activity._select("SELECT acs FROM lines ORDER BY acs", ())
+        next(rows)
+        self.assertTrue(self.activity._lock.acquire(timeout=1), "the writers' lock is free")
+        self.activity._lock.release()
+        self.assertEqual(self.activity.seen([match(999)]), 1)
+        self.assertEqual(sum(1 for _ in rows), LINES_ENOUGH - 1, "the read goes on from where it was")
+
     def test_one_thread_reads_while_the_others_answer_from_the_last_yardstick(self):
         self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
         self.activity.yardstick(16)

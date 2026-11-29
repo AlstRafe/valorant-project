@@ -276,6 +276,10 @@ class Activity:
         self._yardsticks: tuple[float, dict[str, tuple[dict, int]]] | None = None
         #: 物差しを読み直すのは 1 スレッドだけ（ほかは前の物差しで答える）
         self._sticks_building = threading.Lock()
+        #: 大きな集計の読み（物差し・エージェント・構成・マップ）は 1 つずつ、別の接続で流し読む: 同時に何本も
+        #: 50 万行を読むとメモリが足りず、書き込み（_lock）を待たせるとページが止まる（2026-11-29）
+        self._reading = threading.RLock()
+        self._reader: sqlite3.Connection | None = None
         #: 物差しを裏で読んでいるスレッド（テストが待つ）
         self._sticks_reader: threading.Thread | None = None
         self._pruned = 0.0
@@ -286,6 +290,8 @@ class Activity:
         if self._db is None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._db = sqlite3.connect(self.path, check_same_thread=False)
+            # WAL: 大きな集計を読んでいる間も試合を書ける（読む側と書く側が互いを待たない）
+            self._db.execute("PRAGMA journal_mode=WAL")
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS matches (
@@ -508,32 +514,24 @@ class Activity:
         if kept and now - kept[0] < 300:
             return kept[1]
         since = int(now - WINDOW_DAYS * 86400)
-        try:
-            with self._lock:
-                rows = (
-                    self._connect()
-                    .execute(
-                        "SELECT match, agent, won, tier, map FROM picks WHERE queue = ? AND started >= ?",
-                        (queue, since),
-                    )
-                    .fetchall()
-                )
-        except sqlite3.Error:
-            rows = []
-        if band_name:
-            rows = [row for row in rows if band(row[3]) == band_name]
         maps: dict[str, set] = {}
-        for row in rows:
-            if row[4]:
-                maps.setdefault(row[4], set()).add(row[0])
-        if map_id:
-            rows = [row for row in rows if row[4] == map_id]
-        matches = len({row[0] for row in rows})
+        seen: set[str] = set()
         counts: dict[str, list[int]] = {}
-        for _, agent, won, _, _ in rows:
-            counts.setdefault(agent, [0, 0])
-            counts[agent][0] += 1
-            counts[agent][1] += won
+        # 1 行ずつ数える（全部を一覧にすると 1 回で 100 MB を超える）
+        for match, agent, won, tier, place in self._select(
+            "SELECT match, agent, won, tier, map FROM picks WHERE queue = ? AND started >= ?", (queue, since)
+        ):
+            if band_name and band(tier) != band_name:
+                continue
+            if place:
+                maps.setdefault(place, set()).add(match)
+            if map_id and place != map_id:
+                continue
+            seen.add(match)
+            counted = counts.setdefault(agent, [0, 0])
+            counted[0] += 1
+            counted[1] += won
+        matches = len(seen)
         listed = [
             {
                 "agent": agent,
@@ -549,13 +547,18 @@ class Activity:
         self._summary[key] = (now, found)
         return found
 
-    def _select(self, query: str, params: tuple) -> list:
-        """読むだけの問い合わせの行（読めなければ空: 数字はおまけ）。"""
-        try:
-            with self._lock:
-                return self._connect().execute(query, params).fetchall()
-        except sqlite3.Error:
-            return []
+    def _select(self, query: str, params: tuple):
+        """読むだけの問い合わせの行を 1 行ずつ（読めなければそこまで: 数字はおまけ）。大きな集計の読みは
+        1 つずつ、書き込みとは別の接続で（_reading）。最後まで読むこと。"""
+        with self._reading:
+            try:
+                if self._reader is None:
+                    with self._lock:
+                        self._connect()  # 表を作る
+                    self._reader = sqlite3.connect(self.path, check_same_thread=False)
+                yield from self._reader.execute(query, params)
+            except sqlite3.Error:
+                return
 
     def _kept(self, key: tuple, seconds: float = 300):
         """数分持つ集計（無いか古ければ None）。"""
@@ -577,7 +580,9 @@ class Activity:
             "SELECT map, atk, rounds, sites FROM sides WHERE queue = ? AND started >= ?", (queue, since)
         )
         maps: dict[str, dict] = {}
+        counted_rows = 0
         for map_id, won, played, sites in rows:
+            counted_rows += 1
             item = maps.setdefault(map_id, {"matches": 0, "atk": [0, 0], "sites": {}})
             item["matches"] += 1
             item["atk"][0] += won
@@ -591,7 +596,7 @@ class Activity:
                     total = item["sites"].setdefault(str(site), [0, 0])
                     total[0] += to_int(counted[0])
                     total[1] += to_int(counted[1])
-        found = {"matches": len(rows), "maps": maps}
+        found = {"matches": counted_rows, "maps": maps}
         self._summary[key] = (self.clock(), found)
         return found
 
@@ -759,17 +764,14 @@ class Activity:
         last = STICK_POINTS - 1
         found: dict[str, tuple[dict, int]] = {}
         try:
-            with self._lock:
-                # +started: 索引で 50 万行を飛び飛びに読むより、表を順に読むほうがずっと速い
-                rows = (
-                    self._connect()
-                    .execute(
-                        f"SELECT tier, COUNT(*), {', '.join(f'COUNT({stat})' for stat in LINE_STATS)}"
-                        " FROM lines WHERE +started >= ? GROUP BY tier",
-                        (since,),
-                    )
-                    .fetchall()
+            # +started: 索引で 50 万行を飛び飛びに読むより、表を順に読むほうがずっと速い
+            rows = list(
+                self._select(
+                    f"SELECT tier, COUNT(*), {', '.join(f'COUNT({stat})' for stat in LINE_STATS)}"
+                    " FROM lines WHERE +started >= ? GROUP BY tier",
+                    (since,),
                 )
+            )
             totals: dict[str, list[int]] = {}
             for tier, *counts in rows:
                 for key in {"", bands.get(tier, "")}:
@@ -780,19 +782,20 @@ class Activity:
             for index, stat in enumerate(LINE_STATS, start=1):
                 # 帯ごとに [これまでの数, 件数 - 1, 次に残す順番 k, 残した値]
                 state = {key: [0, sums[index] - 1, 0, []] for key, sums in totals.items() if sums[index]}
-                with self._lock:
-                    cursor = self._connect().execute(
-                        f"SELECT tier, {stat} FROM lines WHERE +started >= ? AND {stat} IS NOT NULL ORDER BY {stat}",
-                        (since,),
-                    )
-                    for tier, value in cursor:
-                        for key in ("", bands.get(tier, "")) if tier in bands else ("",):
-                            seen = state[key]
-                            # 件数が STICK_POINTS 以下なら全部、多ければ k*(n-1)//last 番目だけ
-                            if seen[1] < STICK_POINTS or seen[0] == seen[2] * seen[1] // last:
-                                seen[3].append(float(value))
-                                seen[2] += 1
-                            seen[0] += 1
+                # 数値ごとに読みを手放す（その間にほかの集計が読める）。数えた後に入った成績は数えない
+                for tier, value in self._select(
+                    f"SELECT tier, {stat} FROM lines WHERE +started >= ? AND {stat} IS NOT NULL ORDER BY {stat}",
+                    (since,),
+                ):
+                    for key in ("", bands.get(tier, "")) if tier in bands else ("",):
+                        seen = state.get(key)
+                        if seen is None or seen[0] > seen[1]:
+                            continue
+                        # 件数が STICK_POINTS 以下なら全部、多ければ k*(n-1)//last 番目だけ
+                        if seen[1] < STICK_POINTS or seen[0] == seen[2] * seen[1] // last:
+                            seen[3].append(float(value))
+                            seen[2] += 1
+                        seen[0] += 1
                 for key, seen in state.items():
                     sticks[key][stat] = seen[3]
         except sqlite3.Error:
@@ -800,6 +803,10 @@ class Activity:
         return {key: (sticks[key], sums[0]) for key, sums in totals.items()}
 
     def close(self) -> None:
+        with self._reading:
+            if self._reader is not None:
+                self._reader.close()
+                self._reader = None
         with self._lock:
             if self._db is not None:
                 self._db.close()
