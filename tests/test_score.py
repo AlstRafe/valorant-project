@@ -12,7 +12,7 @@ from unittest import mock
 from helpers import make_app
 
 from valtracker import score
-from valtracker.activity import LINES_ENOUGH, RANKS_ENOUGH, Activity
+from valtracker.activity import LINES_ENOUGH, RANKS_ENOUGH, STICK_POINTS, STICK_SECONDS, Activity
 
 VISITOR = {"homepage.visitor": True}
 NOON = int(datetime(2026, 11, 4, 12, tzinfo=UTC).timestamp())
@@ -117,11 +117,39 @@ class YardstickTest(unittest.TestCase):
         self.assertEqual([row[2] for row in rows], [1.0] * 5 + [0.0] * 5)
         self.assertEqual(len(rows), 10, "no player is kept, only their place in the list")
 
-    def test_a_new_match_is_in_the_yardstick_at_once(self):
+    def test_a_new_match_is_in_the_yardstick_within_ten_minutes(self):
         self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
         self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH)
         self.activity.seen([match(999)])
+        # ページを開くたびに読み直すと、それだけで VM が止まった（2026-11-29）
+        self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH, "not on every new match")
+        self.now += STICK_SECONDS
         self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH + 10)
+
+    def test_a_large_window_is_thinned_to_evenly_spaced_points(self):
+        db = self.activity._connect()
+        rows = [
+            (f"x{i}", 0, "competitive", 12 if i % 2 else 24, float(i), 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, NOON)
+            for i in range(5000)
+        ]
+        db.executemany("INSERT INTO lines VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        db.commit()
+        stick, lines, band = self.activity.yardstick(12)
+        self.assertEqual((lines, band), (2500, "iron-gold"))
+        self.assertEqual(len(stick["acs"]), STICK_POINTS)
+        self.assertEqual((stick["acs"][0], stick["acs"][-1]), (1.0, 4999.0))
+        self.assertEqual(stick["acs"], sorted(stick["acs"]))
+        every = self.activity._sticks("")
+        self.assertEqual(every[1], 5000)
+        self.assertEqual((every[0]["acs"][0], every[0]["acs"][-1], len(every[0]["acs"])), (0.0, 4999.0, STICK_POINTS))
+
+    def test_one_thread_reads_while_the_others_answer_from_the_last_yardstick(self):
+        self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
+        self.activity.yardstick(16)
+        self.now += 3600
+        with self.activity._sticks_building:  # ほかのスレッドが読み直している
+            with mock.patch.object(self.activity, "_read_sticks", side_effect=AssertionError("read twice")):
+                self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH)
 
     def test_old_lines_are_dropped(self):
         self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
