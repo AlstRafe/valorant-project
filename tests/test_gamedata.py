@@ -261,6 +261,7 @@ class SidesAndCompsTest(unittest.TestCase):
         self.activity.seen([game(1, NOON)])
         with self.activity._lock:
             self.activity._connect().execute("UPDATE sides SET sites = ?", (json.dumps({"A": "x", "B": [1]}),))
+            self.activity._connect().commit()  # 集計は別の接続で読む
         self.activity._summary.clear()
         self.assertEqual(self.activity.maps()["maps"][ASCENT]["sites"], {})
 
