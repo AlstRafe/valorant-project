@@ -124,6 +124,8 @@ class YardstickTest(unittest.TestCase):
         # ページを開くたびに読み直すと、それだけで VM が止まった（2026-11-29）
         self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH, "not on every new match")
         self.now += STICK_SECONDS
+        self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH, "read again behind the page, not in it")
+        self.activity._sticks_reader.join(10)
         self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH + 10)
 
     def test_a_large_window_is_thinned_to_evenly_spaced_points(self):

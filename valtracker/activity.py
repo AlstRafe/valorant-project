@@ -276,6 +276,8 @@ class Activity:
         self._yardsticks: tuple[float, dict[str, tuple[dict, int]]] | None = None
         #: 物差しを読み直すのは 1 スレッドだけ（ほかは前の物差しで答える）
         self._sticks_building = threading.Lock()
+        #: 物差しを裏で読んでいるスレッド（テストが待つ）
+        self._sticks_reader: threading.Thread | None = None
         self._pruned = 0.0
         #: 最近の試合で見たプレイヤー（コレクター用）: (region, puuid, tier)。メモリだけ
         self.candidates: list[tuple[str, str, int]] = []
@@ -716,19 +718,34 @@ class Activity:
         return (every[0], every[1], "") if every[1] >= LINES_ENOUGH else ({}, 0, "")
 
     def _sticks(self, name: str) -> tuple[dict, int]:
-        """ランク帯 ``name``（"" は全帯）の物差し。古くなったら 1 スレッドだけが読み直し、その間ほかの要求は
-        前の物差しで答える（キャッシュが切れた瞬間に全スレッドが 50 万件を読み、サイト全体が止まっていた）。"""
+        """ランク帯 ``name``（"" は全帯）の物差し。古くなったら裏のスレッド 1 つが読み直し、その間は前の物差しで
+        答える（キャッシュが切れた瞬間に全スレッドが 50 万件を読み、サイト全体が止まっていた。読み直しを要求の
+        中でしても、その 1 人が VM で 30 秒待つ）。まだ 1 度も読んでいなければ読み終わるまで待つ。"""
         kept = self._yardsticks
-        if kept is None or self._sticks_due(kept[0]):
-            # 初めてのときは読み終わるまで待つ。前の物差しがあれば、読み直し中は待たない
-            if self._sticks_building.acquire(blocking=kept is None):
-                try:
-                    if self._yardsticks is kept:  # 待つ間にほかのスレッドが読んでいなければ
-                        self._yardsticks = (self.clock(), self._read_sticks())
-                finally:
-                    self._sticks_building.release()
-                kept = self._yardsticks
+        if kept is None:
+            with self._sticks_building:
+                if self._yardsticks is None:  # 待つ間にほかのスレッドが読んでいなければ
+                    self._yardsticks = (self.clock(), self._read_sticks())
+            kept = self._yardsticks
+        elif self._sticks_due(kept[0]):
+            self.warm()
         return kept[1].get(name, ({}, 0)) if kept else ({}, 0)
+
+    def warm(self) -> None:
+        """物差しを裏のスレッドで読む（まだ無いか古いとき。読んでいる最中なら何もしない）。サイトの起動時にも呼ぶ。"""
+        kept = self._yardsticks
+        if (kept is not None and not self._sticks_due(kept[0])) or not self._sticks_building.acquire(blocking=False):
+            return
+
+        def read() -> None:
+            try:
+                if self._yardsticks is kept:
+                    self._yardsticks = (self.clock(), self._read_sticks())
+            finally:
+                self._sticks_building.release()
+
+        self._sticks_reader = threading.Thread(target=read, name="yardsticks", daemon=True)
+        self._sticks_reader.start()
 
     def _sticks_due(self, read_at: float) -> bool:
         age = self.clock() - read_at
