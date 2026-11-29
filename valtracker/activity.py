@@ -60,6 +60,11 @@ LINE_QUEUES = ("competitive", "unrated", "premier", "swiftplay")
 LINE_STATS = ("acs", "adr", "kd", "hs", "kast", "dd")
 #: ランク帯が自分の物差しになるのに必要な成績数（足りなければ全帯をまとめる）。全体でこれより少なければ何も比べない。
 LINES_ENOUGH = 200
+#: 物差しの各数値に残す点の数（並べた値を等間隔に間引く）。順位はこれで 0.1% ほどの粗さ: 14 日の成績は
+#: 50 万件を超え、全部を Python に読むと 1 回 200 MB 近くになり VM（RAM 1 GB）がスワップで止まった（2026-11-29）。
+STICK_POINTS = 1001
+#: 物差しを読み直す間隔（秒）。新しい成績が入っても、それより早くは読み直さない（読むのに VM で数十秒かかる）。
+STICK_SECONDS = 600
 #: ランク分布（とその中のプレイヤーの位置）を出すのにリージョンで必要なコンペティティブの成績数。
 RANKS_ENOUGH = 100
 #: コレクター: 次のプレイヤーまでの秒数（0: 止める）と、選べる最近のプレイヤーの数。
@@ -267,8 +272,10 @@ class Activity:
         self._lock = threading.Lock()
         self._db: sqlite3.Connection | None = None
         self._summary: dict[tuple, tuple[float, dict]] = {}
-        #: ランク帯ごと（"" は全帯）: （読んだ時刻, {stat: 並べた値}, 成績の数）
-        self._yardsticks: dict[str, tuple[float, dict, int]] = {}
+        #: 物差し（読んだ時刻, {ランク帯（"" は全帯）: ({stat: 間引いて並べた値}, 成績の数)}）。全帯を 1 度に読む
+        self._yardsticks: tuple[float, dict[str, tuple[dict, int]]] | None = None
+        #: 物差しを読み直すのは 1 スレッドだけ（ほかは前の物差しで答える）
+        self._sticks_building = threading.Lock()
         self._pruned = 0.0
         #: 最近の試合で見たプレイヤー（コレクター用）: (region, puuid, tier)。メモリだけ
         self.candidates: list[tuple[str, str, int]] = []
@@ -364,10 +371,7 @@ class Activity:
                 counted = db.total_changes
                 db.executemany("INSERT OR IGNORE INTO sides VALUES (?, ?, ?, ?, ?, ?, ?, ?)", sides)
                 sided = db.total_changes != counted
-                fresh = db.total_changes
                 db.executemany("INSERT OR IGNORE INTO lines VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", lines)
-                if db.total_changes != fresh:
-                    self._yardsticks.clear()
                 self._prune(db)
                 db.commit()
         except (sqlite3.Error, OverflowError):  # OverflowError: SQLite の整数に入らない数（壊れた答え）
@@ -712,25 +716,71 @@ class Activity:
         return (every[0], every[1], "") if every[1] >= LINES_ENOUGH else ({}, 0, "")
 
     def _sticks(self, name: str) -> tuple[dict, int]:
-        now = self.clock()
-        kept = self._yardsticks.get(name)
-        if kept and now - kept[0] < 600:
-            return kept[1], kept[2]
-        since = int(now - WINDOW_DAYS * 86400)
-        query = f"SELECT tier, {', '.join(LINE_STATS)} FROM lines WHERE started >= ?"
+        """ランク帯 ``name``（"" は全帯）の物差し。古くなったら 1 スレッドだけが読み直し、その間ほかの要求は
+        前の物差しで答える（キャッシュが切れた瞬間に全スレッドが 50 万件を読み、サイト全体が止まっていた）。"""
+        kept = self._yardsticks
+        if kept is None or self._sticks_due(kept[0]):
+            # 初めてのときは読み終わるまで待つ。前の物差しがあれば、読み直し中は待たない
+            if self._sticks_building.acquire(blocking=kept is None):
+                try:
+                    if self._yardsticks is kept:  # 待つ間にほかのスレッドが読んでいなければ
+                        self._yardsticks = (self.clock(), self._read_sticks())
+                finally:
+                    self._sticks_building.release()
+                kept = self._yardsticks
+        return kept[1].get(name, ({}, 0)) if kept else ({}, 0)
+
+    def _sticks_due(self, read_at: float) -> bool:
+        age = self.clock() - read_at
+        return age >= STICK_SECONDS or age < 0
+
+    def _read_sticks(self) -> dict[str, tuple[dict, int]]:
+        """直近 WINDOW_DAYS 日の成績から、全帯と各ランク帯の物差しを作る: 数値ごとに SQLite で並べて流し読み、
+        STICK_POINTS 点に等間隔に間引いた値だけを残す（メモリは件数によらない。数値ごとにロックを手放す）。"""
+        since = int(self.clock() - WINDOW_DAYS * 86400)
+        bands = {tier: name for name, low, high in BANDS for tier in range(low, high + 1)}
+        last = STICK_POINTS - 1
+        found: dict[str, tuple[dict, int]] = {}
         try:
             with self._lock:
-                rows = self._connect().execute(query, (since,)).fetchall()
+                # +started: 索引で 50 万行を飛び飛びに読むより、表を順に読むほうがずっと速い
+                rows = (
+                    self._connect()
+                    .execute(
+                        f"SELECT tier, COUNT(*), {', '.join(f'COUNT({stat})' for stat in LINE_STATS)}"
+                        " FROM lines WHERE +started >= ? GROUP BY tier",
+                        (since,),
+                    )
+                    .fetchall()
+                )
+            totals: dict[str, list[int]] = {}
+            for tier, *counts in rows:
+                for key in {"", bands.get(tier, "")}:
+                    sums = totals.setdefault(key, [0] * len(counts))
+                    for index, value in enumerate(counts):
+                        sums[index] += value
+            sticks: dict[str, dict] = {key: {} for key in totals}
+            for index, stat in enumerate(LINE_STATS, start=1):
+                # 帯ごとに [これまでの数, 件数 - 1, 次に残す順番 k, 残した値]
+                state = {key: [0, sums[index] - 1, 0, []] for key, sums in totals.items() if sums[index]}
+                with self._lock:
+                    cursor = self._connect().execute(
+                        f"SELECT tier, {stat} FROM lines WHERE +started >= ? AND {stat} IS NOT NULL ORDER BY {stat}",
+                        (since,),
+                    )
+                    for tier, value in cursor:
+                        for key in ("", bands.get(tier, "")) if tier in bands else ("",):
+                            seen = state[key]
+                            # 件数が STICK_POINTS 以下なら全部、多ければ k*(n-1)//last 番目だけ
+                            if seen[1] < STICK_POINTS or seen[0] == seen[2] * seen[1] // last:
+                                seen[3].append(float(value))
+                                seen[2] += 1
+                            seen[0] += 1
+                for key, seen in state.items():
+                    sticks[key][stat] = seen[3]
         except sqlite3.Error:
-            rows = []
-        if name:
-            rows = [row for row in rows if band(row[0]) == name]
-        sorted_stats = {
-            stat: sorted(row[index + 1] for row in rows if row[index + 1] is not None)
-            for index, stat in enumerate(LINE_STATS)
-        }
-        self._yardsticks[name] = (now, sorted_stats, len(rows))
-        return sorted_stats, len(rows)
+            return found
+        return {key: (sticks[key], sums[0]) for key, sums in totals.items()}
 
     def close(self) -> None:
         with self._lock:
