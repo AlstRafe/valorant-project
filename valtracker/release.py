@@ -13,8 +13,10 @@ import subprocess
 import sys
 import threading
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+from valtracker import changes
 from valtracker.paths import ROOT
 
 #: アプリのビルド元: desktop.yml の ``paths``。どれも変えないコミットでは新しいアプリはビルドされない。
@@ -25,6 +27,10 @@ PAGE = "https://github.com/AlstRafe/valorant-project/releases/tag/desktop"
 BUILT_AFTER = 20 * 60
 #: サイトがクローンを読み直す最短の間隔。
 KEPT = 300.0
+#: 更新のお知らせに出す「新しいビルドで変わったこと」の行数まで。
+NOTES = 8
+#: changes.json の日付は日本時間でマージした日。
+JST = timezone(timedelta(hours=9))
 _HASH = re.compile(r"[0-9a-f]{40}")
 _kept: dict = {"at": 0.0, "found": None}
 _lock = threading.Lock()
@@ -94,6 +100,19 @@ def newer(build: dict | None, told: object, now: float) -> dict | None:
     if commit == build["commit"] or when <= build["time"]:
         return None
     return {"commit": commit, "date": day(when), "url": PAGE, "ready": now - when >= BUILT_AFTER}
+
+
+def since(build: dict, told: dict, answer: object) -> list[dict]:
+    """サイトの /changes.json（``answer``）のうち、このビルド（``build``）の後の日の行: [{"day", "kind", "texts"}]
+    （NOTES 行まで）。ビルドと同じ日の行は入っているかわからないので出さない。そうして何も無ければ、
+    新しいビルド（``told``、/app/latest の答え）の日の行。答えがその形でなければ []。"""
+    found = changes.lines(answer)
+    built = datetime.fromtimestamp(build["time"], JST).date()
+    newer = [line for line in found if line["day"] > built]
+    if not newer and isinstance(told.get("time"), int):
+        made = datetime.fromtimestamp(told["time"], JST).date()
+        newer = [line for line in found if line["day"] == made]
+    return [{"day": line["day"].isoformat(), "kind": line["kind"], "texts": line["texts"]} for line in newer[:NOTES]]
 
 
 if __name__ == "__main__":

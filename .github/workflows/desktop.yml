@@ -52,6 +52,7 @@ jobs:
           --add-data "valtracker/phrases/ja.json;valtracker/phrases"
           --add-data "valtracker/phrases/zh-hant.json;valtracker/phrases"
           --add-data "valtracker/BUILD;valtracker"
+          --add-data "changes.json;."
           --collect-submodules valtracker
           desktop/VALTracker.py
       - name: The built app answers its pages (no window)

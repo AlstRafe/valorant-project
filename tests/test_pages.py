@@ -130,6 +130,37 @@ class PagesTest(unittest.TestCase):
                 self.assertEqual(text.count("<dt>"), 18, "every word of the numbers")
         self.assertIn('href="/help"', self.get("/agents").get_data(as_text=True))  # 全ページの下から
 
+    def test_release_notes(self):
+        from valtracker import changes
+        from valtracker.paths import ROOT
+
+        data = json.loads((ROOT / "changes.json").read_text(encoding="utf-8"))
+        self.assertEqual(changes.problems(data), [], "changes.json: 4 言語・新しい順・kind")
+        newest = data["changes"][0]
+        for lang, heading in {
+            "ja": "リリースノート",
+            "ko": "릴리스 노트",
+            "en-GB": "Release notes",
+            "zh-TW": "版本資訊",
+        }.items():
+            with self.subTest(lang=lang):
+                text = self.get("/changes", lang=lang).get_data(as_text=True)
+                self.assertIn(f"<h1>{heading}</h1>", text)
+                self.assertIn(f'<time datetime="{newest["day"]}">', text)
+                self.assertIn(newest[lang].replace('"', "&#34;").replace("'", "&#39;"), text)
+        text = self.get("/changes").get_data(as_text=True)
+        self.assertIn('href="https://github.com/AlstRafe/valorant-project/pull/', text)
+        apps = self.get("/changes?only=app").get_data(as_text=True)
+        self.assertIn('<a href="/changes?only=app" aria-current="page">PC アプリだけ</a>', apps)
+        self.assertLess(apps.count('class="note-line"'), text.count('class="note-line"'))
+        self.assertEqual(apps.count('class="note-line"'), apps.count('class="note-app"'))
+        self.assertIn(
+            'href="/changes">リリースノート</a>', self.get("/agents").get_data(as_text=True)
+        )  # 全ページの下から
+        answer = self.get("/changes.json")
+        self.assertEqual(answer.headers["Cache-Control"], "public, max-age=300")
+        self.assertEqual(answer.get_json()["changes"][0]["ja"], newest["ja"])
+
     def test_the_numbers_explained_where_they_are(self):
         text = self.get("/p/Tester/JP1?full=1").get_data(as_text=True)
         glossary = text[text.index('<details class="glossary">') : text.index("</details>", text.index("glossary"))]

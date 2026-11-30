@@ -1,0 +1,398 @@
+{
+  "changes": [
+    {
+      "day": "2026-11-30",
+      "kind": "new",
+      "pr": [79],
+      "app": true,
+      "ja": "リリースノートを足しました。PC アプリでは、更新のお知らせに新しいビルドで変わったことが出ます。",
+      "ko": "릴리스 노트를 추가했습니다. PC 앱에서는 업데이트 알림에 새 빌드에서 바뀐 내용이 나옵니다.",
+      "en-GB": "Release notes. In the PC app, the update notice now lists what the new build changes.",
+      "zh-TW": "新增版本資訊。PC 應用程式的更新通知會列出新版本的更動。"
+    },
+    {
+      "day": "2026-11-30",
+      "kind": "fix",
+      "pr": [76, 77, 78],
+      "ja": "サイト全体が止まったり、試合のページが 20 秒以上待たされたりする不具合を直しました。",
+      "ko": "사이트 전체가 멈추거나 경기 페이지가 20초 넘게 걸리던 문제를 고쳤습니다.",
+      "en-GB": "Fixed the whole site freezing and match pages taking over 20 seconds.",
+      "zh-TW": "修正整個網站停住，以及對戰頁面要等 20 秒以上的問題。"
+    },
+    {
+      "day": "2026-11-28",
+      "kind": "better",
+      "pr": [74],
+      "app": true,
+      "ja": "PC アプリでも、サイトと同じスクロールに合わせた動きが出るようにしました。",
+      "ko": "PC 앱에서도 사이트와 같은 스크롤 움직임이 나옵니다.",
+      "en-GB": "The PC app now has the same scroll-linked motion as the site.",
+      "zh-TW": "PC 應用程式也有和網站相同的捲動動態。"
+    },
+    {
+      "day": "2026-11-28",
+      "kind": "better",
+      "pr": [75],
+      "ja": "トップの見出しと余白を大きく戻し、スクロールに合わせた動きも戻しました。",
+      "ko": "첫 화면의 제목과 여백을 다시 크게 하고, 스크롤에 맞춘 움직임도 되살렸습니다.",
+      "en-GB": "The front page's big headings, spacing and scroll-linked motion are back.",
+      "zh-TW": "首頁的標題與留白恢復原本大小，也恢復了隨捲動出現的動態。"
+    },
+    {
+      "day": "2026-11-27",
+      "kind": "better",
+      "pr": [73],
+      "ja": "eスポーツの日程で、まだ決まっていないチームを「TBD」でなく「未定」と出すようにしました（お気に入りの星も付けません）。",
+      "ko": "e스포츠 일정에서 아직 정해지지 않은 팀을 'TBD' 대신 '미정'으로 표시합니다 (즐겨찾기 별도 붙이지 않습니다).",
+      "en-GB": "Esports schedules: teams not decided yet show as \"TBD\" with no favourite star.",
+      "zh-TW": "電競賽程中尚未確定的隊伍改以「未定」顯示（也不加最愛的星號）。"
+    },
+    {
+      "day": "2026-11-27",
+      "kind": "better",
+      "pr": [72],
+      "ja": "トップの宣伝文句と飾りの数字をやめ、機能の名前を見出しにして具体的に説明しました。",
+      "ko": "첫 화면의 광고 문구와 장식용 숫자를 없애고, 기능 이름을 제목으로 해서 구체적으로 설명했습니다.",
+      "en-GB": "The front page dropped its slogans and decorative numbers; each feature is now headed by its name and described plainly.",
+      "zh-TW": "首頁拿掉廣告詞與裝飾數字，改以功能名稱為標題並具體說明。"
+    },
+    {
+      "day": "2026-11-26",
+      "kind": "new",
+      "pr": [71],
+      "app": true,
+      "ja": "PC アプリのライブ画面に「今回のセッション」を足し、パーティーを番号の色で見分けられるようにしました。設定は変えたその場で保存されます。",
+      "ko": "PC 앱의 라이브 화면에 '이번 세션'을 추가하고, 파티를 번호 색으로 구분할 수 있게 했습니다. 설정은 바꾸는 즉시 저장됩니다.",
+      "en-GB": "The PC app's Live screen gained a \"This session\" panel and colour-coded party numbers; settings now save as you change them.",
+      "zh-TW": "PC 應用程式的即時畫面新增「本次遊玩」，並以編號顏色區分隊伍；設定一改就會儲存。"
+    },
+    {
+      "day": "2026-11-26",
+      "kind": "new",
+      "pr": [69],
+      "ja": "サブ垢かどうかの推定を、% とその根拠つきで出すようにしました（プレイヤーのページとライブの全席）。",
+      "ko": "부계정 여부 추정을 %와 근거로 보여 줍니다 (플레이어 페이지와 라이브의 모든 자리).",
+      "en-GB": "The smurf estimate is now a percentage with the evidence behind it, on player pages and every seat in Live.",
+      "zh-TW": "分身帳號的推測改成以 % 加上依據顯示（玩家頁面與即時的每個座位）。"
+    },
+    {
+      "day": "2026-11-26",
+      "kind": "better",
+      "pr": [68, 70],
+      "ja": "新しいデザインにしました。4 言語とも自然な位置で改行し、スマホでは下のタブバーの最初のタブからサイト一覧へ戻れます。",
+      "ko": "새 디자인으로 바꿨습니다. 네 언어 모두 자연스러운 위치에서 줄을 바꾸고, 휴대폰에서는 아래 탭 바의 첫 탭으로 사이트 목록에 돌아갈 수 있습니다.",
+      "en-GB": "New design, with natural line breaks in all four languages; on phones, the first tab of the bottom bar leads back to all sites.",
+      "zh-TW": "換上新設計，四種語言都在自然的位置換行；在手機上，下方分頁列的第一個分頁可回到網站列表。"
+    },
+    {
+      "day": "2026-11-20",
+      "kind": "new",
+      "pr": [65],
+      "ja": "ライブ画面で、相手チームと野良のパーティーを試合中に表示するようにしました。",
+      "ko": "라이브 화면에서 상대 팀과 랜덤 매칭 파티를 경기 중에 보여 줍니다.",
+      "en-GB": "Live now shows the enemy team's and random teammates' parties during the match.",
+      "zh-TW": "即時畫面會在對戰中顯示對手與野排隊友的隊伍組成。"
+    },
+    {
+      "day": "2026-11-20",
+      "kind": "better",
+      "pr": [66],
+      "ja": "比較ページの通算成績を 2 人分交互に読み込み、それぞれの読み込み状況を出すようにしました。",
+      "ko": "비교 페이지의 통산 기록을 두 사람 몫을 번갈아 불러오고, 각자의 불러오기 상황을 보여 줍니다.",
+      "en-GB": "On the compare page, both players' lifetime totals load in turns, with each one's progress shown.",
+      "zh-TW": "比較頁面的生涯數據會輪流載入兩人的資料，並各自顯示載入狀況。"
+    },
+    {
+      "day": "2026-11-20",
+      "kind": "fix",
+      "pr": [67],
+      "ja": "淡い色のランクの絵が見えにくかった問題と、ラウンドの印が続けて付く問題を直しました。",
+      "ko": "옅은 색 랭크 그림이 잘 안 보이던 문제와 라운드 표시가 연달아 붙던 문제를 고쳤습니다.",
+      "en-GB": "Fixed pale rank pictures being hard to see and round markers repeating.",
+      "zh-TW": "修正淺色牌位圖示不易看清，以及回合標記連續出現的問題。"
+    },
+    {
+      "day": "2026-11-19",
+      "kind": "new",
+      "pr": [59],
+      "ja": "武器・マップ・構成のページと、試合ごとの経済（クレジットの使い方）を足しました。",
+      "ko": "무기·맵·조합 페이지와 경기별 경제(크레딧 사용) 정보를 추가했습니다.",
+      "en-GB": "New weapon, map and team composition pages, plus each match's economy (how credits were spent).",
+      "zh-TW": "新增武器、地圖與陣容頁面，以及每場對戰的經濟（點數怎麼花）。"
+    },
+    {
+      "day": "2026-11-19",
+      "kind": "new",
+      "pr": [57, 58],
+      "ja": "ライブ画面で、ロード画面の時点で相手の構成を出し、試合中のパーティーも表示するようにしました。",
+      "ko": "라이브 화면에서 로딩 화면 때부터 상대 조합을 보여 주고, 경기 중 파티도 표시합니다.",
+      "en-GB": "Live shows the enemy line-up from the loading screen, and parties during the match.",
+      "zh-TW": "即時畫面在載入畫面時就顯示對手陣容，對戰中也顯示隊伍。"
+    },
+    {
+      "day": "2026-11-19",
+      "kind": "fix",
+      "pr": [60, 61, 62],
+      "ja": "ライトモードで武器の絵と eスポーツのロゴが見えにくかったのを直しました。",
+      "ko": "라이트 모드에서 무기 그림과 e스포츠 로고가 잘 안 보이던 문제를 고쳤습니다.",
+      "en-GB": "Weapon pictures and esports logos are easy to see in light mode again.",
+      "zh-TW": "修正淺色模式下武器圖片與電競標誌不易看清的問題。"
+    },
+    {
+      "day": "2026-11-17",
+      "kind": "fix",
+      "pr": [56],
+      "ja": "外部のサーバーから壊れた答えが返ってきても、ページがエラーにならないようにしました（48 か所）。",
+      "ko": "외부 서버에서 깨진 응답이 와도 페이지에 오류가 나지 않게 했습니다 (48곳).",
+      "en-GB": "Pages no longer crash when an outside server sends a broken answer (48 places fixed).",
+      "zh-TW": "外部伺服器回傳損壞的資料時，頁面不再出錯（修正 48 處）。"
+    },
+    {
+      "day": "2026-11-15",
+      "kind": "new",
+      "pr": [50],
+      "ja": "試合ごとにその時点のランクを出し、今のランクが 1 試合遅れないようにしました。サブ垢かどうかの推定も始めました。",
+      "ko": "경기마다 그 시점의 랭크를 보여 주고, 현재 랭크가 한 경기 늦게 반영되지 않게 했습니다. 부계정 추정도 시작했습니다.",
+      "en-GB": "Each match shows the rank at the time, the current rank is no longer one match behind, and a first guess at second accounts appears.",
+      "zh-TW": "每場對戰顯示當時的牌位，目前牌位不再晚一場更新；也開始推測是否為分身帳號。"
+    },
+    {
+      "day": "2026-11-15",
+      "kind": "better",
+      "pr": [49],
+      "ja": "名前を隠しているプレイヤーの 3 つのランクを出し、ロックしたエージェントを絵で見せるようにしました。統計のサーバーが答えないときは前の答えを出します。",
+      "ko": "이름을 숨긴 플레이어의 랭크 세 가지를 보여 주고, 확정한 요원을 그림으로 보여 줍니다. 통계 서버가 응답하지 않으면 이전 결과를 보여 줍니다.",
+      "en-GB": "Hidden players' three ranks are shown, locked agents appear as pictures, and the last answer is shown when the stats server is silent.",
+      "zh-TW": "顯示隱藏名稱玩家的三個牌位，鎖定的特務以圖片顯示；統計伺服器沒有回應時會顯示上一次的結果。"
+    },
+    {
+      "day": "2026-11-15",
+      "kind": "fix",
+      "pr": [54],
+      "ja": "戦績のサーバー（HenrikDev）が落ちている間も、ページが 10 秒待たずにすぐ開くようにしました。",
+      "ko": "전적 서버(HenrikDev)가 멈춰 있어도 페이지가 10초 기다리지 않고 바로 열립니다.",
+      "en-GB": "While the stats server (HenrikDev) is down, pages open at once instead of waiting 10 seconds.",
+      "zh-TW": "戰績伺服器（HenrikDev）停擺時，頁面也會立刻開啟，不用等 10 秒。"
+    },
+    {
+      "day": "2026-11-14",
+      "kind": "new",
+      "pr": [48],
+      "ja": "試合のページで、ラウンドごとの K/D と HS% を見られるようにしました。",
+      "ko": "경기 페이지에서 라운드별 K/D와 HS%를 볼 수 있습니다.",
+      "en-GB": "Match pages show the player's K/D and HS% after each round.",
+      "zh-TW": "對戰頁面可以看到每回合後的 K/D 與 HS%。"
+    },
+    {
+      "day": "2026-11-14",
+      "kind": "new",
+      "pr": [47],
+      "ja": "複数の Riot アカウントを切り替えられるようにしました（最大 8 個）。最高ランクにはランクの絵を付けました。",
+      "ko": "Riot 계정 여러 개를 전환할 수 있습니다 (최대 8개). 최고 랭크에는 랭크 그림을 붙였습니다.",
+      "en-GB": "Switch between several Riot accounts (up to 8); peak ranks now come with their icons.",
+      "zh-TW": "可以切換多個 Riot 帳號（最多 8 個）；最高牌位附上牌位圖示。"
+    },
+    {
+      "day": "2026-11-14",
+      "kind": "better",
+      "pr": [46],
+      "ja": "最高ランクをすべてのアクトから選ぶようにし、どのページでも「/」キーで検索できるようにしました。",
+      "ko": "최고 랭크를 모든 액트에서 고르고, 어느 페이지에서나 '/' 키로 검색할 수 있습니다.",
+      "en-GB": "Peak rank is now the best of every act, and \"/\" starts a search from any page.",
+      "zh-TW": "最高牌位改從所有賽季階段中選出；在任何頁面按「/」鍵都能搜尋。"
+    },
+    {
+      "day": "2026-11-14",
+      "kind": "better",
+      "pr": [45],
+      "ja": "全ページの言葉を 4 言語とも短く書き直し、細かい説明は知りたい人だけが開けるようにしました。",
+      "ko": "모든 페이지의 문구를 네 언어 모두 짧게 다시 쓰고, 자세한 설명은 원하는 사람만 펼쳐 보게 했습니다.",
+      "en-GB": "Every page's wording was rewritten shorter in all four languages, with details only for those who ask.",
+      "zh-TW": "所有頁面的文字都以四種語言重新寫得更簡短，詳細說明只在需要時展開。"
+    },
+    {
+      "day": "2026-11-14",
+      "kind": "fix",
+      "pr": [43, 44],
+      "app": true,
+      "ja": "ダウンロードした zip から開くと PC アプリの代わりにブラウザーが開く問題を直し、読み込み中の印と通知音も直しました。",
+      "ko": "다운로드한 zip에서 열면 PC 앱 대신 브라우저가 열리던 문제와, 로딩 표시·알림음을 고쳤습니다.",
+      "en-GB": "Opening the PC app from a downloaded zip no longer opens a browser instead, and the loading mark and alert sound work again.",
+      "zh-TW": "從下載的 zip 開啟時不再跳出瀏覽器而非 PC 應用程式，也修正了載入圖示與提示音。"
+    },
+    {
+      "day": "2026-11-13",
+      "kind": "new",
+      "pr": [41],
+      "app": true,
+      "ja": "PC アプリがアプリの中から自分を更新できるようになりました。フレンド一覧、診断、マッチが見つかったときの通知、Windows と一緒に起動する設定も足しました。",
+      "ko": "PC 앱이 앱 안에서 스스로 업데이트할 수 있게 되었습니다. 친구 목록, 진단, 매치를 찾았을 때 알림, Windows와 함께 시작 설정도 추가했습니다.",
+      "en-GB": "The PC app can now update itself. Also new: a friends list, a checkup, a match-found alert and starting with Windows.",
+      "zh-TW": "PC 應用程式可以在程式內自行更新。另外新增好友列表、診斷、找到對戰時的通知，以及隨 Windows 啟動。"
+    },
+    {
+      "day": "2026-11-13",
+      "kind": "better",
+      "pr": [42],
+      "ja": "クロスヘアのコードから、移動中や撃っている間の広がりも読み取るようにしました。",
+      "ko": "조준선 코드에서 이동 중이나 사격 중의 벌어짐도 읽어 옵니다.",
+      "en-GB": "Crosshair codes: movement and firing error are read too.",
+      "zh-TW": "準星代碼也會讀取移動與射擊時的擴散。"
+    },
+    {
+      "day": "2026-11-13",
+      "kind": "new",
+      "pr": [38, 39],
+      "app": true,
+      "ja": "PC アプリでロビーとエージェント選択を 1 画面で見られるようにし、試合が終わった瞬間に結果を出すようにしました。",
+      "ko": "PC 앱에서 로비와 요원 선택을 한 화면에서 보고, 경기가 끝나는 순간 결과를 보여 줍니다.",
+      "en-GB": "The PC app shows the lobby and agent select on one screen, and the result the moment a match ends.",
+      "zh-TW": "PC 應用程式能在一個畫面看到大廳與特務選擇，對戰一結束就顯示結果。"
+    },
+    {
+      "day": "2026-11-12",
+      "kind": "new",
+      "pr": [37],
+      "app": true,
+      "ja": "Windows 用の PC アプリを出しました。Riot クライアントのログインをそのまま使い、VALORANT の動きには手を出しません。",
+      "ko": "Windows용 PC 앱을 내놓았습니다. Riot 클라이언트 로그인을 그대로 쓰고, VALORANT의 동작에는 손대지 않습니다.",
+      "en-GB": "A Windows PC app: it uses your Riot Client sign-in and never touches VALORANT itself.",
+      "zh-TW": "推出 Windows 版 PC 應用程式：直接沿用 Riot 用戶端的登入，不會干涉 VALORANT 本身。"
+    },
+    {
+      "day": "2026-11-12",
+      "kind": "new",
+      "pr": [35, 36],
+      "ja": "戦績をアクト別に見られるようにし、数字ごとの順位、クラッチ、ロール、スマホでも読めるグラフを足しました。",
+      "ko": "전적을 액트별로 볼 수 있게 하고, 수치별 순위, 클러치, 역할군, 휴대폰에서도 읽기 쉬운 그래프를 추가했습니다.",
+      "en-GB": "Stats by act, with a ranking for each number, clutches, roles and charts that read well on phones.",
+      "zh-TW": "可以依賽季階段查看戰績，並新增各項數字的排名、殘局、角色與手機也好讀的圖表。"
+    },
+    {
+      "day": "2026-11-07",
+      "kind": "better",
+      "pr": [31],
+      "ja": "持ち主向けのページも 4 言語で表示するようにしました。",
+      "ko": "소유자용 페이지도 네 언어로 표시합니다.",
+      "en-GB": "The owner's pages are now in all four languages too.",
+      "zh-TW": "擁有者專用頁面也提供四種語言。"
+    },
+    {
+      "day": "2026-11-07",
+      "kind": "new",
+      "pr": [29, 30],
+      "ja": "所持品のページから装備を変えられるようにしました。武器ごとのバディー、フレックスの配置、保存したセットにも対応しています。",
+      "ko": "컬렉션 페이지에서 장비를 바꿀 수 있습니다. 무기별 버디, 플렉스 배치, 저장한 세트도 지원합니다.",
+      "en-GB": "Change what you wear from the collection page, including buddies per weapon, flex on the wheel and saved loadout sets.",
+      "zh-TW": "可以在收藏頁面直接更換裝備，也支援各武器的吊飾、表情輪盤配置與儲存的套裝。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "new",
+      "pr": [27],
+      "ja": "プレイヤーの通算成績を、すべての項目と比較ページで見られるようにしました（一度読んだ試合を保存して積み上げます）。",
+      "ko": "플레이어의 통산 기록을 모든 항목과 비교 페이지에서 볼 수 있습니다 (한 번 읽은 경기를 저장해 쌓아 갑니다).",
+      "en-GB": "Lifetime totals for every section of a player page and on the compare page (every match read is kept and added up).",
+      "zh-TW": "玩家頁面的每個項目與比較頁面都能看到生涯數據（讀過的對戰都會保存並累計）。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "new",
+      "pr": [25],
+      "ja": "データがいつのものかと「最新にする」ボタン、数字の見かたの説明、ヘルプページを足し、タグなしの名前でも検索できるようにしました。",
+      "ko": "데이터가 언제 것인지와 '새로 고침' 버튼, 수치 보는 법 설명, 도움말 페이지를 추가하고, 태그 없는 이름으로도 검색할 수 있게 했습니다.",
+      "en-GB": "Each page says how old its data is, with a refresh button; numbers are explained, there is a help page, and you can search by name without the tag.",
+      "zh-TW": "每頁會標示資料的時間並附「更新」按鈕，加入數字說明與說明頁面，也能只用名稱（不含標籤）搜尋。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "new",
+      "pr": [24],
+      "ja": "リーダーボードを Riot 公式のデータから出し、その中でプレイヤーを探せるようにしました。",
+      "ko": "리더보드를 Riot 공식 데이터로 보여 주고, 그 안에서 플레이어를 찾을 수 있습니다.",
+      "en-GB": "The leaderboard now comes from Riot's own data, and you can find a player on it.",
+      "zh-TW": "排行榜改用 Riot 官方資料，並可在其中搜尋玩家。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "new",
+      "pr": [17, 18],
+      "ja": "キルとデスの場所を地図で見られるヒートマップと、シーズン別の成績のページを足しました。",
+      "ko": "킬과 데스 위치를 지도로 보는 히트맵과 시즌별 기록 페이지를 추가했습니다.",
+      "en-GB": "Heatmaps of where kills and deaths happened, and a page of results by season.",
+      "zh-TW": "新增在地圖上顯示擊殺與陣亡位置的熱點圖，以及各賽季戰績頁面。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "new",
+      "pr": [15, 16],
+      "ja": "VAL スコア、地域の中での上位 %、マップごとの得意エージェント、ランクの分布のページを足しました。",
+      "ko": "VAL 스코어, 지역 내 상위 %, 맵별 주력 요원, 랭크 분포 페이지를 추가했습니다.",
+      "en-GB": "VAL score, your top % in your region, best agent per map, and a rank distribution page.",
+      "zh-TW": "新增 VAL 分數、地區內前 %、各地圖的拿手特務，以及牌位分布頁面。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "better",
+      "pr": [12],
+      "ja": "ニュースとサーバーの状況を Riot 公式から読むようにしました。",
+      "ko": "뉴스와 서버 상황을 Riot 공식 출처에서 읽어 옵니다.",
+      "en-GB": "News and server status now come straight from Riot.",
+      "zh-TW": "新聞與伺服器狀態改從 Riot 官方讀取。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "new",
+      "pr": [10],
+      "ja": "スキン図鑑、ストアの履歴、進み具合（バトルパス・契約）、いまの試合、2 人の比較を足しました。",
+      "ko": "스킨 도감, 상점 기록, 진행도(배틀패스·계약), 현재 경기, 두 사람 비교를 추가했습니다.",
+      "en-GB": "A skin library, store history, progress (battle pass and contracts), the match in progress and a two-player comparison.",
+      "zh-TW": "新增造型圖鑑、商店紀錄、進度（通行證與合約）、進行中的對戰與兩人比較。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "fix",
+      "pr": [11],
+      "ja": "eスポーツの日程と中国語（繁体字）のニュースが読めなかったのを直しました。",
+      "ko": "e스포츠 일정과 중국어(번체) 뉴스를 읽지 못하던 문제를 고쳤습니다.",
+      "en-GB": "Fixed esports schedules and Traditional Chinese news not loading.",
+      "zh-TW": "修正電競賽程與繁體中文新聞無法讀取的問題。"
+    },
+    {
+      "day": "2026-11-06",
+      "kind": "new",
+      "pr": [8],
+      "ja": "サーバーの混み具合と待ち時間の目安、ほかのゲームからの感度の換算を足しました。",
+      "ko": "서버 혼잡도와 대기 시간 예상, 다른 게임 감도 변환을 추가했습니다.",
+      "en-GB": "Server busy-ness and queue time estimates, and a sensitivity converter from other games.",
+      "zh-TW": "新增伺服器擁擠程度與等待時間估計，以及從其他遊戲換算靈敏度。"
+    },
+    {
+      "day": "2026-11-05",
+      "kind": "new",
+      "pr": [7],
+      "ja": "リーダーボード、ストア、クロスヘア、サーバーの状況のページを足しました。",
+      "ko": "리더보드, 상점, 조준선, 서버 상황 페이지를 추가했습니다.",
+      "en-GB": "Leaderboard, store, crosshair and server status pages.",
+      "zh-TW": "新增排行榜、商店、準星與伺服器狀態頁面。"
+    },
+    {
+      "day": "2026-11-05",
+      "kind": "new",
+      "pr": [4, 5],
+      "ja": "直近 15 試合をモードで絞り込めるようにし、試合ごとの RR と MVP、アクトを選べるアクトランクを出しました。",
+      "ko": "최근 15경기를 모드별로 걸러 볼 수 있고, 경기별 RR과 MVP, 액트를 고를 수 있는 액트 랭크를 보여 줍니다.",
+      "en-GB": "The last 15 matches with a mode filter, RR and MVP for each match, and act ranks for any act you pick.",
+      "zh-TW": "最近 15 場對戰可依模式篩選，並顯示每場的 RR 與 MVP，以及可選擇賽季階段的牌位。"
+    },
+    {
+      "day": "2026-11-05",
+      "kind": "new",
+      "pr": [1, 3],
+      "ja": "VAL Tracker を公開しました。Riot ID で戦績を調べ、お気に入りに登録し、エージェントの能力を見られます。",
+      "ko": "VAL Tracker를 공개했습니다. Riot ID로 전적을 찾고, 즐겨찾기에 등록하고, 요원 능력을 볼 수 있습니다.",
+      "en-GB": "VAL Tracker opened: look up stats by Riot ID, keep favourites and read each agent's abilities.",
+      "zh-TW": "VAL Tracker 正式公開：用 Riot ID 查詢戰績、加入最愛，並查看特務技能。"
+    }
+  ]
+}
