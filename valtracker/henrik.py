@@ -195,21 +195,21 @@ class Henrik:
         key = ("stored", known_region(region), name.lower(), tag.lower(), mode)
         return self._get(key, path, KEEP["stored"], _slim_stored)
 
-    def older(self, region: str, name: str, tag: str, start: int) -> list:
+    def older(self, region: str, name: str, tag: str, start: int, keep: bool = True) -> list:
         """プレイヤーの ``start`` からの PAGE 試合（新しい順、全モード）。
         どれも ``match`` が返す形: Riot に聞けないときのアーカイブ用（archive.py）。"""
         query = urlencode({"size": PAGE, "start": max(0, int(start))})
         path = f"/valorant/v4/matches/{known_region(region)}/{PLATFORM}/{_part(name)}/{_part(tag)}?{query}"
         key = ("older", known_region(region), name.lower(), tag.lower(), max(0, int(start)))
-        found = self._get(key, path, KEEP["matches"], _slim_matches)
+        found = self._get(key, path, KEEP["matches"], _slim_matches, keep=keep)
         return [match for match in found if match["metadata"].get("is_completed", True)]
 
-    def stored_all(self, region: str, name: str, tag: str) -> list:
+    def stored_all(self, region: str, name: str, tag: str, keep: bool = True) -> list:
         """HenrikDev が持つプレイヤーの全モードの全試合（モード無しの ``stored``）: Riot がもう出さない試合のための、
         アーカイブの薄い成績。"""
         path = f"/valorant/v1/stored-matches/{known_region(region)}/{_part(name)}/{_part(tag)}"
         key = ("stored", known_region(region), name.lower(), tag.lower(), "")
-        return self._get(key, path, KEEP["stored"], _slim_stored)
+        return self._get(key, path, KEEP["stored"], _slim_stored, keep=keep)
 
     def has_player(self, name: str, tag: str, mode: str = "") -> bool:
         """プレイヤーのアカウント・ランク・試合が全部手元にあるか: あればページに呼び出しは要らない。"""
@@ -368,12 +368,15 @@ class Henrik:
             raise HenrikError("down", f"{first.detail or first.kind}; leagues: no matches")
         return games
 
-    def _get(self, cache_key, path: str, seconds: float, shape=None, last: bool = True, trip: bool = True):
+    def _get(
+        self, cache_key, path: str, seconds: float, shape=None, last: bool = True, trip: bool = True, keep: bool = True
+    ):
+        """``keep=False``: 答えを手元に残さない（裏のアーカイブが 1 度だけ読むページ。残すと試合の束が溜まる）。"""
         kept = self.cache.get(cache_key)
         if kept is not None:
             return kept
         try:
-            return self._ask(cache_key, path, seconds, shape, trip)
+            return self._ask(cache_key, path, seconds, shape, trip, keep)
         except HenrikError as error:
             # HenrikDev が今は答えられない: エラーにせず、
             # ページは前に出したものを出し続ける（「データを更新」を押した場合）か、その日の最後の答えを出す（``last``。
@@ -388,7 +391,7 @@ class Henrik:
             self.read_times.put(cache_key, at, FRESH_AFTER)
             return data
 
-    def _ask(self, cache_key, path: str, seconds: float, shape, trip: bool = True):
+    def _ask(self, cache_key, path: str, seconds: float, shape, trip: bool = True, keep: bool = True):
         """``trip``: 無応答と 520〜526 を HenrikDev 全体の問題とみなし、DOWN_WAIT の間ほかの呼び出しも止める。"""
         key = self.key()
         if not key:
@@ -422,6 +425,8 @@ class Henrik:
             raise HenrikError("notfound")
         if shape is not None:
             data = shape(data)
+        if not keep:
+            return data
         self.cache.put(cache_key, data, seconds)
         self.read_times.put(cache_key, time.time(), seconds)  # 読んだ時刻: プレイヤーページに出す
         # 横にも残す: あとで HenrikDev が答えないとき、エラーの代わりにこれを出す

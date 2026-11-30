@@ -476,7 +476,7 @@ class Filler:
             start = max(0, state["older"])
             self._henrik_at = self.clock()
             try:
-                found = self.henrik.older(state["region"], state["name"], state["tag"], start)
+                found = self.henrik.older(state["region"], state["name"], state["tag"], start, keep=False)
             except HenrikError as error:
                 if error.kind == "busy":
                     return "wait"
@@ -495,7 +495,7 @@ class Filler:
                 return "wait"
             self._henrik_at = self.clock()
             try:
-                lines = self.henrik.stored_all(state["region"], state["name"], state["tag"])
+                lines = self.henrik.stored_all(state["region"], state["name"], state["tag"], keep=False)
             except HenrikError as error:
                 if error.kind == "busy":
                     return "wait"
