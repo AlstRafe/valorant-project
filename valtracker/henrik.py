@@ -16,7 +16,7 @@ from datetime import datetime
 from urllib.parse import quote, urlencode
 
 from valtracker import net, rounds
-from valtracker.cache import Budget, TTLCache
+from valtracker.cache import Budget, SplitCache, TTLCache
 from valtracker.util import LAST_MOMENT, UUID, as_dict, as_list, to_int
 
 BASE = "https://api.henrikdev.xyz"
@@ -52,6 +52,11 @@ FRESH_AFTER = 60
 SPARE_KEEP = 120
 #: HenrikDev が答えないとき用に、各呼び出しの最後の答えを手元に置く秒数。
 LAST_KEEP = 24 * 3600
+#: 試合のまるごとを持つ答えの種類（キーの先頭）: 1 件が数百 KB になるので件数を絞る（cache.SplitCache）
+HEAVY = ("match", "matches", "older", "stored")
+#: その手元の件数（試合 1 個のものも 20 個のものも 1 件）と、HenrikDev が答えないときの控えの件数
+HEAVY_SIZE = 96
+HEAVY_LASTS = 16
 #: HenrikDev 全体が答えない（10 秒の無応答、Cloudflare の 520〜526: あちらのサーバーに届かない）とわかってから、
 #: 聞かずにすぐ「down」と答える秒数。落ちている間に 1 ページで何回も 10 秒待たせず、こちらのサーバーの
 #: スレッドも待ちで埋めない（2026-11-15、HenrikDev の API が 1 時間以上無応答）。
@@ -130,13 +135,14 @@ class Henrik:
         self.budget = budget or Budget(25, 60.0)
         #: この時刻（unix 秒）までは HenrikDev に聞かない（DOWN_WAIT）と、そのときの理由。
         self.down_until, self.down_detail = 0.0, ""
-        self.cache = TTLCache(1024)
+        #: 試合を持つ答え（1 件が重い）は HEAVY_SIZE 件まで、ほかは 1024 件まで
+        self.cache = SplitCache(1024, HEAVY_SIZE, HEAVY)
         #: キャッシュのキー -> 答えを読んだ時刻（unix 秒）。答えと同じ間持つ。
         self.read_times = TTLCache(1024)
         #: キャッシュのキー -> 「データを更新」で捨てた (答え, 読んだ時刻): HenrikDev が答えられなければまた出す。
         self.spares = TTLCache(64)
         #: 各呼び出しの最後の答え。HenrikDev が答えないときに出す（LAST_KEEP）
-        self.lasts = TTLCache(128)
+        self.lasts = SplitCache(128, HEAVY_LASTS, HEAVY)
 
     def account(self, name: str, tag: str) -> dict:
         """``{"puuid", "region", "account_level", "name", "tag", "card", "title"}``。"""
