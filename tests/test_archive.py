@@ -247,6 +247,10 @@ class FillerTest(unittest.TestCase):
             self.archive.thin("puuid-me"),
             [line for line in self.archive.thin("puuid-me") if line["id"].startswith("ss")],
         )
+        # 1 度だけ読むページは手元に残さない（残すと試合の束がサーバーのメモリに溜まった、2026-11-30）
+        henrik = self.app.config["VAL_HENRIK"]
+        self.assertFalse([key for key in henrik.cache._items if key[0] in ("older", "stored")])
+        self.assertFalse([key for key in henrik.lasts._items if key[0] in ("older", "stored")])
 
     def test_no_linked_account(self):
         self.filler.want("ap", PLAYER, "Pd Player", "PD1")

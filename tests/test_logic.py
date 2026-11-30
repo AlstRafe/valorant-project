@@ -191,6 +191,16 @@ class CacheTest(unittest.TestCase):
         now[0] = 11
         self.assertIsNone(cache.get("b"))
 
+    def test_expired_answers_nobody_asks_for_again_are_dropped(self):
+        # 期限切れは get されるまで残り、だれも聞かない答え（アーカイブの試合の束）が size 件まで溜まっていた
+        now = [0.0]
+        cache = TTLCache(100, clock=lambda: now[0])
+        for number in range(50):
+            cache.put(number, [number], 10)
+        now[0] = 61
+        cache.put("new", 1, 10)
+        self.assertEqual(len(cache), 1)
+
 
 class StatsTest(unittest.TestCase):
     def setUp(self):

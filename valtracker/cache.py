@@ -6,14 +6,19 @@ import threading
 import time
 from collections import OrderedDict
 
+#: 期限切れを掃除する間隔（秒）: 期限切れは get されるまで残るので、だれも聞かない答えが size 件まで溜まっていた
+#: （2026-11-30: アーカイブが読んだ試合の束で、サーバーが 9 時間で RAM+スワップ 700 MB）
+SWEEP_SECONDS = 60
+
 
 class TTLCache:
-    """最大 ``size`` 件。いっぱいになったら一番長く使われていないものから捨てる。"""
+    """最大 ``size`` 件。いっぱいになったら一番長く使われていないものから捨てる。期限切れは put のついでに捨てる。"""
 
     def __init__(self, size: int = 512, clock=time.monotonic):
         self.size, self.clock = size, clock
         self._items: OrderedDict[object, tuple[float, object]] = OrderedDict()
         self._lock = threading.Lock()
+        self._swept = clock()
 
     def get(self, key, default=None):
         with self._lock:
@@ -30,9 +35,17 @@ class TTLCache:
         with self._lock:
             self._items.pop(key, None)
 
+    def __len__(self) -> int:
+        return len(self._items)
+
     def put(self, key, value, seconds: float) -> None:
         with self._lock:
-            self._items[key] = (self.clock() + seconds, value)
+            now = self.clock()
+            if now - self._swept >= SWEEP_SECONDS:
+                self._swept = now
+                for old in [old for old, (until, _) in self._items.items() if until < now]:
+                    del self._items[old]
+            self._items[key] = (now + seconds, value)
             self._items.move_to_end(key)
             while len(self._items) > self.size:
                 self._items.popitem(last=False)
