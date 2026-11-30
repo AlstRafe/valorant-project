@@ -1,0 +1,4 @@
+{#- PC アプリの更新のお知らせ: 新しいビルドで変わったこと（サイトの /changes.json から、release.since） #}
+{% if update and update.notes %}{% set kind_names = {'new': t('新機能'), 'better': t('改善'), 'fix': t('修正')} %}<details class="update-notes"><summary>{{ t('新しいビルドで変わったこと（{count} 件）', count=update.notes|length) }}</summary>
+<ul>{% for line in update.notes %}<li><span class="note-kind note-{{ line.kind }}">{{ kind_names[line.kind] }}</span> {{ line.texts.get(lang) or line.texts.ja }}</li>{% endfor %}</ul>
+</details>{% endif %}

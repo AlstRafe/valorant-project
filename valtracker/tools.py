@@ -10,12 +10,14 @@ from datetime import UTC, datetime
 
 from flask import Flask, abort, current_app, g, jsonify, make_response, render_template, request, url_for
 
+from valtracker import changes, i18n, queues, security, shared_url
 from valtracker import crosshair as crosshairs
-from valtracker import i18n, queues, security, shared_url
 from valtracker import shop as store
 from valtracker.activity import BANDS, ENOUGH, FEW, LINE_QUEUES, RANKS_ENOUGH, WINDOW_DAYS
 from valtracker.diary import store_day
 from valtracker.henrik import BOARD_PAGE, HenrikError
+from valtracker.paths import ROOT
+from valtracker.release import PAGE as RELEASE_PAGE
 from valtracker.riot import RiotError
 from valtracker.riotweb import RiotWebError
 from valtracker.stats import JST
@@ -551,6 +553,44 @@ def register(app: Flask) -> None:
         隠しているプレイヤー、数値の意味と出どころ。"""
         return render_template("help.html")
 
+    @app.get("/changes")
+    def changes_page():
+        """リリースノート（リポジトリの changes.json、home-page docs/CONVENTIONS.md「リリースノート」）: 日ごとに新しい順。
+        ``?only=app``: PC アプリだけの変更。"""
+        lines = changes.read(ROOT)
+        only_app = request.args.get("only") == "app"
+        if only_app:
+            lines = [line for line in lines if line["app"]]
+        days = [
+            {"iso": day.isoformat(), "label": full_day(g.lang, day), "lines": found}
+            for day, found in changes.by_day(lines)
+        ]
+        return render_template(
+            "changes.html",
+            days=days,
+            only_app=only_app,
+            heading=changes.TITLE[g.lang],
+            kinds={kind: names[g.lang] for kind, names in changes.KIND_NAMES.items()},
+            repository=REPOSITORY,
+        )
+
+    @app.get("/changes.json")
+    def changes_json():
+        """リリースノートの中身（changes.json と同じ形）。PC アプリが更新のお知らせに出す（desktop.look_for_updates）。"""
+        found = [
+            {
+                "day": line["day"].isoformat(),
+                "kind": line["kind"],
+                "pr": line["pr"],
+                "app": line["app"],
+                **line["texts"],
+            }
+            for line in changes.read(ROOT)
+        ]
+        answer = jsonify({"changes": found})
+        answer.headers["Cache-Control"] = "public, max-age=300"
+        return answer
+
     @app.get("/leaderboard")
     def leaderboard():
         """保持しているページならすぐ出す。でなければプレイヤー無しのページを出し、スクリプトが頼む（leaderboard_part）
@@ -766,3 +806,30 @@ def register(app: Flask) -> None:
         """デイリーストアが切り替わるとき（UTC の 0 時）に 1 日 1 件の予定を入れるカレンダー（どのカレンダーアプリでも）
         。"""
         return _reminder()
+
+
+#: PR 番号のリンク先。
+REPOSITORY = RELEASE_PAGE.split("/releases/", 1)[0]
+_EN_MONTHS = (
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+)
+
+
+def full_day(lang: str, day) -> str:
+    """年つきの日付: 2026年11月30日 / 30 November 2026 / 2026년 11월 30일（Home Page の i18n.full_day と同じ）。"""
+    if lang == "en-GB":
+        return f"{day.day} {_EN_MONTHS[day.month - 1]} {day.year}"
+    if lang == "ko":
+        return f"{day.year}년 {day.month}월 {day.day}일"
+    return f"{day.year}年{day.month}月{day.day}日"

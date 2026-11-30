@@ -51,14 +51,14 @@
 {% if update and updating and updating.possible %}<div class="app-update" role="status" data-update="{{ url_for('app_update_state') }}"{% if updating.busy %} data-busy{% endif %}><strong>{{ t('アップデートがあります。') }}</strong>
 <form method="post" action="{{ url_for('app_update') }}" class="update-form"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit"{% if updating.busy %} disabled{% endif %}>{{ updating.button }}</button> <a href="{{ update.url }}">{{ t('ダウンロードページ') }}</a></form>
 <p class="update-said{% if updating.failed %} failed{% endif %}" data-update-said{% if not updating.words %} hidden{% endif %}>{{ updating.words }}</p>
-<small>{{ t('1 分ほどで終わり、アプリが再起動します。設定は引き継がれます。') }}</small></div>
-{% elif update %}<p class="app-update" role="status"><strong>{{ t('アップデートがあります。') }}</strong> <a href="{{ update.url }}">{{ t('ダウンロード') }}</a> <small>{{ t('アプリを閉じてから、今のフォルダーに上書きしてください。設定は引き継がれます。') }}</small></p>
-{% elif updated %}<p class="app-update" role="status"><strong>{{ t('アップデートしました。') }}</strong>{% if config.VAL_BUILD %} <small>{{ config.VAL_BUILD.date }} · {{ config.VAL_BUILD.commit[:7] }}</small>{% endif %}</p>{% endif %}
+<small>{{ t('1 分ほどで終わり、アプリが再起動します。設定は引き継がれます。') }}</small>{% include "_update_notes.html" %}</div>
+{% elif update %}<p class="app-update" role="status"><strong>{{ t('アップデートがあります。') }}</strong> <a href="{{ update.url }}">{{ t('ダウンロード') }}</a> <small>{{ t('アプリを閉じてから、今のフォルダーに上書きしてください。設定は引き継がれます。') }}</small></p>{% include "_update_notes.html" %}
+{% elif updated %}<p class="app-update" role="status"><strong>{{ t('アップデートしました。') }}</strong>{% if config.VAL_BUILD %} <small>{{ config.VAL_BUILD.date }} · {{ config.VAL_BUILD.commit[:7] }}</small>{% endif %} <a href="{{ url_for('changes_page') }}">{{ t('変わったこと') }}</a></p>{% endif %}
 {% block main %}{% endblock %}
 </main>
 <a class="to-top" href="#main" title="{{ t('ページの先頭へ') }}" aria-label="{{ t('ページの先頭へ') }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></a>
 <footer class="foot">
-<p><a class="help-link" href="{{ url_for('help_page') }}">{{ t('ヘルプ') }}</a></p>
+<p class="foot-links"><a class="help-link" href="{{ url_for('help_page') }}">{{ t('ヘルプ') }}</a> <a class="help-link" href="{{ url_for('changes_page') }}">{{ t('リリースノート') }}</a></p>
 {% if home %}<p><a class="back" href="{{ home }}">← {{ t('サイト一覧へ戻る') }}</a></p>{% endif %}
 <p class="legal">{{ t('VAL Tracker は Riot Games の承認を受けたものではなく、Riot Games や VALORANT の制作・運営に関わる人の見解を示すものではありません。VALORANT と Riot Games は Riot Games, Inc. の商標または登録商標です。') }}</p>
 <p class="legal">{{ t('データ提供: Riot Games 公式サイト、HenrikDev API、valorant-api.com') }}</p>

@@ -501,6 +501,16 @@ class AppPagesTest(unittest.TestCase):
         for path in ("/tools", "/live", "/settings"):
             text = self.client.get(path).get_data(as_text=True)
             self.assertIn(f'<a href="{url}">ダウンロード</a>', text, path)
+        self.assertNotIn("update-notes", text, "no release notes read: none shown")
+        # 新しいビルドで変わったこと（サイトのリリースノートから、release.since）
+        self.app.config["VAL_UPDATE"]["notes"] = [
+            {"day": "2026-11-30", "kind": "new", "texts": {"ja": "ライブを速くしました。", "en-GB": "Faster Live."}}
+        ]
+        text = self.client.get("/tools").get_data(as_text=True)
+        self.assertIn("<summary>新しいビルドで変わったこと（1 件）</summary>", text)
+        self.assertIn('<span class="note-kind note-new">新機能</span> ライブを速くしました。', text)
+        self.client.set_cookie("lang", "en-GB")
+        self.assertIn("</span> Faster Live.</li>", self.client.get("/tools").get_data(as_text=True))
 
     def test_live_while_the_game_is_closed(self):
         """ゲームが開くまですることは無い（アプリは /live で開く）: 持ち主のほかのページはクリック 1 つ。"""
@@ -551,6 +561,33 @@ class UpdateTest(unittest.TestCase):
         # 答えの中身は開かない: リンクはリリースのページ
         told = self.LATER | {"url": "https://evil.example/", "page": "https://evil.example/"}
         self.assertEqual(release.newer(self.BUILD, told, self.NOW)["url"], release.PAGE)
+
+    def test_what_the_new_build_changes(self):
+        """サイトのリリースノートのうち、このビルドの日（日本時間）より後の行。無ければ新しいビルドの日の行。"""
+        build = {"commit": "a" * 40, "time": 1_794_463_677}  # 2026-11-12 15:07 JST
+        told = {"commit": "b" * 40, "time": 1_794_870_000}  # 2026-11-17 JST
+        answer = {
+            "changes": [
+                {"day": "2026-11-17", "kind": "fix", "ja": "直しました。", "en-GB": "Fixed."},
+                {"day": "2026-11-13", "kind": "new", "ja": "足しました。"},
+                {"day": "2026-11-12", "kind": "new", "ja": "この日の分は入っているかもしれない"},
+                {"day": "2026-11-01", "kind": "new", "ja": "古い"},
+            ]
+        }
+        found = release.since(build, told, answer)
+        self.assertEqual([line["day"] for line in found], ["2026-11-17", "2026-11-13"])
+        self.assertEqual(
+            found[0], {"day": "2026-11-17", "kind": "fix", "texts": {"ja": "直しました。", "en-GB": "Fixed."}}
+        )
+        # 後の日の行が無い（同じ日にもう 1 度ビルド）: 新しいビルドの日の行
+        same_day = {"commit": "b" * 40, "time": build["time"] + 3600}
+        older = {"changes": answer["changes"][2:]}
+        self.assertEqual(
+            [line["texts"]["ja"] for line in release.since(build, same_day, older)],
+            ["この日の分は入っているかもしれない"],
+        )
+        self.assertEqual(release.since(build, told, {"changes": "x"}), [])
+        self.assertEqual(release.since(build, told, None), [])
 
     def test_the_builds_stamp(self):
         folder = tempfile.TemporaryDirectory()
@@ -632,7 +669,7 @@ class UpdateTest(unittest.TestCase):
             mock.patch.multiple(desktop, LOOK_FIRST=0.01, LOOK_EVERY=60, LOOK_AGAIN=60),
             mock.patch.object(desktop.time, "time", return_value=now),
         ):
-            desktop.look_for_updates(app, stop, read)
+            desktop.look_for_updates(app, stop, read, lambda site: {"changes": []})
             self.assertTrue(looked.wait(5))
             for _ in range(100):
                 if app.config["VAL_UPDATE_LOOKED"]:

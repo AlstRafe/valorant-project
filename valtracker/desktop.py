@@ -86,6 +86,9 @@ MARK = ":Zone.Identifier"
 _held = []  # ミューテックスのハンドル。アプリが動いている間持つ
 #: サイトが最新ビルドを答える場所（サイト自身のアドレスの後ろ）。
 LATEST = "/app/latest"
+#: サイトのリリースノート（tools.changes_json）と、読む大きさの上限。
+CHANGES = "/changes.json"
+CHANGES_BYTES = 512 * 1024
 #: サイトに聞く時刻: 起動 1 分後（ウィンドウが開いている途中ではない）、そのあと 6 時間ごと。聞けなかったとき、
 #: 最新ビルドがまだ作っている途中のときは 30 分後。
 LOOK_FIRST, LOOK_EVERY, LOOK_AGAIN = 60.0, 6 * 3600.0, 1800.0
@@ -378,10 +381,21 @@ def _latest(site: str) -> object:
         return json.loads(answer.read(4096))
 
 
-def look_for_updates(app, stop: threading.Event, read=_latest) -> None:
+def _changes(site: str) -> object:
+    """サイトのリリースノート（/changes.json）。"""
+    if not site.startswith("https://"):
+        raise ValueError("not a site to ask")
+    request = urllib.request.Request(site + CHANGES, headers={"User-Agent": "VALTracker-desktop"})
+    with urllib.request.urlopen(request, timeout=15) as answer:  # https（上で確かめた）
+        return json.loads(answer.read(CHANGES_BYTES))
+
+
+def look_for_updates(app, stop: threading.Event, read=_latest, notes=None) -> None:
     """アプリが動いている間、時々（LOOK_FIRST、 LOOK_EVERY）
     最新ビルドをサイトに聞く: 新しいものは app.config["VAL_UPDATE"] に入れる（全ページでそう出る）。
+    そのとき新しいビルドで変わったこと（サイトのリリースノート、release.since）も "notes" に。読めなければ無しで知らせる。
     ビルドしたアプリでなければ（ソースから）何もしない。"""
+    notes = notes or _changes
     build = app.config.get("VAL_BUILD")
     if not build:
         return
@@ -391,7 +405,8 @@ def look_for_updates(app, stop: threading.Event, read=_latest) -> None:
         while not stop.wait(wait):
             wait = LOOK_EVERY
             try:
-                found = release.newer(build, read(app.config["VAL_PUBLIC"]), time.time())
+                told = read(app.config["VAL_PUBLIC"])
+                found = release.newer(build, told, time.time())
             except (OSError, ValueError, http.client.HTTPException):
                 # HTTPException も: 途中で切れた答えでこのスレッドが止まると、もう二度と確かめない
                 wait = LOOK_AGAIN  # ネット無し、またはサイトが落ちている: 30 分後に
@@ -399,6 +414,11 @@ def look_for_updates(app, stop: threading.Event, read=_latest) -> None:
             if found and not found["ready"]:
                 wait = LOOK_AGAIN  # 変更から数分しか経っていない: そのビルドはまだ作っている途中
                 continue
+            if found:
+                try:
+                    found["notes"] = release.since(build, told, notes(app.config["VAL_PUBLIC"]))
+                except (OSError, ValueError, http.client.HTTPException):
+                    found["notes"] = []  # リリースノートが読めなくても、新しいビルドは知らせる
             app.config["VAL_UPDATE"] = found
             app.config["VAL_UPDATE_LOOKED"] = time.time()
 

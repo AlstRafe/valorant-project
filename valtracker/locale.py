@@ -3778,4 +3778,37 @@ TEXTS = {
     },
     "アビリティと役割": {"ko": "스킬과 역할군", "en-GB": "Abilities and roles", "zh-TW": "技能與定位"},
     "すべてのツール": {"ko": "모든 도구", "en-GB": "All tools", "zh-TW": "所有工具"},
+    # リリースノート（/changes、PC アプリの更新のお知らせ）
+    "リリースノート": {"ko": "릴리스 노트", "en-GB": "Release notes", "zh-TW": "版本資訊"},
+    "VAL Tracker と PC アプリで変わったことを、新しい順に載せています。": {
+        "ko": "VAL Tracker와 PC 앱에서 바뀐 내용을 최신순으로 싣습니다.",
+        "en-GB": "What changed in VAL Tracker and the PC app, newest first.",
+        "zh-TW": "依新到舊列出 VAL Tracker 與 PC 應用程式的更動。",
+    },
+    "VAL Tracker と PC アプリで変わったことを、新しい順に載せています。番号は GitHub の変更（プルリクエスト）です。": {
+        "ko": "VAL Tracker와 PC 앱에서 바뀐 내용을 최신순으로 싣습니다. 번호는 GitHub의 변경(풀 리퀘스트)입니다.",
+        "en-GB": "What changed in VAL Tracker and the PC app, newest first. The numbers are the changes (pull requests) on GitHub.",
+        "zh-TW": "依新到舊列出 VAL Tracker 與 PC 應用程式的更動。編號是 GitHub 上的變更（拉取請求）。",
+    },
+    "絞り込み": {"ko": "필터", "en-GB": "Filter", "zh-TW": "篩選"},
+    "PC アプリだけ": {"ko": "PC 앱만", "en-GB": "PC app only", "zh-TW": "僅 PC 應用程式"},
+    "ほかのサイトのリリースノート": {
+        "ko": "다른 사이트의 릴리스 노트",
+        "en-GB": "Release notes of the other sites",
+        "zh-TW": "其他網站的版本資訊",
+    },
+    "まだ何も載っていません。": {
+        "ko": "아직 실린 내용이 없습니다.",
+        "en-GB": "Nothing here yet.",
+        "zh-TW": "目前還沒有內容。",
+    },
+    "変わったこと": {"ko": "바뀐 내용", "en-GB": "What changed", "zh-TW": "更動內容"},
+    "新しいビルドで変わったこと（{count} 件）": {
+        "ko": "새 빌드에서 바뀐 내용 ({count}건)",
+        "en-GB": "What the new build changes ({count})",
+        "zh-TW": "新版本的更動（{count} 項）",
+    },
+    "新機能": {"ko": "새 기능", "en-GB": "New", "zh-TW": "新功能"},
+    "改善": {"ko": "개선", "en-GB": "Improved", "zh-TW": "改進"},
+    "修正": {"ko": "수정", "en-GB": "Fixed", "zh-TW": "修正"},
 }

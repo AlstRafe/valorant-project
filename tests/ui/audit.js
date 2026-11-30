@@ -20,7 +20,7 @@ const live = flags.includes("--live");
 const quick = flags.includes("--quick");
 const desktop = flags.includes("--desktop");
 // PC アプリ専用のページ: フレンド、チェックアップ、設定と、そのリンク元。
-const DESKTOP_PAGES = ["/friends", "/checkup", "/settings", "/help", "/"];
+const DESKTOP_PAGES = ["/friends", "/checkup", "/settings", "/help", "/changes", "/"];
 const WIDTHS = [360, 760, 1000, 1440];
 const LANGS = quick ? ["ja", "en-GB"] : ["ja", "ko", "en-GB", "zh-TW"];
 const THEMES = live || quick ? ["light"] : ["light", "dark"];
@@ -51,6 +51,8 @@ const PAGES = [
   "/weapons/29a0cfab-485b-f5d5-779a-b59f85e204a8",
   "/compare",
   "/help",
+  "/changes",
+  "/changes?only=app",
   "/search?q=Tester",
   "/search?q=Tester%20JP1",
   "/p/nobody-here/0000",

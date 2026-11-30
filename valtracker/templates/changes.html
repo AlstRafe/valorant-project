@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('VAL Tracker と PC アプリで変わったことを、新しい順に載せています。') }}{% endblock %}
+{% block main %}
+{#- リリースノート: リポジトリの changes.json（tools.changes_page）。日ごとに、新機能 → 改善 → 修正 #}
+<section class="hero">
+<h1>{{ heading }}</h1>
+<p class="lead">{{ t('VAL Tracker と PC アプリで変わったことを、新しい順に載せています。番号は GitHub の変更（プルリクエスト）です。') }}</p>
+<nav class="note-filter" aria-label="{{ t('絞り込み') }}">
+<a href="{{ url_for('changes_page') }}"{% if not only_app %} aria-current="page"{% endif %}>{{ t('すべて') }}</a>
+<a href="{{ url_for('changes_page', only='app') }}"{% if only_app %} aria-current="page"{% endif %}>{{ t('PC アプリだけ') }}</a>
+</nav>
+{% if home %}<p class="note-more"><a href="{{ home }}changes">{{ t('ほかのサイトのリリースノート') }}</a></p>{% endif %}
+</section>
+{% for day in days %}
+<section class="note-day" id="d{{ day.iso }}" aria-labelledby="h{{ day.iso }}">
+<h2 id="h{{ day.iso }}"><time datetime="{{ day.iso }}">{{ day.label }}</time></h2>
+<ul>
+{% for line in day.lines %}<li class="note-line"><span class="note-kind note-{{ line.kind }}">{{ kinds[line.kind] }}</span>{% if line.app %}<span class="note-app">{{ t('PC アプリ') }}</span>{% endif %}
+<p>{{ line.texts.get(lang) or line.texts.ja }}</p>
+{% if line.pr %}<span class="note-prs">{% for number in line.pr %}<a href="{{ repository }}/pull/{{ number }}">#{{ number }}</a>{% endfor %}</span>{% endif %}</li>
+{% endfor %}
+</ul>
+</section>
+{% else %}
+<p class="lead">{{ t('まだ何も載っていません。') }}</p>
+{% endfor %}
+{% endblock %}

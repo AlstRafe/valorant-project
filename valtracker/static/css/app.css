@@ -5620,6 +5620,121 @@ html.leaving::after {
   font-size: 0.9rem;
 }
 
+/* リリースノート（/changes、changes.html）: 日ごとの区画。広い画面では日付が左に留まり、その日の行が右を流れる */
+.note-filter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.5rem;
+  margin-top: 1.6rem;
+  border-bottom: 1px solid var(--line);
+}
+.note-filter a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  color: var(--soft);
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.note-filter a:hover {
+  color: var(--ink);
+}
+.note-filter a[aria-current] {
+  border-bottom-color: var(--ink);
+  color: var(--ink);
+}
+.note-more {
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+}
+.note-day {
+  margin-top: 2rem;
+  padding-top: 1.6rem;
+  border-top: 1px solid var(--line);
+  scroll-margin-top: 4.5rem;
+}
+.note-day h2 {
+  margin: 0 0 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.note-day ul {
+  display: grid;
+  gap: 1.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.note-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.7rem;
+  max-width: 44rem;
+}
+.note-line p {
+  flex-basis: 100%;
+  margin: 0;
+  line-height: 1.7;
+}
+.note-kind,
+.note-app {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--soft);
+}
+.note-new {
+  color: var(--link);
+}
+.note-app {
+  color: var(--ink);
+  font-weight: 600;
+}
+.note-prs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7rem;
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.note-prs a {
+  color: var(--soft);
+}
+@media (min-width: 64rem) {
+  .note-day {
+    display: grid;
+    grid-template-columns: 14rem minmax(0, 1fr);
+    gap: 0 3rem;
+  }
+  .note-day h2 {
+    position: sticky;
+    top: calc(var(--nav) + 1.5rem);
+    align-self: start;
+  }
+}
+/* PC アプリの更新のお知らせの中: 新しいビルドで変わったこと（_update_notes.html） */
+.update-notes {
+  margin-top: 0.5rem;
+}
+.update-notes summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.update-notes ul {
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+.update-notes li {
+  line-height: 1.6;
+}
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.2rem;
+}
+
 /* タグ無しで名前だけの検索: Riot ID らしいものと、その名前の保存したプレイヤー。 */
 .guess {
   margin: 0.6rem 0 0;
@@ -7567,7 +7682,8 @@ a.smurf:hover {
         [data-page="help_page"],
         [data-page="agents"],
         [data-page="maps"],
-        [data-page="weapons"]
+        [data-page="weapons"],
+        [data-page="changes_page"]
       )
       > section:not(.hero)
       > h2 {
@@ -7591,6 +7707,12 @@ a.smurf:hover {
       animation: grow var(--follow) both;
       animation-timeline: view();
       animation-range: entry 0% cover 45%;
+    }
+    /* リリースノートの行も 1 行ずつ横から */
+    .note-line {
+      animation: slide-in var(--follow) both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 24%;
     }
     /* 見本の行は 1 行ずつ横から */
     .view-rows li {
