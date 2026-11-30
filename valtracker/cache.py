@@ -51,6 +51,37 @@ class TTLCache:
                 self._items.popitem(last=False)
 
 
+class SplitCache:
+    """TTLCache と同じ使い方で、試合の束のような重い答え（キーの先頭が ``heavy`` のどれか）だけ小さい別の入れ物に置く。
+
+    件数だけで数えると、1 件が試合 10〜20 個（ラウンドとキルのダイジェスト付き）の答えも 1 件で、
+    1024 件ぶん溜まってサーバーが RAM+スワップ 600 MB を超えた（2026-11-30）。"""
+
+    def __init__(self, size: int = 512, heavy_size: int = 96, heavy: tuple = (), clock=time.monotonic):
+        self.heavy = frozenset(heavy)
+        self.light = TTLCache(size, clock)
+        self.heavy_box = TTLCache(heavy_size, clock)
+
+    def _box(self, key) -> TTLCache:
+        kind = key[0] if isinstance(key, tuple) and key else key
+        return self.heavy_box if kind in self.heavy else self.light
+
+    def get(self, key, default=None):
+        return self._box(key).get(key, default)
+
+    def drop(self, key) -> None:
+        self._box(key).drop(key)
+
+    def put(self, key, value, seconds: float) -> None:
+        self._box(key).put(key, value, seconds)
+
+    def keys(self) -> list:
+        return list(self.light._items) + list(self.heavy_box._items)
+
+    def __len__(self) -> int:
+        return len(self.light) + len(self.heavy_box)
+
+
 class Budget:
     """``seconds`` 秒の間に最大 ``count`` 回: HenrikDev キーの呼び出し回数は訪問者全員で分け合うので、
     検索が集中したら全員の分を使い切る前に待ってもらう。"""

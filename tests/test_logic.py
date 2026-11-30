@@ -201,6 +201,20 @@ class CacheTest(unittest.TestCase):
         cache.put("new", 1, 10)
         self.assertEqual(len(cache), 1)
 
+    def test_heavy_answers_have_their_own_small_room(self):
+        from valtracker.cache import SplitCache
+
+        cache = SplitCache(100, heavy_size=2, heavy=("match",))
+        for number in range(5):
+            cache.put(("match", str(number)), [number], 60)
+            cache.put(("account", str(number)), number, 60)
+        self.assertEqual(sum(1 for key in cache.keys() if key[0] == "match"), 2)
+        self.assertEqual(cache.get(("match", "4")), [4])
+        self.assertIsNone(cache.get(("match", "0")))
+        self.assertEqual(cache.get(("account", "0")), 0, "light answers are not pushed out by heavy ones")
+        cache.drop(("match", "4"))
+        self.assertIsNone(cache.get(("match", "4")))
+
 
 class StatsTest(unittest.TestCase):
     def setUp(self):
