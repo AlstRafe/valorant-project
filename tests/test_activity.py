@@ -5,6 +5,7 @@ import json
 import os
 import re
 import tempfile
+import threading
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
@@ -69,6 +70,64 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(self.activity.agents(band_name="ascendant")["matches"], 2)
         self.assertEqual(self.activity.agents(map_id="nowhere")["matches"], 0)
         self.assertEqual(self.activity.agents("unrated")["matches"], 0)
+
+    def test_daily_tables_count_what_the_match_tables_count(self):
+        """日ごとの表（試合が入るたびに足す、前の版から上がったときは 1 度だけ作る）の数字が、試合 1 件ずつの表を
+        数えた数字と同じ。同じ試合を何度見ても 1 回。"""
+        agents = [f"{i}{i}{i}{i}aaaa-0000-4000-8000-00000000000{i}" for i in range(7)]
+        games = []
+        for number in range(12):
+            game = match(number, NOON - number * 3600, "competitive" if number % 3 else "unrated", tier=5 + number * 2)
+            game["metadata"]["map"] = {"id": f"map-{number % 2}"}
+            for place, player in enumerate(game["players"]):
+                player["team_id"] = "Red" if place < 5 else "Blue"
+                player["agent"] = {"id": agents[(place + number) % 7] if place < 5 else agents[place - 5]}
+            game["teams"] = [{"team_id": "Red", "won": number % 2 == 0}, {"team_id": "Blue", "won": number % 2 == 1}]
+            game["digest"] = {
+                "rounds": [{"a": "Red", "w": "Red" if r % 3 else "Blue", "s": "AB"[r % 2]} for r in range(9)]
+            }
+            games.append(game)
+        self.activity.seen(games[:7])
+        self.activity.seen(games[3:])  # 3..6 はもう見た
+        self.assertTrue(self.activity._rolled)
+
+        def everything():
+            self.activity._summary.clear()
+            return [
+                self.activity.agents(),
+                self.activity.agents("unrated"),
+                self.activity.agents(band_name="plat-diamond"),
+                self.activity.agents(map_id="map-1"),
+                self.activity.maps(),
+                self.activity.comps(),
+                self.activity.comps(map_id="map-0", agent=agents[0]),
+                self.activity.agent(agents[2]),
+                self.activity.agent(agents[2], "unrated"),
+            ]
+
+        rolled = everything()
+        self.assertEqual(rolled[0]["matches"], 8)
+        self.activity._rolled = False  # 試合 1 件ずつの表を数える（日ごとの表が出来るまでと同じ）
+        self.assertEqual(everything(), rolled)
+        for table in ("pick_days", "match_days", "comp_days", "side_days", "site_days"):
+            self.activity._connect().execute(f"DELETE FROM {table}")
+        self.activity._connect().execute("PRAGMA user_version = 0")
+        self.activity._connect().commit()
+        self.activity.build_rollups()  # 前の版のファイルから作る
+        self.assertTrue(self.activity._rolled)
+        self.assertEqual(everything(), rolled)
+
+    def test_a_summary_answers_at_once_and_is_counted_again_behind(self):
+        self.activity.seen([match(1, NOON)])
+        calls = []
+        first = self.activity._summarised(("x",), lambda: calls.append(1) or {"n": len(calls)})
+        self.assertEqual(first, {"n": 1})
+        self.now += 400  # 期限切れ: 前の数字で答え、裏で数え直す
+        self.assertEqual(self.activity._summarised(("x",), lambda: calls.append(1) or {"n": len(calls)}), {"n": 1})
+        for thread in threading.enumerate():
+            if thread.name == "activity-summary":
+                thread.join(5)
+        self.assertEqual(self.activity._summarised(("x",), lambda: {"n": -1}), {"n": 2})
 
     def test_a_match_is_kept_once(self):
         self.assertEqual(self.activity.seen([match(1, NOON)]), 1)

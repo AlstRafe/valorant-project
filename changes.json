@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-01",
+      "kind": "fix",
+      "pr": [82],
+      "ja": "ピック率と勝率・マップ・サーバーの混雑状況のページが 1 分近く待たされたり開けなかったりする不具合を直しました。",
+      "ko": "픽률과 승률, 맵, 서버 혼잡도 페이지가 1분 가까이 걸리거나 열리지 않던 문제를 고쳤습니다.",
+      "en-GB": "Fixed the pick and win rates, maps and server busy-hours pages taking almost a minute or not opening.",
+      "zh-TW": "修正選用率與勝率、地圖、伺服器擁擠狀況頁面要等將近 1 分鐘或打不開的問題。"
+    },
+    {
       "day": "2026-11-30",
       "kind": "new",
       "pr": [79],
