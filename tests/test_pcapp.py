@@ -2,6 +2,8 @@
 マッチ成立の通知と Windows 起動時の開始（pc.py）、それらの Riot Client 側（localclient.py）。"""
 
 import base64
+import contextlib
+import io
 import itertools
 import json
 import re
@@ -239,7 +241,10 @@ class ClientTest(unittest.TestCase):
         ごとに読み直す（20 秒待たない）。全員わかれば PARTIES_KEEP 持つ。何人わかったかはチェックアップ用に残る。"""
         self.api.presences = [presence("INGAME")]
         wanted = {PUUID, OTHER}
-        self.assertEqual(self.client.parties(wanted, "ingame"), {PUUID: PARTY})
+        with contextlib.redirect_stdout(io.StringIO()) as said:
+            self.assertEqual(self.client.parties(wanted, "ingame"), {PUUID: PARTY})
+        self.assertIn("parties ingame 1/2 presences=1", said.getvalue(), "desktop.log keeps the counts (no ids)")
+        self.assertNotIn(OTHER, said.getvalue())
         asked = self.api.asked.count("/chat/v4/presences")
         self.now += PARTIES_RETRY / 2
         self.client.parties(wanted, "ingame")
