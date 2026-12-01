@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-01",
+      "kind": "better",
+      "app": true,
+      "pr": [],
+      "ja": "PC アプリが試合ごとに、相手や野良のパーティーが何人分わかったかをログに残すようにしました（名前や ID は残しません）。",
+      "ko": "PC 앱이 매치마다 상대와 솔로 플레이어의 파티를 몇 명분 알아냈는지 로그에 남기도록 했습니다(이름과 ID는 남기지 않습니다).",
+      "en-GB": "The PC app now logs, for each match, how many players' parties it could tell (no names or IDs are kept).",
+      "zh-TW": "PC 應用程式現在會在每場對戰記錄得知了幾位玩家的隊伍（不記錄名稱與 ID）。"
+    },
+    {
+      "day": "2026-12-01",
       "kind": "fix",
       "pr": [84],
       "ja": "エージェントの統計でアンレートやスイフトプレイを選ぶと、最初の 1 回が 2〜5 分かかっていたのを直しました。",

@@ -312,6 +312,8 @@ class LocalClient:
         self._news_timer: threading.Timer | None = None
         #: チェックアップ用: 直近の試合の段階（"pregame"、"ingame"）ごとの、プレイヤーの数とパーティーのわかった人数。
         self.match_parties: dict[str, dict[str, int]] = {}
+        #: 最後にローカルで読んだ VALORANT のプレゼンスの数（desktop.log 用）
+        self._presence_count = 0
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
 
@@ -442,8 +444,13 @@ class LocalClient:
             present = self._get(door, "/chat/v4/presences")
         except LocalError:
             return None
-        found = presence_parties(as_dict(present).get("presences"))
+        listed = as_list(as_dict(present).get("presences"))
+        found = presence_parties(listed)
         with self._lock:
+            self._presence_count = sum(
+                isinstance(item, dict) and str(item.get("product") or "valorant").lower() == "valorant"
+                for item in listed
+            )
             # 読んでいる間にイベントで届いた試合の人のものは残す。ほかの古いものは今のものに置き換える
             self._known = {subject: party for subject, party in self._known.items() if subject in wanted} | found
             self._known_read = (self.clock(), door)
@@ -455,7 +462,15 @@ class LocalClient:
         if wanted and phase in ("pregame", "ingame"):
             if phase == "pregame" and "ingame" in self.match_parties:
                 self.match_parties = {}  # 次の試合
-            self.match_parties[phase] = {"players": len(wanted), "known": len(wanted & self._known.keys())}
+            counts = {"players": len(wanted), "known": len(wanted & self._known.keys())}
+            if self.match_parties.get(phase) != counts:
+                # アプリの desktop.log に残す（数だけ）: 試合のあと、アプリを閉じていても相手のパーティーが届いたかわかる
+                print(
+                    f"VAL Tracker: parties {phase} {counts['known']}/{counts['players']}"
+                    f" presences={self._presence_count} with_party={len(self._known)}",
+                    flush=True,
+                )
+            self.match_parties[phase] = counts
         return dict(self._known)
 
     def _hear_parties(self, presences) -> None:
