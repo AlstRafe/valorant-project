@@ -82,6 +82,14 @@ FRESH_SECONDS = 60
 ORDERED_AGENTS = (
     "group_concat(agent, ' ' ORDER BY agent)" if sqlite3.sqlite_version_info >= (3, 44) else "group_concat(agent, ' ')"
 )
+#: ランク帯の名前を出す SQL の式（band() と同じ。tier から）。
+BAND_SQL = (
+    "CASE "
+    + " ".join(f"WHEN tier BETWEEN {low} AND {high} THEN '{name}'" for name, low, high in BANDS)
+    + " ELSE '' END"
+)
+#: 日ごとの表がそろった印（facts の rolled。日の番号よりずっと大きい）。
+ROLLED = 10**9
 #: サーバーの混み具合を持つ秒数（「いま」の割合は毎回、訪問者の時刻で出す）。
 SERVERS_SECONDS = 300
 
@@ -291,6 +299,8 @@ class Activity:
         self._waiting: dict[tuple, Callable[[], dict]] = {}
         self._waiting_lock = threading.Lock()
         self._rebuilder: threading.Thread | None = None
+        #: 日ごとの表の数え直し（サイトで 1 度だけ。終わっても持ったまま）
+        self._backfilling = threading.Lock()
         #: 物差し（読んだ時刻, {ランク帯（"" は全帯）: ({stat: 間引いて並べた値}, 成績の数)}）。全帯を 1 度に読む
         self._yardsticks: tuple[float, dict[str, tuple[dict, int]]] | None = None
         #: 物差しを読み直すのは 1 スレッドだけ（ほかは前の物差しで答える）
@@ -333,6 +343,16 @@ class Activity:
                     match TEXT PRIMARY KEY, map TEXT, queue TEXT, tier INTEGER, started INTEGER,
                     atk INTEGER, rounds INTEGER, sites TEXT);
                 CREATE INDEX IF NOT EXISTS sides_started ON sides (started);
+                CREATE TABLE IF NOT EXISTS pick_days (
+                    queue TEXT, day INTEGER, agent TEXT, map TEXT, band TEXT, picks INTEGER, wins INTEGER,
+                    PRIMARY KEY (queue, day, agent, map, band));
+                CREATE TABLE IF NOT EXISTS game_days (
+                    queue TEXT, day INTEGER, map TEXT, band TEXT, games INTEGER,
+                    PRIMARY KEY (queue, day, map, band));
+                CREATE TABLE IF NOT EXISTS comp_days (
+                    queue TEXT, day INTEGER, map TEXT, comp TEXT, games INTEGER, wins INTEGER,
+                    PRIMARY KEY (queue, day, map, comp));
+                CREATE TABLE IF NOT EXISTS facts (key TEXT PRIMARY KEY, value INTEGER);
                 """
             )
         return self._db
@@ -393,7 +413,11 @@ class Activity:
                 db.executemany("INSERT OR IGNORE INTO matches VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
                 new = db.total_changes - before
                 db.executemany("INSERT OR IGNORE INTO gaps VALUES (?, ?, ?, ?, ?, ?, ?)", gaps)
-                db.executemany("INSERT OR IGNORE INTO picks VALUES (?, ?, ?, ?, ?, ?, ?, ?)", picks)
+                fresh = []
+                for row in picks:
+                    if db.execute("INSERT OR IGNORE INTO picks VALUES (?, ?, ?, ?, ?, ?, ?, ?)", row).rowcount:
+                        fresh.append(row)
+                self._roll(db, fresh)
                 # 一覧で先に見た試合（ラウンド無し）を、あとでラウンドつきで読んだときも入る
                 counted = db.total_changes
                 db.executemany("INSERT OR IGNORE INTO sides VALUES (?, ?, ?, ?, ?, ?, ?, ?)", sides)
@@ -416,6 +440,102 @@ class Activity:
                 self.candidates.append((region, str(player["puuid"]), _tier(player)))
         del self.candidates[:-CANDIDATES]
 
+    # -- 日ごとの集計表（エージェント・構成のページはこれを読む）-------------------------------------------
+    # 14 日分のピック（50 万行）を数え直すと、VM では 1 キューに 100〜300 秒かかった（2026-12-01）。新しい行を入れるときに
+    # 日ごとの小さな表（pick_days・game_days・comp_days）に足しておき、ページはその数千行だけを読む。
+
+    def _rolled_to(self, db: sqlite3.Connection) -> int:
+        """この日（UTC の日の番号）より前は日ごとの表に入っている。ROLLED なら全部。"""
+        found = db.execute("SELECT value FROM facts WHERE key = 'rolled'").fetchone()
+        return int(found[0]) if found else 0
+
+    def _roll(self, db: sqlite3.Connection, rows: list[tuple]) -> None:
+        """新しく入ったピックの行（``_lock`` の中で）を日ごとの表に足す。まだ数え直していない日の行は、
+        数え直し（_backfill）が数えるので足さない。"""
+        if not rows:
+            return
+        rolled = self._rolled_to(db)
+        rows = [row for row in rows if row[7] // 86400 < rolled]
+        cells: dict[tuple, list[int]] = {}
+        games: dict[tuple, set] = {}
+        teams: dict[tuple, list] = {}
+        for match, team, agent, won, queue, tier, place, started in rows:
+            day = started // 86400
+            counted = cells.setdefault((queue, day, agent, place or "", band(tier)), [0, 0])
+            counted[0] += 1
+            counted[1] += won
+            games.setdefault((queue, day, place or "", band(tier)), set()).add(match)
+            teams.setdefault((match, team), [queue, day, place or "", won, []])[4].append(agent)
+        db.executemany(
+            "INSERT INTO pick_days VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT (queue, day, agent, map, band)"
+            " DO UPDATE SET picks = picks + excluded.picks, wins = wins + excluded.wins",
+            [(*key, picks, wins) for key, (picks, wins) in cells.items()],
+        )
+        db.executemany(
+            "INSERT INTO game_days VALUES (?, ?, ?, ?, ?) ON CONFLICT (queue, day, map, band)"
+            " DO UPDATE SET games = games + excluded.games",
+            [(*key, len(seen)) for key, seen in games.items()],
+        )
+        comps: dict[tuple, list[int]] = {}
+        for queue, day, place, won, agents in teams.values():
+            if len(agents) == 5:
+                counted = comps.setdefault((queue, day, place, " ".join(sorted(agents))), [0, 0])
+                counted[0] += 1
+                counted[1] += won
+        db.executemany(
+            "INSERT INTO comp_days VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (queue, day, map, comp)"
+            " DO UPDATE SET games = games + excluded.games, wins = wins + excluded.wins",
+            [(*key, games_, wins) for key, (games_, wins) in comps.items()],
+        )
+
+    def rolled(self) -> bool:
+        """日ごとの表がそろっているか（そろうまでは、ページはピックの行を直接数える）。"""
+        try:
+            with self._lock:
+                return self._rolled_to(self._connect()) >= ROLLED
+        except sqlite3.Error:
+            return False
+
+    def backfill(self) -> None:
+        """日ごとの表を、今あるピックの行から 1 日ずつ作る（最初の 1 回だけ。1 日ごとに書き込みのロックを手放す）。
+        その日を数え終えるまで、その日の新しい行は _roll が足さない（二重に数えない）。"""
+        while True:
+            with self._lock:
+                db = self._connect()
+                rolled = self._rolled_to(db)
+                today = int(self.clock()) // 86400
+                if rolled >= ROLLED:
+                    return
+                if rolled == 0:  # 初めて: ピックの残る一番古い日から
+                    first = db.execute("SELECT MIN(started) FROM picks").fetchone()[0]
+                    rolled = int(first) // 86400 if first else today
+                if rolled > today:
+                    db.execute("INSERT OR REPLACE INTO facts VALUES ('rolled', ?)", (ROLLED,))
+                    db.commit()
+                    return
+                start, end = rolled * 86400, (rolled + 1) * 86400
+                for table in ("pick_days", "game_days", "comp_days"):
+                    db.execute(f"DELETE FROM {table} WHERE day = ?", (rolled,))
+                db.execute(
+                    f"INSERT INTO pick_days SELECT queue, ?, agent, map, {BAND_SQL} AS named, COUNT(*), SUM(won)"
+                    " FROM picks WHERE started >= ? AND started < ? GROUP BY queue, agent, map, named",
+                    (rolled, start, end),
+                )
+                db.execute(
+                    f"INSERT INTO game_days SELECT queue, ?, map, {BAND_SQL} AS named, COUNT(DISTINCT match)"
+                    " FROM picks WHERE started >= ? AND started < ? GROUP BY queue, map, named",
+                    (rolled, start, end),
+                )
+                db.execute(
+                    f"INSERT INTO comp_days SELECT queue, ?, map, comp, COUNT(*), SUM(won) FROM"
+                    f" (SELECT queue, map, {ORDERED_AGENTS} AS comp, MAX(won) AS won FROM"
+                    " (SELECT match, team, agent, won, map, queue FROM picks WHERE started >= ? AND started < ?"
+                    " ORDER BY match, team, agent) GROUP BY match, team HAVING COUNT(*) = 5) GROUP BY queue, map, comp",
+                    (rolled, start, end),
+                )
+                db.execute("INSERT OR REPLACE INTO facts VALUES ('rolled', ?)", (rolled + 1,))
+                db.commit()
+
     def _prune(self, db: sqlite3.Connection) -> None:
         now = self.clock()
         if now - self._pruned < 3600:
@@ -427,6 +547,8 @@ class Activity:
         db.execute("DELETE FROM picks WHERE started < ?", (oldest,))
         db.execute("DELETE FROM lines WHERE started < ?", (oldest,))
         db.execute("DELETE FROM sides WHERE started < ?", (oldest,))
+        for table in ("pick_days", "game_days", "comp_days"):
+            db.execute(f"DELETE FROM {table} WHERE day < ?", (oldest // 86400,))
 
     # -- ページに出すもの -------------------------------------------------------------------------------
 
@@ -605,6 +727,48 @@ class Activity:
         return self._summarize(("picked", queue), lambda: self._read_picked(queue))
 
     def _read_picked(self, queue: str) -> dict:
+        if self.rolled():
+            return self._read_rolled(queue)
+        return self._read_picks(queue)
+
+    def _read_rolled(self, queue: str) -> dict:
+        """_picked を日ごとの表から（直近 WINDOW_DAYS 日にかかる日の分）。"""
+        day = int(self.clock() - WINDOW_DAYS * 86400) // 86400
+        found: dict = {"cells": {}, "games": {}, "comps": {"*": {}}, "teams": {}}
+        for agent, place, named, picks, wins in self._select(
+            "SELECT agent, map, band, SUM(picks), SUM(wins) FROM pick_days WHERE queue = ? AND day >= ?"
+            " GROUP BY agent, map, band",
+            (queue, day),
+        ):
+            found["cells"][(agent, place or "", str(named or ""))] = [to_int(picks), to_int(wins)]
+        for place, named, games in self._select(
+            "SELECT map, band, SUM(games) FROM game_days WHERE queue = ? AND day >= ? GROUP BY map, band", (queue, day)
+        ):
+            key = (place or "", str(named or ""))
+            found["games"][key] = found["games"].get(key, 0) + to_int(games)
+        for place, comp, games, wins in self._select(
+            f"SELECT '*', comp, SUM(games), SUM(wins) FROM comp_days WHERE queue = ?1 AND day >= ?2 GROUP BY comp"
+            f" HAVING SUM(games) >= {COMPS_MIN}"
+            f" UNION ALL SELECT map, comp, SUM(games), SUM(wins) FROM comp_days WHERE queue = ?1 AND day >= ?2"
+            f" GROUP BY map, comp HAVING SUM(games) >= {COMPS_MIN}"
+            " UNION ALL SELECT map, NULL, SUM(games), 0 FROM comp_days WHERE queue = ?1 AND day >= ?2 GROUP BY map",
+            (queue, day),
+        ):
+            self._count_comp(found, place, comp, to_int(games), to_int(wins))
+        return found
+
+    @staticmethod
+    def _count_comp(found: dict, place, comp, games: int, wins: int) -> None:
+        if comp is None:
+            found["teams"][place or ""] = found["teams"].get(place or "", 0) + games
+            return
+        agents = tuple(sorted(str(comp).split(" ")))
+        counted = found["comps"].setdefault(place if place == "*" else place or "", {}).setdefault(agents, [0, 0])
+        counted[0] += games
+        counted[1] += wins
+
+    def _read_picks(self, queue: str) -> dict:
+        """_picked をピックの行から直接（日ごとの表がそろうまで）。"""
         since = int(self.clock() - WINDOW_DAYS * 86400)
         found: dict = {"cells": {}, "games": {}, "comps": {"*": {}}, "teams": {}}
         for agent, place, tier, picks, wins in self._select(
@@ -612,13 +776,15 @@ class Activity:
             " GROUP BY agent, map, tier",
             (queue, since),
         ):
-            found["cells"][(agent, place or "", to_int(tier))] = [picks, to_int(wins)]
+            counted = found["cells"].setdefault((agent, place or "", band(to_int(tier))), [0, 0])
+            counted[0] += picks
+            counted[1] += to_int(wins)
         # 試合の map と tier はその試合のどの行でも同じ
         for place, tier, games in self._select(
             "SELECT map, tier, COUNT(DISTINCT match) FROM picks WHERE queue = ? AND +started >= ? GROUP BY map, tier",
             (queue, since),
         ):
-            key = (place or "", to_int(tier))
+            key = (place or "", band(to_int(tier)))
             found["games"][key] = found["games"].get(key, 0) + games
         for place, comp, games, wins in self._select(
             # 5 体のそろったチーム（並べた uuid）を 1 度だけ作り、全体・マップ別の構成と、マップ別のチーム数を数える
@@ -631,13 +797,7 @@ class Activity:
             " UNION ALL SELECT map, NULL, COUNT(*), 0 FROM teams GROUP BY map",
             (queue, since),
         ):
-            if comp is None:
-                found["teams"][place or ""] = found["teams"].get(place or "", 0) + games
-                continue
-            agents = tuple(sorted(str(comp).split(" ")))
-            counted = found["comps"].setdefault(place if place == "*" else place or "", {}).setdefault(agents, [0, 0])
-            counted[0] += games
-            counted[1] += to_int(wins)
+            self._count_comp(found, place, comp, games, to_int(wins))
         return found
 
     def agents(self, queue: str = "competitive", band_name: str = "", map_id: str = "") -> dict:
@@ -650,16 +810,16 @@ class Activity:
         found = self._picked(queue)
         maps: dict[str, int] = {}
         matches = 0
-        for (place, tier), games in found["games"].items():
-            if band_name and band(tier) != band_name:
+        for (place, named), games in found["games"].items():
+            if band_name and named != band_name:
                 continue
             if place:
                 maps[place] = maps.get(place, 0) + games
             if not map_id or place == map_id:
                 matches += games
         counts: dict[str, list[int]] = {}
-        for (agent, place, tier), (picks, wins) in found["cells"].items():
-            if (band_name and band(tier) != band_name) or (map_id and place != map_id):
+        for (agent, place, named), (picks, wins) in found["cells"].items():
+            if (band_name and named != band_name) or (map_id and place != map_id):
                 continue
             counted = counts.setdefault(agent, [0, 0])
             counted[0] += picks
@@ -736,19 +896,19 @@ class Activity:
         by_map: dict[str, int] = {}
         by_band: dict[str, int] = {}
         found: dict = {"matches": 0, "picks": 0, "wins": 0, "maps": {}, "bands": {}}
-        for (place, tier), games in picked["games"].items():
+        for (place, named), games in picked["games"].items():
             found["matches"] += games
-            named = band(tier) if queue == "competitive" else ""
+            named = named if queue == "competitive" else ""
             if place:
                 by_map[place] = by_map.get(place, 0) + games
             if named:
                 by_band[named] = by_band.get(named, 0) + games
-        for (picked_agent, place, tier), (picks, wins) in picked["cells"].items():
+        for (picked_agent, place, named), (picks, wins) in picked["cells"].items():
             if picked_agent != uuid:
                 continue
             found["picks"] += picks
             found["wins"] += wins
-            named = band(tier) if queue == "competitive" else ""
+            named = named if queue == "competitive" else ""
             for part, name in (("maps", place), ("bands", named)):
                 if name:
                     counted = found[part].setdefault(name, [0, 0, 0])
@@ -810,6 +970,16 @@ class Activity:
     def warm(self) -> None:
         """物差しを裏のスレッドで読む（まだ無いか古いとき。読んでいる最中なら何もしない）。サイトの起動時にも呼ぶ。
         エージェントの数字（コンペティティブ）も、最初に開く人が待たないように裏で作っておく。"""
+        if self.behind and not self._backfilling.locked() and self._backfilling.acquire(blocking=False):
+
+            def fill() -> None:
+                try:
+                    self.backfill()
+                except sqlite3.Error as error:
+                    print(f"VAL Tracker: 日ごとの集計表を作れませんでした: {error!r}", flush=True)
+                    self._backfilling.release()  # 次の warm でもう一度
+
+            threading.Thread(target=fill, name="backfill", daemon=True).start()
         if self.behind and ("picked", "competitive") not in self._summary:
             self._rebuild_later(("picked", "competitive"), lambda: self._read_picked("competitive"))
         kept = self._yardsticks
