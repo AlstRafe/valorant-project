@@ -3,7 +3,7 @@
 <li class="seat{% if row.me %} me{% endif %}{% if row.state %} {{ row.state }}{% endif %}">
 {% if row.agent_icon %}<img src="{{ media(row.agent_icon) }}" alt="" width="40" height="40">{% elif row.card %}<img src="{{ media(row.card) }}" alt="" width="40" height="40">{% else %}<span class="no-agent" aria-hidden="true">?</span>{% endif %}
 <span class="seat-text">
-<strong>{% if row.name %}<a href="{{ url_for('player', name=row.name, tag=row.tag) }}">{{ row.name }}<span class="tag">#{{ row.tag }}</span></a>{% elif row.me %}{{ t('あなた') }}{% else %}<span class="hidden-name">{{ t('非公開') }}</span>{% endif %}{% if row.owner %} <span class="badge">{{ t('リーダー') }}</span>{% endif %}{% if row.party and phase != 'menus' %} <span class="party p{{ (row.party - 1) % 5 + 1 }}" title="{{ t('パーティー {number}', number=row.party) }}"><span aria-hidden="true">{{ row.party }}</span><span class="sr">{{ t('パーティー {number}', number=row.party) }}</span></span>{% endif %}</strong>
+<strong>{% if row.name %}<a href="{{ url_for('player', name=row.name, tag=row.tag) }}">{{ row.name }}<span class="tag">#{{ row.tag }}</span></a>{% elif row.me %}{{ t('あなた') }}{% else %}<span class="hidden-name">{{ t('非公開') }}</span>{% endif %}{% if row.owner %} <span class="badge">{{ t('リーダー') }}</span>{% endif %}{% if row.party and phase != 'menus' %}{% set said = t('パーティーの可能性 {number}（過去の試合で同じパーティー）', number=row.party) if row.party_guess else t('パーティー {number}', number=row.party) %} <span class="party p{{ (row.party - 1) % 5 + 1 }}{% if row.party_guess %} guess{% endif %}" title="{{ said }}"><span aria-hidden="true">{{ row.party }}</span><span class="sr">{{ said }}</span></span>{% endif %}</strong>
 {%- set parts = [] -%}
 {%- if row.agent %}{% set _ = parts.append(t('{agent}（選択中）', agent=row.agent) if row.state == 'selected' else t('{agent}（確定）', agent=row.agent) if row.state == 'locked' else row.agent) %}{% elif phase != 'menus' %}{% set _ = parts.append(t('未選択')) %}{% endif -%}
 {%- if row.title %}{% set _ = parts.append(row.title) %}{% endif -%}
@@ -141,7 +141,7 @@
 {% if phase == 'pregame' %}
 <div class="live-cols pregame-cols">
 <section class="live-ally" aria-labelledby="ally-title">
-<h2 id="ally-title">{{ t('味方') }}{% if average %} <small class="team-average">{{ t('平均 {rank}', rank=average.name) }}</small>{% endif %}{% for size in parties %} <small class="team-party"><span class="party p{{ (loop.index - 1) % 5 + 1 }}" aria-hidden="true">{{ loop.index }}</span>{{ t('パーティー {count}人', count=size) }}</small>{% endfor %}</h2>
+<h2 id="ally-title">{{ t('味方') }}{% if average %} <small class="team-average">{{ t('平均 {rank}', rank=average.name) }}</small>{% endif %}{% for size, guess in parties %} <small class="team-party"><span class="party p{{ (loop.index - 1) % 5 + 1 }}{% if guess %} guess{% endif %}" aria-hidden="true">{{ loop.index }}</span>{{ t('パーティーかも {count}人', count=size) if guess else t('パーティー {count}人', count=size) }}</small>{% endfor %}</h2>
 <ul class="seats">{% for row in players %}{{ person(row) }}{% endfor %}</ul>
 {% if enemy_size %}<p class="note">{{ t('相手は {locked} / {size} 人が確定', locked=enemy_locked, size=enemy_size) }}</p>{% endif %}
 </section>
@@ -177,7 +177,7 @@
 <div class="live-cols">
 {% for team in teams %}
 <section aria-labelledby="team-{{ loop.index }}">
-<h2 id="team-{{ loop.index }}">{{ t('味方') if team.ours else t('相手') }}{% if team.average %} <small class="team-average">{{ t('平均 {rank}', rank=team.average.name) }}</small>{% endif %}{% for number, size in team.parties %} <small class="team-party"><span class="party p{{ (number - 1) % 5 + 1 }}" aria-hidden="true">{{ number }}</span>{{ t('パーティー {count}人', count=size) }}</small>{% endfor %}</h2>
+<h2 id="team-{{ loop.index }}">{{ t('味方') if team.ours else t('相手') }}{% if team.average %} <small class="team-average">{{ t('平均 {rank}', rank=team.average.name) }}</small>{% endif %}{% for number, size, guess in team.parties %} <small class="team-party"><span class="party p{{ (number - 1) % 5 + 1 }}{% if guess %} guess{% endif %}" aria-hidden="true">{{ number }}</span>{{ t('パーティーかも {count}人', count=size) if guess else t('パーティー {count}人', count=size) }}</small>{% endfor %}</h2>
 <ul class="seats">{% for row in team.players %}{{ person(row) }}{% endfor %}</ul>
 </section>
 {% endfor %}
@@ -185,7 +185,7 @@
 {% endif %}
 {% endif %}
 {% if names_missing %}<p class="note">{{ t('名前を読み込めませんでした。') }}</p>{% endif %}
-{% if playing and (parties or not desktop or party_known < party_total) %}<p class="note">{% if parties %}{{ t('同じ番号の人は同じパーティーです。') }} {% endif %}{% if not desktop %}{{ t('試合中にわかるのは自分のパーティーだけです。全員のパーティーは試合のあと、試合ページで見られます。') }}{% elif party_known < party_total %}{{ t('試合中にわかるのは自分とフレンドのパーティーだけです（Riot がほかの人の分を送らないため）。全員のパーティーは試合のあと、試合ページで見られます。') }}{% endif %}</p>{% endif %}
+{% if playing and (parties or not desktop or party_known < party_total) %}<p class="note">{% if parties %}{{ t('同じ番号の人は同じパーティーです。') }} {% endif %}{% if not desktop %}{{ t('試合中に確実にわかるのは自分のパーティーだけです。') }} {% elif party_known < party_total %}{{ t('試合中に確実にわかるのは自分とフレンドのパーティーだけです（Riot がほかの人の分を送らないため）。') }} {% endif %}{% if party_guessed %}{{ t('点線の番号は、最近の試合で同じパーティーだった人どうしの推定です（確実ではありません）。') }} {% endif %}{% if not desktop or party_known < party_total %}{{ t('全員のパーティーは試合のあと、試合ページで見られます。') }}{% endif %}</p>{% endif %}
 {% if hidden_names %}<p class="note">{{ t('パーティー外の非公開プレイヤーは名前を表示しません。') }}</p>{% endif %}
 {% if phase == 'menus' %}{{ session_box() }}{{ steps() }}{% endif %}
 {% if not playing %}<p class="note">{% if desktop %}{{ t('ゲームの状態に合わせて自動で更新されます。') }}{% else %}{{ t('数秒ごとに自動で更新されます。') }}{% endif %}</p>{% endif %}

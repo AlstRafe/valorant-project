@@ -78,6 +78,10 @@ RANK_KEEP = 900
 #: 持ち主の試合でのパーティーの仲間（Riot.mates）を持つ秒数: 試合の間パーティーは変わらないので、1 試合に 1 回読む。
 #: 読めなかったときは MATES_RETRY 秒あとにまた聞く（その間、名前を隠している仲間の名前は出さない）。
 MATES_KEEP, MATES_RETRY = 600, 60
+#: 試合中のパーティーの推定（tracker.gg と同じ考え方）: Riot は試合中に他人のパーティーを送らないので、同じ試合の
+#: プレイヤーの最近の試合（PD の履歴、GUESS_PAGE 試合）に一緒に出た試合があれば、その試合の partyId が同じかを見る。
+#: 読む試合は一緒に出た人の多いものから GUESS_DETAILS 試合まで。履歴と試合は GUESS_KEEP 秒持つ。
+GUESS_PAGE, GUESS_DETAILS, GUESS_KEEP = 20, 6, 3600
 #: リージョンのランキングの 1 ページを持つ秒数: Riot 自身が数分ごとに数え直す。
 BOARD_KEEP = 300
 #: Riot がランキングを出さなかったリージョンにまた聞くまでの時間（その間は HenrikDev のものを出す）。
@@ -158,6 +162,12 @@ class Riot:
         self.names = TTLCache(64)
         #: 持ち主の試合での同じパーティーのメンバー: {(持ち主, 試合の ID): frozenset(puuid)}。
         self.mates = TTLCache(8)
+        #: パーティーの推定（GUESS_*）: (試合 ID, 段階) -> {puuid: 推定のグループ}、と読んでいる途中のもの。
+        self.guesses = TTLCache(8)
+        self._guessing: set[tuple] = set()
+        #: 推定に使う他人の最近の試合 ID（puuid -> tuple）と、終わった試合の {puuid: partyId}（試合 ID -> dict）。
+        self.recent = TTLCache(64)
+        self.past_parties = TTLCache(128)
         #: GLZ で最後に持ち主がいた場所（{"party": id, "pregame": id, "ingame": id}）: 次の確認では、
         #: まず持ち主の居場所を聞かずにすぐそこを聞く。
         self.where: dict[str, str] = {}
@@ -827,6 +837,7 @@ class Riot:
         )
         mates = self._mates(glz, puuid, headers, match_id, players)
         parties = self._parties(puuid, players, mates, phase)
+        guessed = self._guess_parties(saved, headers, (match_id, phase), players, parties)
         names, problem = self._open_names(saved, headers, players, mates)
         known, waiting = ranks()
         found = {
@@ -839,6 +850,8 @@ class Riot:
             "waiting": waiting,
             "mates": sorted(mates),
             "parties": parties,
+            #: 過去の試合から推定したパーティー {puuid: グループ}（わかった ``parties`` の人は入れない）
+            "guessed": guessed,
             "at": self.clock(),
             "missing": ["names"] if problem else [],
             "problem": problem,
@@ -887,6 +900,73 @@ class Riot:
             own = self.where.get("party") or found.get(puuid) or puuid
             found |= dict.fromkeys(mates | {puuid}, own)
         return found
+
+    def _guess_parties(self, saved: dict, headers: dict, key: tuple, players: list, known: dict) -> dict:
+        """パーティーのわからない同じ試合のプレイヤーの、過去の試合からの推定 ``{puuid: グループ}``（GUESS_*）。
+        ``key``: (試合 ID, 段階): エージェント選択（味方だけ）と対戦中（全員）は別に推定する。
+        初めて見る試合なら裏で読み始めて {} を返す（ページは数秒ごとに読み直すので、次の確認から出る）。
+        名前は読まない・使わない: 名前を隠している人にもパーティーの印だけ（わかったパーティーと同じ扱い）。"""
+        match_id = key[0]
+        found = self.guesses.get(key)
+        if found is not None:
+            return {subject: group for subject, group in found.items() if subject not in known}
+        subjects = sorted(
+            {str(item.get("Subject") or "").lower() for item in players if not item.get("IsCoach")} - known.keys()
+        )
+        subjects = [subject for subject in subjects if UUID.fullmatch(subject)]
+        if len(subjects) < 2 or not UUID.fullmatch(match_id):
+            return {}
+        with self._asking_lock:
+            if key in self._guessing:
+                return {}
+            self._guessing.add(key)
+        base = self._base(saved)
+
+        def run() -> None:
+            try:
+                self.guesses.put(key, self._guess(base, headers, match_id, subjects), GUESS_KEEP)
+            except Exception:  # 推定は飾り: 失敗してもライブは止めない（この試合では推定しない）
+                self.guesses.put(key, {}, GUESS_KEEP)
+            finally:
+                with self._asking_lock:
+                    self._guessing.discard(key)
+
+        threading.Thread(target=run, name="riot-guess", daemon=True).start()
+        return {}
+
+    def _guess(self, base: str, headers: dict, match_id: str, subjects: list[str]) -> dict[str, str]:
+        """``_guess_parties`` の中身（裏のスレッド）。"""
+
+        def recent(subject: str) -> tuple[str, ...]:
+            kept = self.recent.get(subject)
+            if kept is None:
+                asked = urlencode({"startIndex": 0, "endIndex": GUESS_PAGE})
+                try:
+                    answer = self._pd("history", f"{base}/match-history/v1/history/{subject}?{asked}", headers)
+                    kept = tuple(item["id"] for item in pdmatch.history(answer)["matches"])
+                except RiotError:
+                    kept = ()
+                self.recent.put(subject, kept, GUESS_KEEP)
+            return kept
+
+        lists = dict(zip(subjects, self._ranker.map(recent, subjects), strict=True))
+        return guess_groups(lists, match_id, lambda shared: self._past_parties(base, headers, shared))
+
+    def _past_parties(self, base: str, headers: dict, match_id: str) -> dict[str, str]:
+        """終わった試合の {puuid: partyId}（PD の match-details）。読めなければ {}。"""
+        kept = self.past_parties.get(match_id)
+        if kept is None:
+            try:
+                details = self._pd("match", f"{base}/match-details/v1/matches/{match_id}", headers)
+            except RiotError:
+                details = {}
+            kept = {
+                lower_id(item.get("subject")): lower_id(item.get("partyId"))
+                for item in as_list(as_dict(details).get("players"))
+                if isinstance(item, dict) and item.get("partyId") and not item.get("isObserver")
+            }
+            self.past_parties.put(match_id, kept, GUESS_KEEP)
+        return kept
 
     def _party_members(self, glz: str, puuid: str, headers: dict) -> frozenset[str] | None:
         """持ち主の今の GLZ のパーティーのメンバー（puuid）。読めなければ None。"""
@@ -1390,3 +1470,36 @@ def _renewed(cookies: dict, headers: list) -> dict:
         elif _COOKIE_VALUE.fullmatch(content):
             found[name] = content
     return dict(list(found.items())[:30])
+
+
+def guess_groups(lists: dict[str, tuple], match_id: str, parties_of) -> dict[str, str]:
+    """パーティーの推定（Riot.GUESS_*）: ``lists`` = {puuid: 最近の試合 ID}。2 人以上が一緒に出た試合を、一緒に出た人の
+    多い順に GUESS_DETAILS 試合まで ``parties_of(試合 ID)`` -> {puuid: partyId} で読み、同じ partyId だった人どうしを
+    つなぐ。答え: {puuid: グループ（つながった人の中で一番小さい puuid）}、2 人以上のグループの人だけ。"""
+    count: dict[str, int] = {}
+    for ids in lists.values():
+        for shared in set(ids) - {match_id}:
+            count[shared] = count.get(shared, 0) + 1
+    together = sorted((shared for shared, many in count.items() if many >= 2), key=lambda shared: -count[shared])
+    root = {subject: subject for subject in lists}
+
+    def find(subject: str) -> str:
+        while root[subject] != subject:
+            root[subject] = root[root[subject]]
+            subject = root[subject]
+        return subject
+
+    for shared in together[:GUESS_DETAILS]:
+        seen = parties_of(shared)
+        by_party: dict[str, list[str]] = {}
+        for subject, ids in lists.items():
+            if shared in ids and seen.get(subject):
+                by_party.setdefault(seen[subject], []).append(subject)
+        for members in by_party.values():
+            for other in members[1:]:
+                low, high = sorted((find(members[0]), find(other)))
+                root[high] = low
+    groups: dict[str, list[str]] = {}
+    for subject in lists:
+        groups.setdefault(find(subject), []).append(subject)
+    return {subject: group for group, members in groups.items() if len(members) >= 2 for subject in members}
