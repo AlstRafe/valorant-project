@@ -707,6 +707,36 @@ class OwnerTest(unittest.TestCase):
         self.assertIn("47 RR", text)
         self.assertIn('data-refresh="10"', text, "every rank is in: as slow as a match")
 
+    def test_other_parties_are_guessed_from_their_recent_matches(self):
+        """Riot は試合中に他人のパーティーを送らない（2026-12-01 実機）: 同じ試合の人の最近の試合に一緒に出た試合が
+        あり、その試合で同じ partyId なら「パーティーの可能性」として点線の番号を出す（tracker.gg と同じ考え方）。"""
+        self.link()
+        self.riot.phase = "ingame"
+        reader = self.app.config["VAL_RIOT"]
+        players = self.riot.pd["coregame"]["Players"]
+        one, other = "a1111111-0000-4000-8000-000000000001", "a1111111-0000-4000-8000-000000000004"
+        players.append(dict(players[1], Subject=other))
+        players[1]["PlayerIdentity"] = dict(players[1].get("PlayerIdentity") or {}, Incognito=True)
+        before, solo = "1d000000-0000-4000-8000-0000000000a1", "1d000000-0000-4000-8000-0000000000a2"
+        for subject in (one, other, "a1111111-0000-4000-8000-000000000003"):
+            reader.recent.put(
+                subject, (before, solo) if subject != "a1111111-0000-4000-8000-000000000003" else (solo,), 60
+            )
+        reader.past_parties.put(before, {one: "p-x", other: "p-x"}, 60)
+        reader.past_parties.put(solo, {one: "p-y", other: "p-z", "a1111111-0000-4000-8000-000000000003": "p-w"}, 60)
+        self.page("/live")  # 裏で推定を始める
+        for _ in range(100):
+            if not reader._guessing:
+                break
+            time.sleep(0.02)
+        reader.cache.put("live", None, 0)
+        text = self.page("/live")
+        said = "パーティーの可能性 2（過去の試合で同じパーティー）"
+        self.assertEqual(text.count(f'<span class="party p2 guess" title="{said}">'), 2, text[-3000:])
+        self.assertIn("パーティーかも 2人", text)
+        self.assertIn("点線の番号は、最近の試合で同じパーティーだった人どうしの推定です", text)
+        self.assertNotIn("Teammate", text, "a guess never shows a hidden name")
+
     def test_party_members_are_named_in_agent_select_and_the_match(self):
         """ゲームの「パーティー外のプレイヤーに名前を隠す」: 同じパーティーの人には名前が見える。
         パーティーは Riot 自身の GLZ のパーティーのメンバーで決め、1 試合に 1 回だけ読む。"""
@@ -722,7 +752,7 @@ class OwnerTest(unittest.TestCase):
             '<small class="team-party"><span class="party p1" aria-hidden="true">1</span>パーティー 2人</small>', text
         )
         self.assertIn("同じ番号の人は同じパーティーです。", text)
-        self.assertIn("相手や野良のパーティーは PC アプリだけに表示されます", text, "the site knows only the owner's")
+        self.assertIn("試合中に確実にわかるのは自分のパーティーだけです", text, "the site knows only the owner's")
         self.assertNotIn("Teammate", text, "someone outside the party who hides their name")
         self.assertIn("パーティー外の非公開プレイヤーは名前を表示しません", text)
         asked = b"".join(body or b"" for _, url, _, body in self.riot.asked if url.endswith("/name-service/v2/players"))
@@ -1132,3 +1162,22 @@ class OwnerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class GuessGroupsTest(unittest.TestCase):
+    def test_only_players_in_the_same_party_of_a_shared_match_are_joined(self):
+        from valtracker.riot import guess_groups
+
+        a, b, c, d = "a" * 8, "b" * 8, "c" * 8, "d" * 8
+        lists = {a: ("m1", "m2", "now"), b: ("m1", "now"), c: ("m2", "now"), d: ("m3",)}
+        parties = {"m1": {a: "x", b: "x"}, "m2": {a: "y", c: "z"}}
+        read = []
+
+        def parties_of(match_id):
+            read.append(match_id)
+            return parties.get(match_id, {})
+
+        self.assertEqual(guess_groups(lists, "now", parties_of), {a: a, b: a})
+        self.assertNotIn("now", read, "the match being played is not read")
+        self.assertNotIn("m3", read, "nobody else was in it")
+        self.assertEqual(guess_groups({a: (), b: ()}, "now", parties_of), {})

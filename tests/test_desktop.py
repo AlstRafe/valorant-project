@@ -392,7 +392,11 @@ class DesktopAppTest(unittest.TestCase):
         self.api.presences = [presence("INGAME")]
         self.local.handle(door, event(EVENTS[0], {"presences": [presence("INGAME")]}))
         text = self.client.get("/live").get_data(as_text=True)
-        self.assertIn("パーティーの確認中: 4 人中 2 人", text, "the owner and the party member from GLZ")
+        self.assertIn(
+            "試合中に確実にわかるのは自分とフレンドのパーティーだけです",
+            text,
+            "the owner and the party member from GLZ",
+        )
         self.assertNotIn('class="party p2"', text)
         version = self.local.version
         theirs = "9b000000-0000-4000-8000-000000000002"
@@ -401,7 +405,7 @@ class DesktopAppTest(unittest.TestCase):
         self.assertEqual(self.client.get(f"/live/next?after={version}").get_json(), {"version": version + 1})
         text = self.client.get("/live").get_data(as_text=True)
         self.assertEqual(text.count('<span class="party p2" title="パーティー 2">'), 2)
-        self.assertNotIn("パーティーの確認中", text, "everyone is known")
+        self.assertNotIn("試合中に確実にわかるのは", text, "everyone is known")
         self.assertIn("同じ番号の人は同じパーティーです。", text)
 
     def test_an_event_reads_the_game_at_once(self):

@@ -7833,3 +7833,23 @@ a.smurf:hover {
     background: var(--link);
   }
 }
+/* 過去の試合からの推定のパーティー（live.html）: 確かなものと分けて、塗らずに点線の輪。 */
+.party.guess {
+  border: 2px dashed currentColor;
+  background: transparent;
+}
+.party.guess.p1 {
+  color: #2a6fbf;
+}
+.party.guess.p2 {
+  color: #9a46c9;
+}
+.party.guess.p3 {
+  color: #a85d14;
+}
+.party.guess.p4 {
+  color: #0f7a6e;
+}
+.party.guess.p5 {
+  color: #6f6b63;
+}

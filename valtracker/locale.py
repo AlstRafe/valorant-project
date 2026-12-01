@@ -2057,15 +2057,35 @@ TEXTS = {
         "en-GB": "Players with the same number are in the same party.",
         "zh-TW": "號碼相同的玩家在同一個隊伍。",
     },
-    "相手や野良のパーティーは PC アプリだけに表示されます（サイトでわかるのは自分のパーティーだけです）。": {
-        "ko": "상대와 다른 플레이어의 파티는 PC 앱에서만 표시됩니다(사이트에서는 내 파티만 알 수 있습니다).",
-        "en-GB": "Only the PC app shows the other players' parties (the site only knows your own party).",
-        "zh-TW": "對手與其他玩家的隊伍只會顯示在 PC 應用程式中（網站只能得知你自己的隊伍）。",
+    "試合中に確実にわかるのは自分のパーティーだけです。": {
+        "ko": "매치 중에 확실히 알 수 있는 것은 내 파티뿐입니다.",
+        "en-GB": "During a match only your own party is known for certain.",
+        "zh-TW": "對戰中能確定的只有你自己的隊伍。",
     },
-    "パーティーの確認中: {total} 人中 {known} 人（Riot クライアントから届きしだい表示します）。": {
-        "ko": "파티 확인 중: {total}명 중 {known}명(Riot 클라이언트에서 도착하는 대로 표시합니다).",
-        "en-GB": "Checking parties: {known} of {total} players so far (shown as soon as the Riot Client has them).",
-        "zh-TW": "正在確認隊伍：{total} 人中已知 {known} 人（Riot 用戶端一收到就會顯示）。",
+    "試合中に確実にわかるのは自分とフレンドのパーティーだけです（Riot がほかの人の分を送らないため）。": {
+        "ko": "매치 중에 확실히 알 수 있는 것은 나와 친구의 파티뿐입니다(Riot이 다른 플레이어의 파티를 보내지 않기 때문).",
+        "en-GB": "During a match only your own and your friends' parties are known for certain (Riot does not send anyone else's).",
+        "zh-TW": "對戰中能確定的只有你和好友的隊伍（Riot 不會傳送其他玩家的隊伍）。",
+    },
+    "点線の番号は、最近の試合で同じパーティーだった人どうしの推定です（確実ではありません）。": {
+        "ko": "점선 번호는 최근 매치에서 같은 파티였던 플레이어끼리의 추정입니다(확실하지 않습니다).",
+        "en-GB": "Dotted numbers are a guess: those players were in the same party in a recent match (not certain).",
+        "zh-TW": "虛線號碼是推測：這些玩家在最近的對戰中曾在同一隊伍（不一定準確）。",
+    },
+    "全員のパーティーは試合のあと、試合ページで見られます。": {
+        "ko": "모든 플레이어의 파티는 매치가 끝난 뒤 매치 페이지에서 볼 수 있습니다.",
+        "en-GB": "Everyone's parties show on the match page after the match.",
+        "zh-TW": "所有玩家的隊伍可在對戰結束後於對戰頁面查看。",
+    },
+    "パーティーの可能性 {number}（過去の試合で同じパーティー）": {
+        "ko": "파티 가능성 {number}(과거 매치에서 같은 파티)",
+        "en-GB": "Possible party {number} (same party in a past match)",
+        "zh-TW": "可能的隊伍 {number}（過去對戰中同隊）",
+    },
+    "パーティーかも {count}人": {
+        "ko": "파티일 수도 {count}명",
+        "en-GB": "Possible party of {count}",
+        "zh-TW": "可能同隊 {count} 人",
     },
     "数秒ごとに自動で更新されます。": {
         "ko": "몇 초마다 자동으로 갱신됩니다.",
@@ -3261,15 +3281,15 @@ TEXTS = {
         "en-GB": "Parties in the match",
         "zh-TW": "對戰中的隊伍",
     },
-    "直近の対戦: {total} 人中 {known} 人のパーティーがわかりました": {
-        "ko": "최근 매치: {total}명 중 {known}명의 파티를 알 수 있었습니다",
-        "en-GB": "Last match: parties known for {known} of {total} players",
-        "zh-TW": "最近一場對戰：{total} 人中得知 {known} 人的隊伍",
+    "直近の対戦: {total} 人中 {known} 人のパーティーがわかりました（自分とフレンドの分。ほかの人の分は Riot が送りません）": {
+        "ko": "최근 매치: {total}명 중 {known}명의 파티를 알 수 있었습니다(나와 친구의 파티. 다른 플레이어의 파티는 Riot이 보내지 않습니다)",
+        "en-GB": "Last match: parties known for {known} of {total} players (yours and your friends'; Riot does not send anyone else's)",
+        "zh-TW": "最近一場對戰：{total} 人中得知 {known} 人的隊伍（你和好友的隊伍；Riot 不會傳送其他玩家的隊伍）",
     },
-    "直近のエージェント選択: 味方 {total} 人中 {known} 人（相手チームは対戦が始まってから届きます）": {
-        "ko": "최근 요원 선택: 아군 {total}명 중 {known}명(상대 팀은 매치가 시작된 뒤에 도착합니다)",
-        "en-GB": "Last agent select: {known} of {total} teammates (the other team arrives once the match starts)",
-        "zh-TW": "最近一次選角：隊友 {total} 人中 {known} 人（對手隊伍在對戰開始後才會收到）",
+    "直近のエージェント選択: 味方 {total} 人中 {known} 人のパーティーがわかりました（自分とフレンドの分）": {
+        "ko": "최근 요원 선택: 아군 {total}명 중 {known}명의 파티를 알 수 있었습니다(나와 친구의 파티)",
+        "en-GB": "Last agent select: parties known for {known} of {total} teammates (yours and your friends')",
+        "zh-TW": "最近一次選角：隊友 {total} 人中得知 {known} 人的隊伍（你和好友的隊伍）",
     },
     "試合中か試合のあとにチェックできます": {
         "ko": "매치 중이나 매치 후에 점검할 수 있습니다",

@@ -187,24 +187,30 @@ def _player(item: dict, look: dict, me: str, rank_key: str) -> dict:
         "subject": subject,
         #: 同じパーティーの番号（1 から。_number_parties）。0: 1 人か、わからない
         "party": 0,
+        #: その番号が過去の試合からの推定（Riot.guess_groups）: 確かなものと見た目を分ける
+        "party_guess": False,
     }
 
 
-def _number_parties(rows: list[dict], parties: dict) -> list[int]:
+def _number_parties(rows: list[dict], parties: dict, guessed: dict | None = None) -> list[tuple[int, bool]]:
     """試合の席（``rows``、ページの順）に、同じパーティーの人どうしで同じ番号（``party``: 1 から）を付ける。
     ``parties``: {puuid: パーティーの ID}（riot.Riot._parties）。番号は持ち主のパーティーが 1、あとは席の順。
-    2 人以上いるパーティーだけ（1 人ならソロと同じ）。答え: 番号ごとの人数（番号の順）。"""
-    members: dict[str, list[dict]] = {}
+    ``guessed``: パーティーのわからない人の過去の試合からの推定 {puuid: グループ}（``party_guess`` を立てる）。
+    2 人以上いるパーティーだけ（1 人ならソロと同じ）。答え: 番号ごとの (人数, 推定か)（番号の順）。"""
+    members: dict[tuple[bool, str], list[dict]] = {}
     for row in rows:
-        party = parties.get(row["subject"]) if row["subject"] else None
+        subject = row["subject"]
+        party = parties.get(subject) if subject else None
         if party:
-            members.setdefault(party, []).append(row)
-    groups = [group for group in members.values() if len(group) >= 2]
-    groups.sort(key=lambda group: not any(row["me"] for row in group))  # 持ち主のパーティーを先に（安定ソート）
-    for number, group in enumerate(groups, 1):
+            members.setdefault((False, party), []).append(row)
+        elif subject and (guessed or {}).get(subject):
+            members.setdefault((True, guessed[subject]), []).append(row)
+    groups = [(guess, group) for (guess, _), group in members.items() if len(group) >= 2]
+    groups.sort(key=lambda pair: not any(row["me"] for row in pair[1]))  # 持ち主のパーティーを先に（安定ソート）
+    for number, (guess, group) in enumerate(groups, 1):
         for row in group:
-            row["party"] = number
-    return [len(group) for group in groups]
+            row["party"], row["party_guess"] = number, guess
+    return [(len(group), guess) for guess, group in groups]
 
 
 def _party_count(rows: list[dict], parties: dict) -> tuple[int, int]:
@@ -212,14 +218,19 @@ def _party_count(rows: list[dict], parties: dict) -> tuple[int, int]:
     return sum(bool(row["subject"] and parties.get(row["subject"])) for row in rows), len(rows)
 
 
-def _team_parties(rows: list[dict]) -> list[tuple[int, int]]:
-    """チームの席にいるパーティー（2 人以上）の (番号, 人数)、大きい順: 見出しに席と同じ色の番号と
+def _team_parties(rows: list[dict]) -> list[tuple[int, int, bool]]:
+    """チームの席にいるパーティー（2 人以上）の (番号, 人数, 推定か)、大きい順: 見出しに席と同じ色の番号と
     「パーティー 3人」を出す（番号だけでは、どの「パーティー 2人」がどの席か分からない）。"""
     sizes: dict[int, int] = {}
+    guess: dict[int, bool] = {}
     for row in rows:
         if row["party"]:
             sizes[row["party"]] = sizes.get(row["party"], 0) + 1
-    return sorted(((number, size) for number, size in sizes.items() if size >= 2), key=lambda pair: (-pair[1], pair[0]))
+            guess[row["party"]] = row["party_guess"]
+    return sorted(
+        ((number, size, guess[number]) for number, size in sizes.items() if size >= 2),
+        key=lambda item: (-item[1], item[0]),
+    )
 
 
 def _seconds_since(value, now: float) -> int | None:
@@ -310,7 +321,7 @@ def page(
         ]
         values["players"] = rows
         values["average"] = average(rows, look)
-        values["parties"] = _number_parties(rows, found.get("parties") or {})
+        values["parties"] = _number_parties(rows, found.get("parties") or {}, found.get("guessed"))
         values["party_known"], values["party_total"] = _party_count(rows, found.get("parties") or {})
         values["queue"] = queue_name(str(match.get("QueueID") or ""))
         values["left"] = to_int(match.get("PhaseTimeRemainingNS")) // 1_000_000_000 or None
@@ -381,7 +392,7 @@ def page(
         ordered = sorted(groups.items(), key=lambda pair: pair[0] != mine)
         # 番号は味方の席から: 持ち主のパーティーが 1、次に味方、最後に相手
         seats = [row for _, players in ordered for row in players]
-        values["parties"] = _number_parties(seats, found.get("parties") or {})
+        values["parties"] = _number_parties(seats, found.get("parties") or {}, found.get("guessed"))
         values["party_known"], values["party_total"] = _party_count(seats, found.get("parties") or {})
         values["teams"] = [
             {
@@ -397,6 +408,7 @@ def page(
     # ページの誰かが名前を隠している: そのときだけ、名前が無い理由をページに書く
     shown = values["players"] + [row for team in values["teams"] for row in team["players"]]
     shown += (values["party"] or {}).get("members") or []
+    values["party_guessed"] = any(row["party_guess"] for row in shown)
     values["hidden_names"] = any(not row["name"] and not row["me"] for row in shown)
     return values
 

@@ -639,8 +639,13 @@ class PagesTest(unittest.TestCase):
         )
         seen["match"]["ingame"] = {"players": 10, "known": 6}
         item = checkup._parties_item(seen)
-        self.assertEqual((item["state"], item["values"]), ("part", {"total": 10, "known": 6}))
         self.assertEqual(item["code"], "others=9 party=9 empty=0 jwt=0 ingame=6/10 pregame=5/5")
+        # Riot はフレンド以外のプレゼンスを送らない（2026-12-01 実機）: 自分の分だけでも問題にしない
+        seen["match"]["ingame"] = {"players": 9, "known": 1}
+        item = checkup._parties_item(seen)
+        self.assertEqual((item["state"], item["values"]), ("ok", {"total": 9, "known": 1}))
+        seen["match"]["ingame"] = {"players": 10, "known": 0}
+        self.assertEqual(checkup._parties_item(seen)["state"], "part", "not even the owner's own")
 
     def test_what_a_server_refused_is_said_without_ids(self):
         self.app.riot.broken.add("wallet")

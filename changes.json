@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-01",
+      "kind": "new",
+      "pr": [86],
+      "ja": "ライブで、野良や相手のパーティーを推定して点線の番号で出すようにしました。最近の試合で同じパーティーだった人どうしをつなぎます（Riot は試合中にほかの人のパーティーを送らないため、確実なのは自分とフレンドの分だけです）。",
+      "ko": "라이브에서 다른 플레이어와 상대의 파티를 추정해 점선 번호로 표시합니다. 최근 매치에서 같은 파티였던 플레이어끼리 묶습니다(Riot이 매치 중에 다른 플레이어의 파티를 보내지 않으므로 확실한 것은 나와 친구의 파티뿐입니다).",
+      "en-GB": "Live now guesses other players' parties and shows them with dotted numbers, from who was in the same party in recent matches (Riot does not send anyone else's party during a match, so only yours and your friends' are certain).",
+      "zh-TW": "直播頁面現在會推測其他玩家與對手的隊伍，並以虛線號碼顯示：依據最近對戰中曾同隊的玩家（Riot 在對戰中不會傳送其他玩家的隊伍，因此只有你和好友的隊伍是確定的）。"
+    },
+    {
+      "day": "2026-12-01",
       "kind": "better",
       "app": true,
       "pr": [85],

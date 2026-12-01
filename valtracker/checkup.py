@@ -73,8 +73,8 @@ SAID = {
     "notthere": "VALORANT は起動中ですが、自分のステータスが届いていません",
     "strange": "未対応の形式です（レポートをコピーして報告してください）",
     "nogame": "VALORANT の起動後にチェックできます",
-    "partiesin": "直近の対戦: {total} 人中 {known} 人のパーティーがわかりました",
-    "partiespre": "直近のエージェント選択: 味方 {total} 人中 {known} 人（相手チームは対戦が始まってから届きます）",
+    "partiesin": "直近の対戦: {total} 人中 {known} 人のパーティーがわかりました（自分とフレンドの分。ほかの人の分は Riot が送りません）",
+    "partiespre": "直近のエージェント選択: 味方 {total} 人中 {known} 人のパーティーがわかりました（自分とフレンドの分）",
     "nomatch": "試合中か試合のあとにチェックできます",
     "listening": "待機中（受信: ステータス {presences} 回・起動 {sessions} 回・試合通知 {pushes} 回）",
     "deaf": "未接続（数秒おきに再接続します）",
@@ -202,14 +202,16 @@ def local_items(local) -> list[dict]:
 
 
 def _parties_item(parties: dict) -> dict:
-    """試合のパーティー: 直近の試合で、同じ試合の人のプレゼンス（partyId）が何人分届いたか。数だけ。"""
+    """試合のパーティー: 直近の試合で、同じ試合の人のプレゼンス（partyId）が何人分届いたか。数だけ。
+    Riot クライアントが送るのは持ち主とフレンドのプレゼンスだけ（2026-12-01 に実機で確認: 試合の他人のものは来ない）
+    なので、一部しかわからないのが普通: 問題（part）にはせず、持ち主の分も無いときだけ part。"""
     match = parties["match"]
     code = f"others={parties['others']} party={parties['with_party']} empty={parties['empty']} jwt={parties['jwt']}"
     code += "".join(f" {phase}={counts['known']}/{counts['players']}" for phase, counts in sorted(match.items()))
     for phase, said in (("ingame", "partiesin"), ("pregame", "partiespre")):
         counts = match.get(phase)
         if counts:
-            whole = counts["known"] >= counts["players"]
+            whole = counts["known"] >= 1
             return _item(
                 "parties", "ok" if whole else "part", said, code, total=counts["players"], known=counts["known"]
             )
