@@ -45,6 +45,11 @@ TEXTS = {
     # ランクと試合を読み込み中のプレイヤーページ
     "戦績を読み込み中…": {"ko": "전적 불러오는 중…", "en-GB": "Loading stats…", "zh-TW": "正在載入戰績…"},
     "読み込めませんでした。": {"ko": "불러오지 못했습니다.", "en-GB": "Couldn't load them.", "zh-TW": "無法載入。"},
+    "混雑しています。{seconds} 秒後に自動で読み直します…": {
+        "ko": "요청이 많습니다. {seconds}초 후 자동으로 다시 불러옵니다…",
+        "en-GB": "Busy right now. Trying again in {seconds} s…",
+        "zh-TW": "目前流量較大，{seconds} 秒後自動重新載入…",
+    },
     "戦績を見る": {"ko": "전적 보기", "en-GB": "See the stats", "zh-TW": "查看戰績"},
     # エラー
     "エラー {status}": {"ko": "오류 {status}", "en-GB": "Error {status}", "zh-TW": "錯誤 {status}"},

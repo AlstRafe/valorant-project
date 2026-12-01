@@ -1,6 +1,24 @@
 {
   "changes": [
     {
+      "day": "2026-12-01",
+      "kind": "fix",
+      "pr": [82],
+      "ja": "混雑でプレイヤーのページが読めなかったとき、少し待って自動で読み直すようにしました。キルの武器がアビリティのとき（ブレードストーム、ヘッドハンターなど）英語名や番号のまま出ていたのを直し、カスタムゲームを「カスタム」と出して今日の勝敗に入れないようにしました。",
+      "ko": "혼잡으로 플레이어 페이지를 불러오지 못하면 잠시 후 자동으로 다시 불러옵니다. 킬 무기가 스킬일 때(블레이드 스톰, 헤드헌터 등) 영어 이름이나 번호로 나오던 것을 고쳤고, 사용자 설정 게임은 '사용자 설정'으로 표시하며 오늘의 승패에 넣지 않습니다.",
+      "en-GB": "When a player page can't load because it's busy, it now tries again by itself after a short wait. Kills with abilities (Blade Storm, Headhunter and so on) now show their name in your language instead of English or a code, and custom games show as Custom and no longer count in today's wins and losses.",
+      "zh-TW": "玩家頁面因流量大而無法載入時，稍等後會自動重新載入。以技能擊殺（劍刃風暴、獵頭者等）時不再顯示英文名稱或代碼；自訂對戰顯示為「自訂」，不再計入今日勝負。"
+    },
+    {
+      "day": "2026-12-01",
+      "kind": "fix",
+      "pr": [82],
+      "ja": "エージェントのページが 1 分待っても開かず、エージェントの統計・マップ・サーバー・ランク分布も 30 秒以上かかっていた不具合を直しました。",
+      "ko": "에이전트 페이지가 1분을 기다려도 열리지 않고, 에이전트 통계·맵·서버·랭크 분포도 30초 넘게 걸리던 문제를 고쳤습니다.",
+      "en-GB": "Fixed agent pages not opening even after a minute, and agent stats, maps, servers and the rank distribution taking over 30 seconds.",
+      "zh-TW": "修正特務頁面等一分鐘也打不開，以及特務統計、地圖、伺服器、牌位分布要等 30 秒以上的問題。"
+    },
+    {
       "day": "2026-11-30",
       "kind": "new",
       "pr": [79],

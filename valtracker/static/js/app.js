@@ -234,7 +234,7 @@
   }
 
   // page: 訪問者が絞り込みで選んだアドレス（最初の読み込みなら ""）。
-  function load(box, address, page) {
+  function load(box, address, page, tries) {
     function failed() {
       if (page) return location.assign(page); // そのモードの普通のページ
       var wait = box.querySelector(".wait");
@@ -248,9 +248,20 @@
       .then(function (answer) {
         // プレイヤーがいない、HenrikDev が混んでいるのもページの一部（404、503）で、その文つき
         if (answer.status >= 500 && answer.status !== 503) throw new Error(String(answer.status));
+        // 混んでいる（呼び出しの予算が空くまで）: 最初の読み込みなら、言われた秒数のあとに 3 回まで自動で読み直す
+        var after = parseInt(answer.headers.get("Retry-After") || "", 10);
+        var wait = !page && box.querySelector(".wait span:last-child");
+        if (answer.status === 503 && wait && after > 0 && after <= 60 && (tries || 0) < 3) {
+          wait.textContent = (box.getAttribute("data-busy") || "").replace("{seconds}", String(after));
+          setTimeout(function () {
+            load(box, address, page, (tries || 0) + 1);
+          }, after * 1000);
+          return null;
+        }
         return answer.text();
       })
       .then(function (html) {
+        if (html === null) return;
         var fresh = document.createElement("template");
         fresh.innerHTML = html; // こちらのサーバーのページ。テンプレートでエスケープ済み
         var games = page ? document.getElementById("games") : null;

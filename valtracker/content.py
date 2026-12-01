@@ -79,6 +79,15 @@ SHAPES = {"weapons": 2, "arsenal": 2}
 TWINS = {"arsenal": ("weapons",), "weapons": ("arsenal",)}
 
 
+#: キルの武器の uuid のうち、valorant-api.com の武器一覧に無いアビリティ（ゲームでは武器として持つもの）-> (エージェント,
+#: スロット)。HenrikDev は名前を付けないことがあり、試合ページのキルに uuid がそのまま出ていた（2026-12-01）。
+CHAMBER = "22697a3d-45bf-8dd7-4fec-84a9e28c69d7"
+ABILITY_WEAPONS = {
+    "856d9a7e-4b06-dc37-15dc-9d809c37cb90": (CHAMBER, "Ability1"),  # ヘッドハンター
+    "95336ae4-45d4-1032-cfaf-6bad01910607": (CHAMBER, "Ultimate"),  # トゥール・ド・フォース
+}
+
+
 class Content:
     def __init__(self, folder: Path, fetch: net.Fetch = net.fetch, clock=time.time):
         self.folder = Path(folder) / "content"
@@ -155,6 +164,42 @@ class Content:
 
     def agent_index(self, lang: str) -> dict:
         return {str(agent["uuid"]).lower(): agent for agent in self.agents(lang)}
+
+    def ability_weapon(self, lang: str, key: str) -> dict:
+        """武器の一覧に無い、アビリティの「武器」（チェンバーのヘッドハンターなど）の ``lang`` でのアビリティ。"""
+        found = ABILITY_WEAPONS.get(str(key or "").lower())
+        if not found:
+            return {}
+        agent = as_dict(self.agent_index(lang).get(found[0]))
+        return next(
+            (
+                item
+                for item in as_list(agent.get("abilities"))
+                if isinstance(item, dict) and item.get("slot") == found[1] and item.get("displayName")
+            ),
+            {},
+        )
+
+    def ability(self, lang: str, said: str) -> dict:
+        """HenrikDev がキルの武器として言うアビリティの英語名（"Blade Storm"）の、``lang`` でのアビリティ
+        （``displayName``、``displayIcon``）。知らない名前なら {}。"""
+        wanted = str(said or "").strip().casefold()
+        if not wanted:
+            return {}
+        for agent in self.agents("en-GB"):
+            for ability in as_list(agent.get("abilities")):
+                if isinstance(ability, dict) and str(ability.get("displayName") or "").casefold() == wanted:
+                    slot = ability.get("slot")
+                    local = as_dict(self.agent_index(lang).get(str(agent["uuid"]).lower()))
+                    return next(
+                        (
+                            item
+                            for item in as_list(local.get("abilities"))
+                            if isinstance(item, dict) and item.get("slot") == slot and item.get("displayName")
+                        ),
+                        {},
+                    )
+        return {}
 
     def map_index(self, lang: str) -> dict:
         """uuid とマップのアドレス名（/Game/Maps/Ascent/Ascent -> "ascent"）-> マップ。"""

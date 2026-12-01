@@ -100,6 +100,15 @@ class Budget:
             self._calls.append(now)
             return True
 
+    def wait(self) -> float:
+        """次の 1 回が呼べるまでの秒数（今呼べれば 0）。"""
+        with self._lock:
+            now = self.clock()
+            self._calls = [at for at in self._calls if at > now - self.seconds]
+            if len(self._calls) < self.count:
+                return 0.0
+            return max(0.0, self._calls[0] + self.seconds - now)
+
     def room(self) -> int:
         """今あと何回呼べるか。"""
         with self._lock:

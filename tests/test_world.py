@@ -262,6 +262,54 @@ class WorldTest(unittest.TestCase):
         self.assertEqual(self.client.get("/pic/other/teams/zeta.png").status_code, 404)
         answer.close()
         self.assertIn("/pic/", DISALLOW, "for crawlers to leave alone, as /media/")
+        for costly in ("/p/*/part", "/p/*?", "/m/", "/compare?"):
+            self.assertIn(costly, DISALLOW, "pages that spend the shared HenrikDev budget")
+        self.assertNotIn("/p/", DISALLOW, "the player page itself (the shell) stays")
+
+
+class AbilityNamesTest(unittest.TestCase):
+    """アビリティでのキルは HenrikDev が英語名だけで言う（日本語のページに "Blade Storm" と出ていた。2026-12-01）。"""
+
+    def test_an_ability_kill_in_the_visitors_language(self):
+        import tempfile
+        from pathlib import Path
+
+        from valtracker.content import Content
+
+        def agents(name: str, ult: str) -> bytes:
+            ability = {"slot": "Ultimate", "displayName": ult, "displayIcon": "https://media.valorant-api.com/u.png"}
+            return json.dumps({"data": [{"uuid": "AAA", "displayName": name, "abilities": [ability]}]}).encode()
+
+        answers = {"en-US": agents("Jett", "Blade Storm"), "ja-JP": agents("ジェット", "ブレードストーム")}
+
+        def fetch(url, headers=None):
+            return 200, next(body for code, body in answers.items() if code in url)
+
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        content = Content(Path(folder.name), fetch)
+        self.assertEqual(content.ability("ja", "blade storm")["displayName"], "ブレードストーム")
+        self.assertEqual(content.ability("ja", "Vandal"), {})
+        self.assertEqual(content.ability("ja", ""), {})
+
+    def test_an_ability_the_game_holds_as_a_weapon(self):
+        """チェンバーのヘッドハンターは武器の uuid で来るが、valorant-api.com の武器一覧に無い。"""
+        app, _, _ = make_app()
+        self.addCleanup(app._test_folder.cleanup)
+        from valtracker.content import ABILITY_WEAPONS
+
+        with app.test_request_context("/"):
+            from flask import g
+
+            from valtracker import views
+
+            g.lang = "ja"
+            content = app.config["VAL_CONTENT"]
+            agent = next(iter(content.agent_index("ja")))
+            with mock.patch.dict(ABILITY_WEAPONS, {"856d9a7e-4b06-dc37-15dc-9d809c37cb90": (agent, "Ultimate")}):
+                self.assertEqual(views._weapon("856d9a7e-4b06-dc37-15dc-9d809c37cb90")["name"], "Ult")
+            unknown = views._weapon("00000000-0000-4000-8000-000000000000")
+            self.assertEqual(unknown["name"], "アビリティ", "never the bare uuid")
 
 
 if __name__ == "__main__":
