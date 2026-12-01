@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-01",
+      "kind": "fix",
+      "pr": [82],
+      "ja": "エージェントのページが 1 分待っても開かず、エージェントの統計・マップ・サーバー・ランク分布も 30 秒以上かかっていた不具合を直しました。",
+      "ko": "에이전트 페이지가 1분을 기다려도 열리지 않고, 에이전트 통계·맵·서버·랭크 분포도 30초 넘게 걸리던 문제를 고쳤습니다.",
+      "en-GB": "Fixed agent pages not opening even after a minute, and agent stats, maps, servers and the rank distribution taking over 30 seconds.",
+      "zh-TW": "修正特務頁面等一分鐘也打不開，以及特務統計、地圖、伺服器、牌位分布要等 30 秒以上的問題。"
+    },
+    {
       "day": "2026-11-30",
       "kind": "new",
       "pr": [79],

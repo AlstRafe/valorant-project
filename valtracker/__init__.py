@@ -122,6 +122,8 @@ def create_app(
     @app.before_request
     def _collect():
         if not app.testing:
+            # サイト: 古くなった集計は裏で作り直す（ページは前の数字ですぐ答える）
+            activity.behind = local is None
             collector.start()  # 1 回だけ。最初に見るまで COLLECT_SECONDS 待つ
             filler.start()  # 1 回だけ。プレイヤーの通算が求められるまで待つ
             activity.warm()  # 最初のプレイヤー・試合ページが物差しを読む 30 秒を待たないように

@@ -266,5 +266,73 @@ class SidesAndCompsTest(unittest.TestCase):
         self.assertEqual(self.activity.maps()["maps"][ASCENT]["sites"], {})
 
 
+class SummariesTest(unittest.TestCase):
+    """集計は試合が入るたびに捨てない: エージェントのページ 1 枚ごとに 50 万行を読み、本番で 1 分待っても開かなかった
+    （2026-12-01）。キューごとに 1 度読み、サイトでは古くなったら裏で作り直す。"""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.now = NOON + 3600
+        self.activity = Activity(Path(folder.name), clock=lambda: self.now)
+        self.addCleanup(self.activity.close)
+        self.reads = []
+        select = self.activity._select
+
+        def counted(query, params):
+            self.reads.append(query)
+            return select(query, params)
+
+        self.activity._select = counted
+
+    def test_every_agent_page_and_filter_shares_one_read(self):
+        self.activity.seen([game(1, NOON), game(2, NOON - 60, won_red=False)])
+        first = self.activity.agents()
+        reads = len(self.reads)
+        self.assertGreater(reads, 0)
+        for uuid in {row["agent"] for row in first["agents"]}:
+            self.activity.agent(uuid)
+            self.activity.comps("competitive", "", uuid)
+        self.activity.agents("competitive", "plat-diamond", ASCENT)
+        self.activity.comps("competitive", ASCENT)
+        self.assertEqual(len(self.reads), reads, "all from the one read of the competitive picks")
+
+    def test_the_site_answers_from_the_old_numbers_and_rebuilds_behind(self):
+        self.activity.behind = True
+        self.activity.seen([game(1, NOON)])
+        self.assertEqual(self.activity.agents()["matches"], 1)
+        self.activity.seen([game(2, NOON - 60)])
+        reads = len(self.reads)
+        self.assertEqual(self.activity.agents()["matches"], 1, "a new match alone does not make a page read again")
+        self.assertEqual(len(self.reads), reads)
+        self.now += 61
+        self.assertEqual(self.activity.agents()["matches"], 1, "the page does not wait for the new numbers")
+        self.activity.wait_rebuilt()
+        self.assertEqual(self.activity.agents()["matches"], 2, "rebuilt behind the page")
+
+    def test_without_new_matches_the_numbers_keep_ten_minutes(self):
+        self.activity.behind = True
+        self.activity.seen([game(1, NOON)])
+        self.activity.agents()
+        reads = len(self.reads)
+        self.now += 300
+        self.activity.agents()
+        self.activity.wait_rebuilt()
+        self.assertEqual(len(self.reads), reads)
+
+    def test_servers_shift_quarter_hours_to_the_visitors_clock(self):
+        self.activity.seen([game(n, NOON + 45 * 60 - n * 7200) for n in range(1, 4)])
+        reads = len(self.reads)
+        tokyo, india = self.activity.servers("ap", 9), self.activity.servers("ap", 5.5)
+        self.assertEqual(len(self.reads), reads + 3, "one read for every time zone")
+        hours = lambda found: [h for h, share in enumerate(found["servers"][0]["hours"]) if share]
+        utc = sorted(int((NOON + 45 * 60 - n * 7200) / 3600) % 24 for n in range(1, 4))
+        self.assertEqual(hours(tokyo), sorted((h + 9) % 24 for h in utc))
+        # 12:45 UTC + 5:30 = 18:15
+        self.assertEqual(
+            hours(india), sorted(int(((NOON + 45 * 60 - n * 7200) / 3600 + 5.5) % 24) for n in range(1, 4))
+        )
+
+
 if __name__ == "__main__":
     unittest.main()

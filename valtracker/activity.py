@@ -75,6 +75,15 @@ CANDIDATES = 600
 #: 構成（5 体の組み合わせ）を出す数と、出すのに要る試合数（1 試合の偶然を「構成」にしない）。
 COMPS_SHOWN = 10
 COMPS_MIN = 2
+#: 集計（エージェント・構成・マップ・ランク分布）を持つ秒数と、新しい試合が入ってから作り直すまでの最短の秒数。
+SUMMARY_SECONDS = 600
+FRESH_SECONDS = 60
+#: 構成の 5 体を並べてつなぐ式（3.44 からは並べ方を書ける。それより前は並べた副問い合わせの順のまま）。
+ORDERED_AGENTS = (
+    "group_concat(agent, ' ' ORDER BY agent)" if sqlite3.sqlite_version_info >= (3, 44) else "group_concat(agent, ' ')"
+)
+#: サーバーの混み具合を持つ秒数（「いま」の割合は毎回、訪問者の時刻で出す）。
+SERVERS_SECONDS = 300
 
 
 def _unix(value) -> int:
@@ -271,7 +280,17 @@ class Activity:
         self.clock = clock
         self._lock = threading.Lock()
         self._db: sqlite3.Connection | None = None
-        self._summary: dict[tuple, tuple[float, dict]] = {}
+        #: 集計: key -> (作った時刻, そのときの _version, 集計)。_summarize
+        self._summary: dict[tuple, tuple[float, int, dict]] = {}
+        #: 新しい試合が入るたびに 1 増える（集計が古いかどうか）
+        self._version = 0
+        #: サイト: 古い集計は裏のスレッドが作り直す（その間は前の数字）。False（テスト・PC アプリ）はその場で作る
+        self.behind = False
+        #: 集計を作るのは 1 つずつ
+        self._building = threading.Lock()
+        self._waiting: dict[tuple, Callable[[], dict]] = {}
+        self._waiting_lock = threading.Lock()
+        self._rebuilder: threading.Thread | None = None
         #: 物差し（読んだ時刻, {ランク帯（"" は全帯）: ({stat: 間引いて並べた値}, 成績の数)}）。全帯を 1 度に読む
         self._yardsticks: tuple[float, dict[str, tuple[dict, int]]] | None = None
         #: 物差しを読み直すのは 1 スレッドだけ（ほかは前の物差しで答える）
@@ -385,7 +404,7 @@ class Activity:
         except (sqlite3.Error, OverflowError):  # OverflowError: SQLite の整数に入らない数（壊れた答え）
             return 0  # 数字はおまけ: ディスクがいっぱい・ロック中でもページを壊さない
         if new or sided:
-            self._summary.clear()
+            self._version += 1
         return new
 
     def _remember(self, matches: list) -> None:
@@ -411,142 +430,6 @@ class Activity:
 
     # -- ページに出すもの -------------------------------------------------------------------------------
 
-    def servers(self, region: str, offset_hours: float = 9) -> dict:
-        """リージョンの直近 WINDOW_DAYS
-        日の ``{"servers": [{"name", "matches", "hours": [24 個の割合], "now": 割合, "level", "peak", "quiet", "tier"}], "waits": [{"queue", "band", "seconds", "samples"}], "lengths": [{"queue", "seconds", "samples"}], "matches",
-        "hour_now"}``。時間は訪問者の時刻（UTC から ``offset_hours``）。試合が ENOUGH 未満のサーバーは level "few" で、
-        ピークも静かな時間も無し。数分持つ。"""
-        shared = self._ask("servers", {"region": region, "offset": offset_hours})
-        if shared is not None:
-            return shared
-        key = (region, offset_hours)
-        now = self.clock()
-        kept = self._summary.get(key)
-        if kept and now - kept[0] < 300:
-            return kept[1]
-        since = int(now - WINDOW_DAYS * 86400)
-        try:
-            with self._lock:
-                db = self._connect()
-                matches = db.execute(
-                    "SELECT cluster, started, tier FROM matches WHERE region = ? AND started >= ? AND cluster != ''",
-                    (region, since),
-                ).fetchall()
-                lengths = db.execute(
-                    "SELECT queue, length FROM matches WHERE region = ? AND started >= ? AND length > 0",
-                    (region, since),
-                ).fetchall()
-                waits = db.execute(
-                    "SELECT queue, tier, seconds FROM gaps WHERE region = ? AND at >= ?", (region, since)
-                ).fetchall()
-        except sqlite3.Error:
-            matches, waits, lengths = [], [], []
-        hour_now = int(((now / 3600) + offset_hours) % 24)
-        by_server: dict[str, list] = {}
-        for cluster, started, tier in matches:
-            by_server.setdefault(cluster, []).append((int(((started / 3600) + offset_hours) % 24), tier))
-        servers = []
-        for name, items in by_server.items():
-            counts = [0] * 24
-            for hour, _ in items:
-                counts[hour] += 1
-            shares = [round(100 * count / len(items), 1) for count in counts]
-            tiers = [tier for _, tier in items if tier]
-            # サーバーの平均の 1 時間（試合の 100/24 %）と比べた今の時間
-            level = shares[hour_now] / (100 / 24)
-            enough = len(items) >= ENOUGH
-            servers.append(
-                {
-                    "name": name,
-                    "matches": len(items),
-                    "hours": shares,
-                    "now": shares[hour_now],
-                    "level": ("busy" if level >= 1.3 else "quiet" if level <= 0.7 else "usual") if enough else "few",
-                    "peak": shares.index(max(shares)) if enough else None,
-                    "quiet": quiet_hours(shares) if enough else None,
-                    "tier": round(sum(tiers) / len(tiers)) if tiers else 0,
-                }
-            )
-        servers.sort(key=lambda server: -server["matches"])
-        grouped: dict[tuple[str, str], list[int]] = {}
-        for queue, tier, seconds in waits:
-            grouped.setdefault((queue, ""), []).append(seconds)
-            if queue == "competitive" and band(tier):
-                grouped.setdefault((queue, band(tier)), []).append(seconds)
-        listed = [
-            {"queue": queue, "band": name, "seconds": round(statistics.median(values)), "samples": len(values)}
-            for (queue, name), values in grouped.items()
-            if len(values) >= FEW
-        ]
-        by_queue: dict[str, list[int]] = {}
-        for queue, length in lengths:
-            by_queue.setdefault(queue, []).append(length)
-        found = {
-            "servers": servers,
-            "lengths": sorted(
-                (
-                    {"queue": queue, "seconds": round(statistics.median(values)), "samples": len(values)}
-                    for queue, values in by_queue.items()
-                    if len(values) >= FEW
-                ),
-                key=lambda item: -item["samples"],
-            ),
-            "waits": sorted(
-                listed,
-                key=lambda item: (-sum(i["samples"] for i in listed if i["queue"] == item["queue"]), item["band"]),
-            ),
-            "matches": len(matches),
-            "hour_now": hour_now,
-        }
-        self._summary[key] = (now, found)
-        return found
-
-    def agents(self, queue: str = "competitive", band_name: str = "", map_id: str = "") -> dict:
-        """直近 WINDOW_DAYS 日に見た試合での各エージェントのピック率とチームの勝率:
-        ``{"matches", "agents": [{"agent", "picks", "wins", "pick"（チームに対する %）, "win"（%）
-        }], "maps": {map: 試合数}}``（ピックの多い順）。キュー、ランク帯（BANDS の名前）、マップで絞る。数分持つ。"""
-        shared = self._ask("agents", {"queue": queue, "band": band_name, "map": map_id})
-        if shared is not None:
-            return shared
-        key = ("agents", queue, band_name, map_id)
-        now = self.clock()
-        kept = self._summary.get(key)
-        if kept and now - kept[0] < 300:
-            return kept[1]
-        since = int(now - WINDOW_DAYS * 86400)
-        maps: dict[str, set] = {}
-        seen: set[str] = set()
-        counts: dict[str, list[int]] = {}
-        # 1 行ずつ数える（全部を一覧にすると 1 回で 100 MB を超える）
-        for match, agent, won, tier, place in self._select(
-            "SELECT match, agent, won, tier, map FROM picks WHERE queue = ? AND started >= ?", (queue, since)
-        ):
-            if band_name and band(tier) != band_name:
-                continue
-            if place:
-                maps.setdefault(place, set()).add(match)
-            if map_id and place != map_id:
-                continue
-            seen.add(match)
-            counted = counts.setdefault(agent, [0, 0])
-            counted[0] += 1
-            counted[1] += won
-        matches = len(seen)
-        listed = [
-            {
-                "agent": agent,
-                "picks": picks,
-                "wins": wins,
-                "pick": round(100 * picks / (2 * matches), 1) if matches else 0.0,
-                "win": round(100 * wins / picks, 1) if picks else 0.0,
-            }
-            for agent, (picks, wins) in counts.items()
-        ]
-        listed.sort(key=lambda item: (-item["picks"], item["agent"]))
-        found = {"matches": matches, "agents": listed, "maps": {key: len(seen) for key, seen in maps.items()}}
-        self._summary[key] = (now, found)
-        return found
-
     def _select(self, query: str, params: tuple):
         """読むだけの問い合わせの行を 1 行ずつ（読めなければそこまで: 数字はおまけ）。大きな集計の読みは
         1 つずつ、書き込みとは別の接続で（_reading）。最後まで読むこと。"""
@@ -560,10 +443,239 @@ class Activity:
             except sqlite3.Error:
                 return
 
-    def _kept(self, key: tuple, seconds: float = 300):
-        """数分持つ集計（無いか古ければ None）。"""
+    def _summarize(self, key: tuple, build: Callable[[], dict], seconds: float = SUMMARY_SECONDS) -> dict:
+        """数分持つ集計。無ければ作る（同じものを何人も同時に作らない: 作るのは 1 つずつ）。古ければ
+        サイトでは裏のスレッドが作り直し、その間は前の数字で答える（試合が入るたびに捨てて作り直していたので、
+        エージェントのページは 1 枚ごとに 50 万行を読み、VM では 1 分待っても開かなかった。2026-12-01）。"""
         kept = self._summary.get(key)
-        return kept[1] if kept and self.clock() - kept[0] < seconds else None
+        if kept is not None and not self._due(kept, seconds):
+            return kept[2]
+        if kept is not None and self.behind:
+            self._rebuild_later(key, build)
+            return kept[2]
+        with self._building:
+            kept = self._summary.get(key)
+            if kept is None or self._due(kept, seconds):
+                kept = self._build(key, build)
+        return kept[2]
+
+    def _due(self, kept: tuple, seconds: float) -> bool:
+        age = self.clock() - kept[0]
+        if age >= seconds or age < 0:
+            return True
+        # 新しい試合が入った: サイトは少し待ってから（数秒ごとに入るので）、テストと PC アプリはすぐ
+        return kept[1] != self._version and (not self.behind or age >= FRESH_SECONDS)
+
+    def _build(self, key: tuple, build: Callable[[], dict]) -> tuple:
+        """``_building`` を持って呼ぶ。"""
+        version = self._version
+        kept = (self.clock(), version, build())
+        self._summary[key] = kept
+        return kept
+
+    def _rebuild_later(self, key: tuple, build: Callable[[], dict]) -> None:
+        with self._waiting_lock:
+            if key in self._waiting:
+                return
+            self._waiting[key] = build
+            if self._rebuilder is not None and self._rebuilder.is_alive():
+                return
+            self._rebuilder = threading.Thread(target=self._rebuild, name="summaries", daemon=True)
+            self._rebuilder.start()
+
+    def _rebuild(self) -> None:
+        while True:
+            with self._waiting_lock:
+                if not self._waiting:
+                    self._rebuilder = None
+                    return
+                key, build = next(iter(self._waiting.items()))
+            try:
+                with self._building:
+                    self._build(key, build)
+            except Exception as error:  # 1 つの集計が壊れても、ほかの集計と前の数字は残す
+                print(f"VAL Tracker: 集計 {key[0]} を作り直せませんでした: {error!r}", flush=True)
+            finally:
+                with self._waiting_lock:
+                    self._waiting.pop(key, None)
+
+    def wait_rebuilt(self, timeout: float = 10) -> None:
+        """裏の作り直しが終わるまで待つ（テスト用）。"""
+        thread = self._rebuilder
+        if thread is not None:
+            thread.join(timeout)
+
+    def servers(self, region: str, offset_hours: float = 9) -> dict:
+        """リージョンの直近 WINDOW_DAYS
+        日の ``{"servers": [{"name", "matches", "hours": [24 個の割合], "now": 割合, "level", "peak", "quiet", "tier"}], "waits": [{"queue", "band", "seconds", "samples"}], "lengths": [{"queue", "seconds", "samples"}], "matches",
+        "hour_now"}``。時間は訪問者の時刻（UTC から ``offset_hours``、15 分単位）。試合が ENOUGH 未満のサーバーは
+        level "few" で、ピークも静かな時間も無し。数分持つ（時間帯は 15 分ごとに数えてあり、訪問者の時刻にずらすだけ）。"""
+        shared = self._ask("servers", {"region": region, "offset": offset_hours})
+        if shared is not None:
+            return shared
+        found = self._summarize(("servers", region), lambda: self._read_servers(region), SERVERS_SECONDS)
+        shift = round(offset_hours * 4)
+        now = self.clock()
+        hour_now = int((now / 3600 + shift / 4) % 24)
+        servers = []
+        for name, (quarters, tier, total) in found["clusters"].items():
+            counts = [0] * 24
+            for slot, count in enumerate(quarters):
+                counts[((slot + shift) // 4) % 24] += count
+            shares = [round(100 * count / total, 1) for count in counts]
+            # サーバーの平均の 1 時間（試合の 100/24 %）と比べた今の時間
+            level = shares[hour_now] / (100 / 24)
+            enough = total >= ENOUGH
+            servers.append(
+                {
+                    "name": name,
+                    "matches": total,
+                    "hours": shares,
+                    "now": shares[hour_now],
+                    "level": ("busy" if level >= 1.3 else "quiet" if level <= 0.7 else "usual") if enough else "few",
+                    "peak": shares.index(max(shares)) if enough else None,
+                    "quiet": quiet_hours(shares) if enough else None,
+                    "tier": tier,
+                }
+            )
+        servers.sort(key=lambda server: -server["matches"])
+        return {
+            "servers": servers,
+            "lengths": found["lengths"],
+            "waits": found["waits"],
+            "matches": found["matches"],
+            "hour_now": hour_now,
+        }
+
+    def _read_servers(self, region: str) -> dict:
+        """サーバーごとの UTC の 15 分（96 個）ごとの試合数・平均ランク・試合数、待ちと長さの中央値。"""
+        since = int(self.clock() - WINDOW_DAYS * 86400)
+        clusters: dict[str, tuple[list[int], int, int]] = {}
+        for cluster, slot, count, tiers, ranked in self._select(
+            "SELECT cluster, (started / 900) % 96, COUNT(*), SUM(tier), COUNT(NULLIF(tier, 0)) FROM matches"
+            " WHERE region = ? AND +started >= ? AND cluster != '' GROUP BY cluster, 2",
+            (region, since),
+        ):
+            quarters, tier_sum, ranked_sum = clusters.get(cluster, ([0] * 96, 0, 0))
+            quarters[to_int(slot) % 96] += count
+            clusters[cluster] = (quarters, tier_sum + to_int(tiers), ranked_sum + ranked)
+        shaped = {
+            name: (quarters, round(tiers / ranked) if ranked else 0, sum(quarters))
+            for name, (quarters, tiers, ranked) in clusters.items()
+        }
+        grouped: dict[tuple[str, str], list[int]] = {}
+        for queue, tier, seconds in self._select(
+            "SELECT queue, tier, seconds FROM gaps WHERE region = ? AND at >= ?", (region, since)
+        ):
+            grouped.setdefault((queue, ""), []).append(seconds)
+            if queue == "competitive" and band(tier):
+                grouped.setdefault((queue, band(tier)), []).append(seconds)
+        listed = [
+            {"queue": queue, "band": name, "seconds": round(statistics.median(values)), "samples": len(values)}
+            for (queue, name), values in grouped.items()
+            if len(values) >= FEW
+        ]
+        by_queue: dict[str, list[int]] = {}
+        for queue, length in self._select(
+            "SELECT queue, length FROM matches WHERE region = ? AND +started >= ? AND length > 0", (region, since)
+        ):
+            by_queue.setdefault(queue, []).append(length)
+        return {
+            "clusters": shaped,
+            "lengths": sorted(
+                (
+                    {"queue": queue, "seconds": round(statistics.median(values)), "samples": len(values)}
+                    for queue, values in by_queue.items()
+                    if len(values) >= FEW
+                ),
+                key=lambda item: -item["samples"],
+            ),
+            "waits": sorted(
+                listed,
+                key=lambda item: (-sum(i["samples"] for i in listed if i["queue"] == item["queue"]), item["band"]),
+            ),
+            "matches": sum(total for _, _, total in shaped.values()),
+        }
+
+    def _picked(self, queue: str) -> dict:
+        """キューの直近 WINDOW_DAYS 日のピックをまとめたもの（エージェント・構成のページはどれもここから）:
+        ``{"cells": {(agent, map, tier): [ピック, 勝ち]}, "games": {(map, tier): 試合数}, "comps": {map（"*" は
+        全マップ）: {5 体の uuid（並べ替え済み）: [試合, 勝ち]}}（COMPS_MIN 試合から）, "teams": {map: 5 体の
+        そろったチームの数}}``。数えるのは SQLite（行を Python に持ってこない）。"""
+        return self._summarize(("picked", queue), lambda: self._read_picked(queue))
+
+    def _read_picked(self, queue: str) -> dict:
+        since = int(self.clock() - WINDOW_DAYS * 86400)
+        found: dict = {"cells": {}, "games": {}, "comps": {"*": {}}, "teams": {}}
+        for agent, place, tier, picks, wins in self._select(
+            "SELECT agent, map, tier, COUNT(*), SUM(won) FROM picks WHERE queue = ? AND +started >= ?"
+            " GROUP BY agent, map, tier",
+            (queue, since),
+        ):
+            found["cells"][(agent, place or "", to_int(tier))] = [picks, to_int(wins)]
+        # 試合の map と tier はその試合のどの行でも同じ
+        for place, tier, games in self._select(
+            "SELECT map, tier, COUNT(DISTINCT match) FROM picks WHERE queue = ? AND +started >= ? GROUP BY map, tier",
+            (queue, since),
+        ):
+            key = (place or "", to_int(tier))
+            found["games"][key] = found["games"].get(key, 0) + games
+        for place, comp, games, wins in self._select(
+            # 5 体のそろったチーム（並べた uuid）を 1 度だけ作り、全体・マップ別の構成と、マップ別のチーム数を数える
+            f"WITH teams AS MATERIALIZED (SELECT map, {ORDERED_AGENTS} AS comp, MAX(won) AS won FROM"
+            " (SELECT match, team, agent, won, map FROM picks WHERE queue = ? AND +started >= ?"
+            " ORDER BY match, team, agent) GROUP BY match, team HAVING COUNT(*) = 5)"
+            f" SELECT '*', comp, COUNT(*), SUM(won) FROM teams GROUP BY comp HAVING COUNT(*) >= {COMPS_MIN}"
+            f" UNION ALL SELECT map, comp, COUNT(*), SUM(won) FROM teams GROUP BY map, comp"
+            f" HAVING COUNT(*) >= {COMPS_MIN}"
+            " UNION ALL SELECT map, NULL, COUNT(*), 0 FROM teams GROUP BY map",
+            (queue, since),
+        ):
+            if comp is None:
+                found["teams"][place or ""] = found["teams"].get(place or "", 0) + games
+                continue
+            agents = tuple(sorted(str(comp).split(" ")))
+            counted = found["comps"].setdefault(place if place == "*" else place or "", {}).setdefault(agents, [0, 0])
+            counted[0] += games
+            counted[1] += to_int(wins)
+        return found
+
+    def agents(self, queue: str = "competitive", band_name: str = "", map_id: str = "") -> dict:
+        """直近 WINDOW_DAYS 日に見た試合での各エージェントのピック率とチームの勝率:
+        ``{"matches", "agents": [{"agent", "picks", "wins", "pick"（チームに対する %）, "win"（%）
+        }], "maps": {map: 試合数}}``（ピックの多い順）。キュー、ランク帯（BANDS の名前）、マップで絞る。数分持つ。"""
+        shared = self._ask("agents", {"queue": queue, "band": band_name, "map": map_id})
+        if shared is not None:
+            return shared
+        found = self._picked(queue)
+        maps: dict[str, int] = {}
+        matches = 0
+        for (place, tier), games in found["games"].items():
+            if band_name and band(tier) != band_name:
+                continue
+            if place:
+                maps[place] = maps.get(place, 0) + games
+            if not map_id or place == map_id:
+                matches += games
+        counts: dict[str, list[int]] = {}
+        for (agent, place, tier), (picks, wins) in found["cells"].items():
+            if (band_name and band(tier) != band_name) or (map_id and place != map_id):
+                continue
+            counted = counts.setdefault(agent, [0, 0])
+            counted[0] += picks
+            counted[1] += wins
+        listed = [
+            {
+                "agent": agent,
+                "picks": picks,
+                "wins": wins,
+                "pick": round(100 * picks / (2 * matches), 1) if matches else 0.0,
+                "win": round(100 * wins / picks, 1) if picks else 0.0,
+            }
+            for agent, (picks, wins) in counts.items()
+        ]
+        listed.sort(key=lambda item: (-item["picks"], item["agent"]))
+        return {"matches": matches, "agents": listed, "maps": maps}
 
     def maps(self, queue: str = "competitive") -> dict:
         """直近 WINDOW_DAYS 日のマップごとの攻守とサイト（ラウンドまで読んだ試合から）: ``{"matches", "maps": {map:
@@ -571,13 +683,12 @@ class Activity:
         shared = self._ask("maps", {"queue": queue})
         if shared is not None:
             return shared
-        key = ("maps", queue)
-        found = self._kept(key)
-        if found is not None:
-            return found
+        return self._summarize(("maps", queue), lambda: self._read_maps(queue))
+
+    def _read_maps(self, queue: str) -> dict:
         since = int(self.clock() - WINDOW_DAYS * 86400)
         rows = self._select(
-            "SELECT map, atk, rounds, sites FROM sides WHERE queue = ? AND started >= ?", (queue, since)
+            "SELECT map, atk, rounds, sites FROM sides WHERE queue = ? AND +started >= ?", (queue, since)
         )
         maps: dict[str, dict] = {}
         counted_rows = 0
@@ -596,9 +707,7 @@ class Activity:
                     total = item["sites"].setdefault(str(site), [0, 0])
                     total[0] += to_int(counted[0])
                     total[1] += to_int(counted[1])
-        found = {"matches": counted_rows, "maps": maps}
-        self._summary[key] = (self.clock(), found)
-        return found
+        return {"matches": counted_rows, "maps": maps}
 
     def comps(self, queue: str = "competitive", map_id: str = "", agent: str = "") -> dict:
         """直近 WINDOW_DAYS 日の 5 体の構成ごとの試合数と勝率: ``{"teams": 5 体がそろったチームの数, "comps":
@@ -607,39 +716,15 @@ class Activity:
         shared = self._ask("comps", {"queue": queue, "map": map_id, "agent": agent})
         if shared is not None:
             return shared
-        key = ("comps", queue, map_id, agent)
-        found = self._kept(key)
-        if found is not None:
-            return found
-        since = int(self.clock() - WINDOW_DAYS * 86400)
-        rows = self._select(
-            "SELECT match, team, agent, won, map FROM picks WHERE queue = ? AND started >= ?", (queue, since)
-        )
-        teams: dict[tuple[str, str], list] = {}
-        for match, team, uuid, won, place in rows:
-            if map_id and place != map_id:
-                continue
-            teams.setdefault((match, team), [set(), won])[0].add(uuid)
-        counts: dict[tuple, list[int]] = {}
-        full = 0
-        for agents, won in teams.values():
-            if len(agents) != 5:
-                continue
-            full += 1
-            if agent and agent not in agents:
-                continue
-            counted = counts.setdefault(tuple(sorted(agents)), [0, 0])
-            counted[0] += 1
-            counted[1] += won
+        found = self._picked(queue)
+        teams = found["teams"].get(map_id, 0) if map_id else sum(found["teams"].values())
         listed = [
             {"agents": list(agents), "games": games, "wins": wins, "win": round(100 * wins / games, 1)}
-            for agents, (games, wins) in counts.items()
-            if games >= COMPS_MIN
+            for agents, (games, wins) in found["comps"].get(map_id or "*", {}).items()
+            if not agent or agent in agents
         ]
         listed.sort(key=lambda item: (-item["games"], -item["win"], item["agents"]))
-        found = {"teams": full, "comps": listed[:COMPS_SHOWN]}
-        self._summary[key] = (self.clock(), found)
-        return found
+        return {"teams": teams, "comps": listed[:COMPS_SHOWN]}
 
     def agent(self, uuid: str, queue: str = "competitive") -> dict:
         """1 体のエージェントの直近 WINDOW_DAYS 日: ``{"matches"（全試合）, "picks", "wins", "maps": {map: [ピック, 勝ち,
@@ -647,39 +732,31 @@ class Activity:
         shared = self._ask("agent", {"queue": queue, "agent": uuid})
         if shared is not None:
             return shared
-        key = ("agent", queue, uuid)
-        found = self._kept(key)
-        if found is not None:
-            return found
-        since = int(self.clock() - WINDOW_DAYS * 86400)
-        rows = self._select(
-            "SELECT match, agent, won, tier, map FROM picks WHERE queue = ? AND started >= ?", (queue, since)
-        )
-        matches: set[str] = set()
-        by_map: dict[str, set] = {}
-        by_band: dict[str, set] = {}
-        found = {"matches": 0, "picks": 0, "wins": 0, "maps": {}, "bands": {}}
-        for match, picked, won, tier, place in rows:
-            matches.add(match)
+        picked = self._picked(queue)
+        by_map: dict[str, int] = {}
+        by_band: dict[str, int] = {}
+        found: dict = {"matches": 0, "picks": 0, "wins": 0, "maps": {}, "bands": {}}
+        for (place, tier), games in picked["games"].items():
+            found["matches"] += games
             named = band(tier) if queue == "competitive" else ""
             if place:
-                by_map.setdefault(place, set()).add(match)
+                by_map[place] = by_map.get(place, 0) + games
             if named:
-                by_band.setdefault(named, set()).add(match)
-            if picked != uuid:
+                by_band[named] = by_band.get(named, 0) + games
+        for (picked_agent, place, tier), (picks, wins) in picked["cells"].items():
+            if picked_agent != uuid:
                 continue
-            found["picks"] += 1
-            found["wins"] += won
+            found["picks"] += picks
+            found["wins"] += wins
+            named = band(tier) if queue == "competitive" else ""
             for part, name in (("maps", place), ("bands", named)):
                 if name:
                     counted = found[part].setdefault(name, [0, 0, 0])
-                    counted[0] += 1
-                    counted[1] += won
-        found["matches"] = len(matches)
+                    counted[0] += picks
+                    counted[1] += wins
         for part, seen in (("maps", by_map), ("bands", by_band)):
             for name, counted in found[part].items():
-                counted[2] = len(seen.get(name, ()))
-        self._summary[key] = (self.clock(), found)
+                counted[2] = seen.get(name, 0)
         return found
 
     def ranks(self, region: str) -> dict:
@@ -689,24 +766,18 @@ class Activity:
         shared = self._ask("ranks", {"region": region})
         if shared is not None:
             return shared
-        key = ("ranks", region)
-        now = self.clock()
-        kept = self._summary.get(key)
-        if kept and now - kept[0] < 600:
-            return kept[1]
-        query = (
-            "SELECT lines.tier, COUNT(*) FROM lines JOIN matches ON matches.id = lines.match"
-            " WHERE lines.queue = 'competitive' AND lines.started >= ? AND lines.tier > 2 AND matches.region = ?"
-            " GROUP BY lines.tier"
+        return self._summarize(("ranks", region), lambda: self._read_ranks(region))
+
+    def _read_ranks(self, region: str) -> dict:
+        rows = list(
+            self._select(
+                "SELECT lines.tier, COUNT(*) FROM lines JOIN matches ON matches.id = lines.match"
+                " WHERE lines.queue = 'competitive' AND lines.started >= ? AND lines.tier > 2 AND matches.region = ?"
+                " GROUP BY lines.tier",
+                (int(self.clock() - WINDOW_DAYS * 86400), region),
+            )
         )
-        try:
-            with self._lock:
-                rows = self._connect().execute(query, (int(now - WINDOW_DAYS * 86400), region)).fetchall()
-        except sqlite3.Error:
-            rows = []
-        found = {"lines": sum(count for _, count in rows), "tiers": {int(tier): count for tier, count in rows}}
-        self._summary[key] = (now, found)
-        return found
+        return {"lines": sum(count for _, count in rows), "tiers": {int(tier): count for tier, count in rows}}
 
     def yardstick(self, tier: int) -> tuple[dict, int, str]:
         """直近 WINDOW_DAYS 日の ``tier`` のランク帯の成績。数値ごとに並べたもの（``{stat: [値]}``）、成績の数、
@@ -737,7 +808,10 @@ class Activity:
         return kept[1].get(name, ({}, 0)) if kept else ({}, 0)
 
     def warm(self) -> None:
-        """物差しを裏のスレッドで読む（まだ無いか古いとき。読んでいる最中なら何もしない）。サイトの起動時にも呼ぶ。"""
+        """物差しを裏のスレッドで読む（まだ無いか古いとき。読んでいる最中なら何もしない）。サイトの起動時にも呼ぶ。
+        エージェントの数字（コンペティティブ）も、最初に開く人が待たないように裏で作っておく。"""
+        if self.behind and ("picked", "competitive") not in self._summary:
+            self._rebuild_later(("picked", "competitive"), lambda: self._read_picked("competitive"))
         kept = self._yardsticks
         if (kept is not None and not self._sticks_due(kept[0])) or not self._sticks_building.acquire(blocking=False):
             return
