@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-01",
+      "kind": "fix",
+      "pr": [],
+      "ja": "ライブで、試合中にわかるパーティーは自分（PC アプリではフレンドも）の分だけだと正しく書くようにしました。Riot がほかの人の分を送らないためで、全員のパーティーは試合ページで見られます。",
+      "ko": "라이브에서 매치 중에 알 수 있는 파티는 내 파티(PC 앱에서는 친구 파티도)뿐이라고 정확히 안내하도록 했습니다. Riot이 다른 플레이어의 파티를 보내지 않기 때문이며, 모든 플레이어의 파티는 매치 페이지에서 볼 수 있습니다.",
+      "en-GB": "Live now says plainly that during a match only your own party (and, in the PC app, your friends') is known. Riot does not send anyone else's; everyone's parties show on the match page.",
+      "zh-TW": "直播頁面現在會正確說明：對戰中只能得知你自己（PC 應用程式中也包括好友）的隊伍。這是因為 Riot 不會傳送其他玩家的隊伍，所有玩家的隊伍可在對戰頁面查看。"
+    },
+    {
+      "day": "2026-12-01",
       "kind": "better",
       "app": true,
       "pr": [85],

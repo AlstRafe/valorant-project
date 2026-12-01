@@ -870,8 +870,9 @@ class Riot:
     def _parties(self, puuid: str, players: list, mates: set[str], phase: str = "") -> dict[str, str]:
         """試合（エージェント選択、対戦中）の各プレイヤーのパーティー: ``{puuid: パーティーの ID}``。
         GLZ の試合にはパーティーが無いので、Riot 自身のデータから: 持ち主のパーティーは GLZ のメンバー（``mates``）、
-        ほかの人は PC アプリならクライアントのプレゼンスの partyId（localclient.LocalClient.parties: エージェント選択
-        では味方、対戦が始まると相手のものも来る。届いたらすぐ読み直す）。わからない人は入れない（推測しない）。
+        ほかの人は PC アプリならクライアントのプレゼンスの partyId（localclient.LocalClient.parties）。ただし
+        クライアントが送るのは持ち主とフレンドのプレゼンスだけ（2026-12-01 に実機で確認: 試合の他人のものは来ない）
+        なので、野良や相手のパーティーは試合のあと（PD の試合の partyId）まで出ない。わからない人は入れない（推測しない）。
         サイトにはクライアントが無いので、わかるのは持ち主のパーティーだけ。"""
         in_match = {str(item.get("Subject") or "").lower() for item in players if not item.get("IsCoach")}
         found: dict[str, str] = {}
