@@ -4,7 +4,7 @@
       "day": "2026-12-01",
       "kind": "better",
       "app": true,
-      "pr": [],
+      "pr": [85],
       "ja": "PC アプリが試合ごとに、相手や野良のパーティーが何人分わかったかをログに残すようにしました（名前や ID は残しません）。",
       "ko": "PC 앱이 매치마다 상대와 솔로 플레이어의 파티를 몇 명분 알아냈는지 로그에 남기도록 했습니다(이름과 ID는 남기지 않습니다).",
       "en-GB": "The PC app now logs, for each match, how many players' parties it could tell (no names or IDs are kept).",
