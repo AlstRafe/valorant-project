@@ -320,6 +320,36 @@ class SummariesTest(unittest.TestCase):
         self.activity.wait_rebuilt()
         self.assertEqual(len(self.reads), reads)
 
+    def test_the_daily_tables_count_the_same_as_the_picks(self):
+        """日ごとの表（最初の数え直しと、その後に入った試合）は、ピックの行を直接数えたものと同じ。"""
+        before = [game(n, NOON - n * 3 * 3600, won_red=n % 3 != 0) for n in range(1, 9)]
+        self.activity.seen(before)
+        self.assertFalse(self.activity.rolled())
+        self.activity.backfill()
+        self.assertTrue(self.activity.rolled())
+        self.assertEqual(self.activity._read_rolled("competitive"), self.activity._read_picks("competitive"))
+        after = [game(n, NOON + 60 * n, won_red=n % 2 == 0) for n in range(20, 26)]
+        after.append(game(30, NOON, queue="unrated"))
+        self.activity.seen(after)
+        self.activity.seen(after)  # 同じ試合をもう一度読んでも二重に数えない
+        for queue in ("competitive", "unrated"):
+            rolled, raw = self.activity._read_rolled(queue), self.activity._read_picks(queue)
+            self.assertEqual(rolled, raw, queue)
+        self.assertGreater(sum(self.activity._read_rolled("competitive")["teams"].values()), 0)
+
+    def test_a_day_not_counted_yet_is_left_to_the_backfill(self):
+        """数え直しが途中の日の新しい行は _roll が足さない（あとで数え直しが数える）: 二重にならない。"""
+        self.activity.seen([game(1, NOON - 86400 * 3)])
+        with self.activity._lock:
+            db = self.activity._connect()
+            db.execute("INSERT OR REPLACE INTO facts VALUES ('rolled', ?)", ((NOON - 86400 * 3) // 86400,))
+            db.commit()
+        self.activity.seen([game(2, NOON)])  # まだ数え直していない日
+        self.activity.backfill()
+        self.assertEqual(
+            self.activity._read_rolled("competitive")["games"], self.activity._read_picks("competitive")["games"]
+        )
+
     def test_servers_shift_quarter_hours_to_the_visitors_clock(self):
         self.activity.seen([game(n, NOON + 45 * 60 - n * 7200) for n in range(1, 4)])
         reads = len(self.reads)
