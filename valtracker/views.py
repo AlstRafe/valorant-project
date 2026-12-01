@@ -35,7 +35,7 @@ from valtracker.media import kind as media_kind
 from valtracker.pdmatch import MODE_TYPES
 from valtracker.riot import ACCOUNTS_MAX, AUTHORIZE, RiotError
 from valtracker.update import UpdateError
-from valtracker.util import as_dict, to_int
+from valtracker.util import UUID, as_dict, to_int
 
 #: HenrikDev のキュー ID -> ゲームでの呼び名（訳は locale.py）。
 QUEUES = {
@@ -191,9 +191,18 @@ def queue_name(key: str) -> str:
     return tr(QUEUES[key]) if key in QUEUES else key
 
 
-def _queue(metadata: dict) -> str:
-    queue = metadata.get("queue") or {}
+def _queue_id(metadata: dict) -> str:
+    """試合のキュー ID。カスタムゲームは HenrikDev では ID が空で名前だけ "Custom Game" のことがある。"""
+    queue = as_dict(metadata.get("queue"))
     key = str(queue.get("id") or "").lower()
+    if not key and "custom" in str(queue.get("name") or "").lower():
+        return "custom"
+    return key
+
+
+def _queue(metadata: dict) -> str:
+    queue = as_dict(metadata.get("queue"))
+    key = _queue_id(metadata)
     return tr(QUEUES[key]) if key in QUEUES else str(queue.get("name") or key or "")
 
 
@@ -333,8 +342,10 @@ def match_row(match: dict, player: dict, rr_changes: dict) -> dict:
         "lobby": stats.lobby(match, player, rounds) if result["rounds"] else None,
         "mates": stats.mates(match, player),
         # デスマッチ、スカーミッシュなどは平均をゆがめる: まとめは通常の試合で数える。
-        "standard": str((metadata.get("queue") or {}).get("mode_type") or "Standard") == "Standard",
-        "queue_id": str((metadata.get("queue") or {}).get("id") or "").lower(),
+        # カスタムゲーム（練習・射撃場）も勝敗を数えない
+        "standard": str((metadata.get("queue") or {}).get("mode_type") or "Standard") == "Standard"
+        and _queue_id(metadata) != "custom",
+        "queue_id": _queue_id(metadata),
         "tier": _tier_number(player.get("tier")),
     }
 
@@ -473,7 +484,16 @@ def _score_chart(values: list[int], size: tuple[int, int] = (420, 130)) -> dict:
 
 def _weapon(key: str, said: str = "") -> dict:
     """訪問者の言語での武器（またはアビリティなど倒したもの）と、そのキルフィードの絵。"""
-    known = current_app.config["VAL_CONTENT"].arsenal(g.lang).get(str(key).lower()) or {}
+    content = current_app.config["VAL_CONTENT"]
+    known = content.arsenal(g.lang).get(str(key).lower()) or {}
+    if not known:
+        # アビリティでのキル（ジェットのブレードストームなど）: HenrikDev は英語名だけ。エージェントの一覧で訳す
+        ability = content.ability_weapon(g.lang, key) or content.ability(g.lang, said or key)
+        if ability:
+            return {"name": str(ability["displayName"]), "icon": ability.get("displayIcon"), "page": ""}
+        if not said and UUID.fullmatch(str(key).lower()):
+            # 一覧に無い uuid だけ: 番号を見せても伝わらない（ゲームの新しいアビリティなど）
+            return {"name": tr("アビリティ"), "icon": None, "page": ""}
     return {
         "name": str(known.get("displayName") or said or key),
         "icon": known.get("killStreamIcon"),
@@ -732,7 +752,9 @@ def player_page(
     rank = rank_info(current.get("tier")) if current else None
     summary = stats.summary(rows)
     today = datetime.now(stats.JST).date()
-    played_today = [row for row in rows if row["started"] and row["started"].astimezone(stats.JST).date() == today]
+    # まとめと同じ試合（通常の試合があればそれ）: カスタムやデスマッチを今日の勝敗に入れない
+    counted = [row for row in rows if row.get("line") and row.get("standard", True)] or rows
+    played_today = [row for row in counted if row["started"] and row["started"].astimezone(stats.JST).date() == today]
     if summary and played_today:
         today_rr = [
             item["change"]
@@ -1326,6 +1348,10 @@ def register(app: Flask) -> None:
         values, status = player_page(name, tag, _mode(), bool(request.args.get("fresh")), _span(), _page(), _act())
         response = make_response(render_template("_player.html", **values), status)
         response.headers["Cache-Control"] = "no-store"
+        if status == 503:
+            # 混んでいる: 予算が空くまでの秒数（HenrikDev 自身の 429 なら 20 秒）。ページのスクリプトがその後に読み直す
+            wait = current_app.config["VAL_HENRIK"].budget.wait()
+            response.headers["Retry-After"] = str(min(60, math.ceil(wait) + 1 if wait else 20))
         # HenrikDev にかかった時間（ブラウザーの開発者ツールの Network -> Timing 用）
         response.headers["Server-Timing"] = f"henrik;dur={(time.monotonic() - start) * 1000:.0f}"
         return response

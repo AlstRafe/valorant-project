@@ -546,6 +546,18 @@ class HostingTest(unittest.TestCase):
             self.assertRegex(version, r"^[0-9a-f]{40}$|^$")
 
 
+class CustomGameTest(unittest.TestCase):
+    """カスタムゲームは HenrikDev では ID が空で "Custom Game" とだけ来ることがある: 日本語のページに英語のまま出て、
+    今日の勝敗にも入っていた（2026-12-01）。"""
+
+    def test_a_custom_game_by_its_name(self):
+        from valtracker.views import _queue_id
+
+        self.assertEqual(_queue_id({"queue": {"id": "", "name": "Custom Game", "mode_type": "Standard"}}), "custom")
+        self.assertEqual(_queue_id({"queue": {"id": "Competitive", "name": "Competitive"}}), "competitive")
+        self.assertEqual(_queue_id({"queue": None}), "")
+
+
 if __name__ == "__main__":
     unittest.main()
 

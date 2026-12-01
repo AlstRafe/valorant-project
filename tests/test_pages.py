@@ -227,6 +227,21 @@ class PagesTest(unittest.TestCase):
         self.assertIn("Tier 21", text)  # 前に出したもの
         self.assertIn("2 分前に更新", text)
 
+    def test_a_busy_part_says_when_to_read_again(self):
+        """呼び出しの予算を使い切ったときの 503 に Retry-After: ページのスクリプトがその秒数のあとに自動で読み直す
+        （本番で「混雑しています」だけが出て、30 秒後には読めていた。2026-12-01）。"""
+        henrik = self.app.config["VAL_HENRIK"]
+        while henrik.budget.take():
+            pass
+        answer = self.get("/p/Tester/JP1/part")
+        self.assertEqual(answer.status_code, 503)
+        self.assertTrue(1 <= int(answer.headers["Retry-After"]) <= 61)
+        self.assertIn("data-busy=", self.get("/p/Tester/JP1").get_data(as_text=True))
+        self.fetch.henrik_status = 429  # HenrikDev 自身が断った: こちらの予算はわからないので 20 秒
+        henrik.budget._calls.clear()
+        answer = self.get("/p/Tester/JP1/part")
+        self.assertEqual((answer.status_code, answer.headers.get("Retry-After")), (503, "20"))
+
     def test_player(self):
         answer = self.get("/p/Tester/JP1?full=1")
         self.assertEqual(answer.status_code, 200)
