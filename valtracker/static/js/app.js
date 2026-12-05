@@ -952,22 +952,84 @@
       box.hidden = !items.length;
     }
     show();
-    if (!form) return;
-    form.hidden = false;
-    form.addEventListener("submit", function (e) {
+    if (form) form.hidden = false;
+    // 保存のフォームは作る欄で差し替わる: 差し替えた後のフォームでも効くように document で受ける
+    document.addEventListener("submit", function (e) {
+      var saving = e.target;
+      if (saving.id !== "xh-save") return;
       e.preventDefault();
-      var code = form.getAttribute("data-code");
-      var name = form.querySelector("input[name=name]").value.trim().slice(0, 30);
+      var code = saving.getAttribute("data-code");
+      var name = saving.querySelector("input[name=name]").value.trim().slice(0, 30);
       var items = kept().filter(function (item) {
         return item.code !== code;
       });
       items.unshift({ code: code, name: name });
       write(CROSSHAIRS, items.slice(0, CROSSHAIRS_MAX));
-      form.querySelector("[role=status]").textContent = form.getAttribute("data-saved");
+      saving.querySelector("[role=status]").textContent = saving.getAttribute("data-saved");
       show();
     });
     addEventListener("storage", function (e) {
       if (e.key === CROSSHAIRS || e.key === null) show();
+    });
+    making();
+  }
+
+  // クロスヘアを作る欄: 値を動かすたびにサーバーが作ったコードのページを読み、プレビュー・コード・設定の表を差し替える
+  // （絵はサーバーの SVG のまま。スクリプトが無ければ「反映」ボタンで同じページへ）。
+  function making() {
+    var form = document.querySelector("form[data-making]");
+    if (!form || !window.fetch || !window.DOMParser) return;
+    var go = form.querySelector(".xh-make-go");
+    if (go) go.hidden = true;
+    var asked = 0;
+    var timer = 0;
+    function swap(fresh) {
+      var look = fresh.getElementById("make-look");
+      if (look) document.getElementById("make-look").replaceWith(document.importNode(look, true));
+      ["look-title", "settings-title"].forEach(function (id) {
+        var now = document.querySelector('section[aria-labelledby="' + id + '"]');
+        var next = fresh.querySelector('section[aria-labelledby="' + id + '"]');
+        if (now && next) now.replaceWith(document.importNode(next, true));
+      });
+      var save = document.getElementById("xh-save");
+      if (save) save.hidden = false;
+      var code = fresh.querySelector("form[data-making] input[name=code]");
+      if (code) form.querySelector("input[name=code]").value = code.value;
+      var search = document.getElementById("code");
+      if (search && code) search.value = code.value;
+    }
+    function load() {
+      var mine = ++asked;
+      var query = new URLSearchParams(new FormData(form)).toString();
+      fetch(form.action + "?" + query, { credentials: "same-origin" })
+        .then(function (answer) {
+          if (!answer.ok) throw new Error(answer.status);
+          return answer.text().then(function (text) {
+            return { url: answer.url, text: text };
+          });
+        })
+        .then(function (got) {
+          if (mine !== asked) return; // 後から頼んだ方が先に来ていた
+          swap(new DOMParser().parseFromString(got.text, "text/html"));
+          try {
+            history.replaceState(null, "", got.url.split("#")[0]);
+          } catch (e) {
+            /* 別のオリジンにはならないが念のため */
+          }
+        })
+        .catch(function () {
+          if (go) go.hidden = false; // 読めなければボタンで送れるように
+        });
+    }
+    form.addEventListener("input", function (e) {
+      var target = e.target;
+      if (target.type === "range") {
+        var shown = form.querySelector('output[for="' + target.id + '"]');
+        if (shown) shown.textContent = target.value;
+      }
+      if (target.name === "u") form.querySelector("select[name=c]").value = "8";
+      clearTimeout(timer);
+      timer = setTimeout(load, 160);
     });
   }
 

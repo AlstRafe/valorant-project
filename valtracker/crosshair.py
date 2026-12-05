@@ -19,7 +19,7 @@ from valtracker.util import to_int
 #: ゲームの色の選択肢（``c``）。8 は ``u``（RRGGBBAA）で指定するカスタム色。
 COLOURS = ("#ffffff", "#00ff00", "#7fff00", "#dfff00", "#ffff00", "#00ffff", "#ff00ff", "#ff0000")
 #: その名前（訳は locale.py）。
-COLOUR_NAMES = ("白", "緑", "黄緑", "緑黄", "黄", "シアン", "ピンク", "赤", "カスタム")
+COLOUR_NAMES = ("白", "緑", "黄緑", "緑黄", "黄", "シアン", "ピンク", "赤", "カスタム色")
 #: コードに使える文字と最大の長さ。
 CODE = re.compile(r"[0-9A-Za-z;.\-]{1,600}")
 #: ゲームの既定値（"0" のクロスヘアは既定のもの）。
@@ -241,3 +241,98 @@ PRESETS = {
     "十字と点": {"c": 5, "h": 1, "o": 1, "d": 1, "z": 2, "0l": 4, "0t": 2, "0o": 3, "0a": 1, "1b": 0},
     "ゲームの初期設定": {},
 }
+
+
+#: クロスヘアを作る欄（ページのフォーム）: キー -> (種類, 最小, 最大)。ゲームの設定画面の範囲。
+#: "bool" はチェックボックス（送られてこなければオフ）。線の長さ・太さ・間隔は 1080p のピクセル。
+EDIT = {
+    "c": ("int", 0, 8),
+    "h": ("bool", 0, 1),
+    "t": ("int", 1, 6),
+    "o": ("float", 0, 1),
+    "d": ("bool", 0, 1),
+    "z": ("int", 1, 6),
+    "a": ("float", 0, 1),
+    **{
+        ring + key: kind
+        for ring in ("0", "1")
+        for key, kind in (
+            ("b", ("bool", 0, 1)),
+            ("l", ("int", 0, 20)),
+            ("t", ("int", 0, 10)),
+            ("o", ("int", 0, 20)),
+            ("a", ("float", 0, 1)),
+            ("m", ("bool", 0, 1)),
+            ("f", ("bool", 0, 1)),
+        )
+    },
+}
+#: カスタム色（``u``）: フォームの色は #rrggbb、コードには不透明の RRGGBBAA で。
+HEX = re.compile(r"#?([0-9A-Fa-f]{6})(?:[0-9A-Fa-f]{2})?")
+
+
+def _number(value) -> str:
+    """コードに書く数: 整数はそのまま、小数は 3 桁まで（0.350 -> 0.35）。"""
+    if isinstance(value, float):
+        return f"{value:.3f}".rstrip("0").rstrip(".") or "0"
+    return str(value)
+
+
+def _sections(code: str) -> list[list]:
+    """コードを区切りごとの [印, [キー, 値, ...]] に（印は全般が ""、ほかは P・A・S）。書かれた順のまま。"""
+    parts = code.split(";")[1:]
+    found = [["", []]]
+    index = 0
+    while index < len(parts):
+        if parts[index] in SECTIONS:
+            found.append([parts[index], []])
+            index += 1
+            continue
+        found[-1][1] += parts[index : index + 2]
+        index += 2
+    return found
+
+
+def edit(code: str, asked) -> str:
+    """``code``（空・読めなければゲームの既定）のプライマリーを、フォームの値 ``asked``（``get`` のある物）で変えたコード。
+    ADS・スコープ・全般の区切りと、知らないキーはそのまま残す。範囲の外の数は端に、読めない数は元の値のまま。"""
+    code = re.sub(r"\s+", "", str(code or ""))
+    found = parse(code) if code else None
+    if not found:
+        code, found = "0", parse("0")
+    primary = dict(found["primary"])
+    for key, (kind, low, high) in EDIT.items():
+        raw = asked.get(key)
+        if kind == "bool":
+            primary[key] = 1 if raw not in (None, "", "0") else 0
+            continue
+        try:
+            number = float(str(raw))
+        except ValueError:
+            continue
+        if number != number:  # nan
+            continue
+        number = max(low, min(high, number))
+        primary[key] = round(number) if kind == "int" else round(number, 3)
+    custom = HEX.fullmatch(str(asked.get("u") or ""))
+    if primary.get("c") == 8:
+        if custom:
+            primary["u"] = custom.group(1).upper() + "FF"
+        elif not HEX.fullmatch(str(primary.get("u") or "")):
+            primary["c"] = 0  # 色のないカスタムは白に
+    written = []
+    for key, value in primary.items():
+        default = PRIMARY.get(key)
+        if key in PRIMARY and (value == default or (key == "u" and primary.get("c") != 8)):
+            continue
+        written += [key, _number(value)]
+    sections = _sections(code)
+    if not any(mark == "P" for mark, _ in sections):
+        sections.insert(1, ["P", []])
+    out = [code.split(";")[0]]
+    for mark, pairs in sections:
+        pairs = written if mark == "P" else pairs
+        if mark:
+            out.append(mark)
+        out += pairs
+    return ";".join(out)

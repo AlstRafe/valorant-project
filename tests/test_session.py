@@ -91,7 +91,7 @@ class LivePageTest(unittest.TestCase):
             self.riot.phase = phase
             text = self.page()
             self.assertIn('<h2 id="session-title">今回のセッション', text, phase)
-            self.assertIn("2勝 1敗", text)
+            self.assertIn("2 勝 1 敗", text)
             self.assertIn(">+25</strong><span>RR</span>", text)
             self.assertIn("次のランクまで 38 RR", text)
             self.assertIn('href="/m/ap/bbbbbbbb-0000-4000-8000-000000000100?me=Owner%23JP1"', text)

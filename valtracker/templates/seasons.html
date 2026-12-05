@@ -5,7 +5,7 @@
 {% macro card(act, title) -%}
 <li class="season-card{% if not act.key %} all{% endif %}">
 <h2>{{ title }}{% if act.peak_rank %}<span class="season-peak" title="{{ t('このアクトの最高ランク') if act.key else t('最高ランク') }}">{% if act.peak_rank.icon %}<img src="{{ media(act.peak_rank.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}{{ act.peak_rank.name }}</span>{% endif %}</h2>
-<p class="season-record"><strong class="{{ 'up' if act.win_rate > 50 else ('down' if act.win_rate < 50 else '') }}">{{ act.win_rate }}%</strong>{{ change(act, 'win_rate', '%') }}<small class="season-games">{{ t('{wins}勝 {losses}敗', wins=act.wins, losses=act.losses) }} · {{ t('{games}試合', games=act.games) }}</small></p>
+<p class="season-record"><strong class="{{ 'up' if act.win_rate > 50 else ('down' if act.win_rate < 50 else '') }}">{{ act.win_rate }}%</strong>{{ change(act, 'win_rate', '%') }}<small class="season-games">{{ t('{wins} 勝 {losses} 敗', wins=act.wins, losses=act.losses) }} · {{ t('{games} 試合', games=act.games) }}</small></p>
 <dl class="season-numbers">
 <div><dt>K/D</dt><dd>{{ '%.2f'|format(act.kd) }}{{ change(act, 'kd') }}</dd></div>
 <div><dt>KDA</dt><dd>{{ '%.2f'|format(act.kda) }}</dd></div>
@@ -16,7 +16,7 @@
 <div><dt>{{ t('平均キル') }}</dt><dd>{{ act.kills }}</dd></div>
 </dl>
 {% if act.agents %}<ul class="season-agents" aria-label="{{ t('使用エージェント') }}">
-{% for agent in act.agents %}<li>{% if agent.agent.icon %}<img src="{{ media(agent.agent.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ agent.agent.name }}</span><small>{{ t('{games}試合', games=agent.games) }} · {{ agent.win_rate }}%</small></li>
+{% for agent in act.agents %}<li>{% if agent.agent.icon %}<img src="{{ media(agent.agent.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ agent.agent.name }}</span><small>{{ t('{games} 試合', games=agent.games) }} · {{ agent.win_rate }}%</small></li>
 {% endfor %}</ul>{% endif %}
 </li>
 {%- endmacro %}

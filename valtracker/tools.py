@@ -8,7 +8,7 @@ from __future__ import annotations
 import time
 from datetime import UTC, datetime
 
-from flask import Flask, abort, current_app, g, jsonify, make_response, render_template, request, url_for
+from flask import Flask, abort, current_app, g, jsonify, make_response, redirect, render_template, request, url_for
 
 from valtracker import changes, i18n, queues, security, shared_url
 from valtracker import crosshair as crosshairs
@@ -21,7 +21,7 @@ from valtracker.release import PAGE as RELEASE_PAGE
 from valtracker.riot import RiotError
 from valtracker.riotweb import RiotWebError
 from valtracker.stats import JST
-from valtracker.util import UUID
+from valtracker.util import UUID, to_int
 from valtracker.views import (
     act_left,
     band_name,
@@ -251,6 +251,10 @@ def _crosshair_page(code: str) -> dict:
         "ads": _shapes(shown["ads"]),
         "sniper": crosshairs.sniper_shapes(shown["sniper"]),
         "described": described,
+        # 作る欄の初めの値: いま見ているプライマリー（カスタム色はフォームの #rrggbb で）
+        "making": shown["primary"]
+        | {"u": crosshairs.colour(shown["primary"]) if to_int(shown["primary"].get("c")) == 8 else "#ffffff"},
+        "making_colours": [(index, tr(name)) for index, name in enumerate(crosshairs.COLOUR_NAMES)],
         "presets": [
             {
                 "name": tr(name),
@@ -652,6 +656,9 @@ def register(app: Flask) -> None:
     @app.get("/crosshair")
     def crosshair():
         code = request.args.get("code", "").strip()[:600]
+        if request.args.get("edit"):
+            # 作る欄のフォーム: 変えたコードのアドレスへ（共有・保存できるアドレス。スクリプトはそのページを差し込む）
+            return redirect(url_for("crosshair", code=crosshairs.edit(code, request.args)) + "#make", 303)
         values = _crosshair_page(code)
         return render_template("crosshair.html", **values), 400 if values["problem"] else 200
 

@@ -1948,6 +1948,8 @@ meter {
 }
 .weapons {
   display: grid;
+  /* 列は全行で共有（subgrid）: キル数の幅が違ってもバーの位置と長さが揃う */
+  grid-template-columns: 6rem minmax(0, 1fr) minmax(4rem, 10rem) auto;
   gap: 0.4rem;
   margin: 0;
   padding: 0;
@@ -1955,7 +1957,8 @@ meter {
 }
 .weapons li {
   display: grid;
-  grid-template-columns: 6rem minmax(0, 1fr) minmax(4rem, 10rem) auto;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   gap: 0.8rem;
   padding: 0.45rem 0.9rem;
@@ -2047,6 +2050,7 @@ meter {
   width: 100%;
 }
 .weapons span {
+  text-align: right;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -2057,7 +2061,7 @@ meter {
   font-weight: 400;
 }
 @media (max-width: 34rem) {
-  .weapons li {
+  .weapons {
     grid-template-columns: 4.5rem minmax(0, 1fr) auto;
   }
   .wpic img {
@@ -3146,6 +3150,94 @@ body:has(main > .feature) .foot {
 .xh-table dd {
   margin: 0;
   font-variant-numeric: tabular-nums;
+}
+/* クロスヘアを作る欄: 左（スマホでは上）に動かした結果の絵を貼り付けたまま、右に縁取り・ドット・ラインごとの枠 */
+.xh-make-wrap {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 1.2rem;
+  margin-top: 0.8rem;
+}
+.xh-make-look figcaption {
+  display: none;
+}
+.xh-make-look {
+  position: sticky;
+  top: 4.5rem;
+  z-index: 1;
+}
+@media (max-width: 760px) {
+  .xh-make-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .xh-make-look {
+    top: 3.25rem;
+    padding: 0.5rem 0;
+    background: var(--paper);
+  }
+}
+/* クロスヘアを作る欄: 縁取り・ドット・ラインごとの枠を並べ、スマホでは 1 列 */
+.xh-make {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  gap: 0.8rem;
+}
+.xh-make fieldset {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0.8rem 0.9rem 0.9rem;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-m);
+  background: var(--surface);
+}
+.xh-make legend {
+  padding: 0 0.3rem;
+  font-weight: 700;
+}
+.xh-slider {
+  display: grid;
+  gap: 0.2rem;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.xh-slider output {
+  margin-left: 0.3rem;
+  color: var(--ink);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.xh-slider input[type="range"] {
+  width: 100%;
+  accent-color: var(--accent);
+}
+.xh-slider select,
+.xh-slider input[type="color"] {
+  width: 100%;
+  min-height: 2.6rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+.xh-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2rem;
+}
+.xh-toggle input {
+  width: 1.15rem;
+  height: 1.15rem;
+  accent-color: var(--accent);
+}
+.xh-make-go {
+  grid-column: 1 / -1;
+  margin: 0;
 }
 .swatch {
   margin-right: 0.35rem;

@@ -102,7 +102,7 @@
 </div>
 </section>
 {% endfor %}
-{% if parties %}<p class="note">{{ t('同じ番号は同じパーティです。') }}</p>{% endif %}
+{% if parties %}<p class="note">{{ t('同じ番号の人は同じパーティーです。') }}</p>{% endif %}
 {% set terms = ['kda', 'diff', 'hs'] + (['acs', 'adr', 'dd'] if rounds else []) + (['kast', 'first', 'multi'] if rounds and detailed else []) + (['score'] if scored else []) %}
 {% include "_glossary.html" %}
 
