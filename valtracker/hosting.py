@@ -25,6 +25,7 @@ DISALLOW = (
     "/status/notice",
     "/crosshair?",
     "/sensitivity?",
+    "/economy?",
     "/queues?",
     # HenrikDev を呼ぶもの: JavaScript を動かすクローラーが選手の一覧から次々に開くと、訪問者全員の呼び出しの
     # 予算（Budget）を使い切り、人が開くページが「混雑しています」になる。プレイヤーのページ自体（すぐ出る殻）は残す

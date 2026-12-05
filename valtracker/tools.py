@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 from flask import Flask, abort, current_app, g, jsonify, make_response, redirect, render_template, request, url_for
 
-from valtracker import changes, i18n, queues, security, shared_url
+from valtracker import changes, economy, i18n, queues, security, shared_url
 from valtracker import crosshair as crosshairs
 from valtracker import shop as store
 from valtracker.activity import BANDS, ENOUGH, FEW, LINE_QUEUES, RANKS_ENOUGH, WINDOW_DAYS
@@ -741,6 +741,33 @@ def register(app: Flask) -> None:
     def sensitivity():
         values = _sensitivity(request.args)
         return render_template("sensitivity.html", **values), 400 if values["problem"] else 200
+
+    @app.get("/economy")
+    def economy_page():
+        """試合の経済の目安: 勝ち負けとスパイクの設置を 1 ラウンドずつ足すと、両チームの次の受け取りが出る。
+        状態はアドレスだけに持つ（共有でき、サーバーには何も残さない）。"""
+        asked = request.args
+        results = asked.get("r", "")[: economy.MOST_ROUNDS]
+        plants = asked.get("p", "")[: economy.MOST_ROUNDS]
+        if not economy.RESULTS.fullmatch(results) or not economy.PLANTS.fullmatch(plants):
+            results = plants = ""
+        plants = plants[: len(results)].ljust(len(results), "0")
+        first = asked.get("side", "attack")
+        first = first if first in ("attack", "defend") else "attack"
+        add, undo = asked.get("add", ""), asked.get("undo")
+        if add in ("W", "L") or undo:
+            if undo:
+                results, plants = results[:-1], plants[:-1]
+            elif not economy.over(results) and len(results) < economy.MOST_ROUNDS:
+                results += add
+                plants += "1" if asked.get("planted") else "0"
+            kept = {"side": first}
+            if results:
+                kept |= {"r": results, "p": plants.rstrip("0") or None}
+            return redirect(url_for("economy_page", **kept) + "#next", 303)
+        values = economy.plan(results, plants, first)
+        values |= {"results": results, "plants": plants, "first": first, "rules": economy}
+        return render_template("economy.html", **values)
 
     @app.get("/shop")
     def shop():

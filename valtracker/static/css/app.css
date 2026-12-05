@@ -3212,6 +3212,8 @@ body:has(main > .feature) .foot {
 }
 .xh-slider input[type="range"] {
   width: 100%;
+  min-height: 2rem; /* 指で掴める高さ（つまみの周り） */
+  margin: 0;
   accent-color: var(--accent);
 }
 .xh-slider select,
@@ -3605,6 +3607,58 @@ body:has(main > .feature) .foot {
 .turn small {
   color: var(--soft);
   font-size: 0.85rem;
+}
+/* 経済計算: 結果の入力（設置のチェックと勝ち・負けのボタン）、ラウンドの並び、次のラウンドの表 */
+.eco-add {
+  display: grid;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+.eco-add .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.eco-add button[value="W"],
+.eco-add button[value="L"] {
+  min-width: 6.5rem;
+}
+.eco-ask {
+  margin: 0;
+  font-weight: 700;
+}
+.eco-rounds {
+  margin-top: 0.4rem;
+}
+.eco-table {
+  width: auto;
+  min-width: min(100%, 34rem);
+  font-variant-numeric: tabular-nums;
+}
+.eco-table :is(th, td):first-child {
+  text-align: left;
+}
+.eco-table caption {
+  padding-bottom: 0.4rem;
+  color: var(--soft);
+  font-size: 0.88rem;
+  text-align: left;
+}
+.eco-table small {
+  display: block;
+  color: var(--soft);
+  white-space: nowrap;
+}
+.eco-table .up {
+  color: var(--win);
+}
+.eco-table .down {
+  color: var(--loss);
+}
+.eco-rules {
+  margin: 0;
+  padding-left: 1.2rem;
+  line-height: 1.7;
 }
 .sens-table tr.here > * {
   background: color-mix(in srgb, var(--accent) 10%, var(--card));
