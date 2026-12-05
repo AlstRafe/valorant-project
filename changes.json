@@ -1,6 +1,33 @@
 {
   "changes": [
     {
+      "day": "2026-12-06",
+      "kind": "new",
+      "pr": [87],
+      "ja": "ツールに「経済計算」を足しました。ラウンドの勝ち負けとスパイクの設置を 1 つずつ入れると、両チームが次のラウンドの初めに受け取るクレジットと連敗の数がわかります。",
+      "ko": "도구에 '경제 계산'을 추가했습니다. 라운드 승패와 스파이크 설치를 하나씩 입력하면 두 팀이 다음 라운드 시작 때 받는 크레딧과 연패 수를 알 수 있습니다.",
+      "en-GB": "Added an economy calculator to Tools. Enter each round's result and whether the spike was planted to see the credits both teams get at the start of the next round, and their loss streaks.",
+      "zh-TW": "工具新增「經濟計算」。逐回合輸入勝負與是否安裝輻能核心，就能知道雙方在下一回合開始時拿到的信用點與連敗次數。"
+    },
+    {
+      "day": "2026-12-06",
+      "kind": "new",
+      "pr": [87],
+      "ja": "クロスヘアのページで、色・縁取り・センタードット・ラインを動かして自分で作れるようにしました。プレビューとコードがすぐ変わり、ADS とスコープの設定はそのまま残ります。",
+      "ko": "조준선 페이지에서 색, 테두리, 중앙 점, 선을 움직여 직접 만들 수 있습니다. 미리 보기와 코드가 바로 바뀌며 ADS와 조준경 설정은 그대로 남습니다.",
+      "en-GB": "The crosshair page now lets you make your own by moving the colour, outline, centre dot and line settings. The preview and code update straight away, and ADS and scope settings are kept.",
+      "zh-TW": "準星頁面現在可以調整顏色、外框、中心點與線條自己做一個。預覽與代碼會立刻更新，ADS 與狙擊鏡的設定維持不變。"
+    },
+    {
+      "day": "2026-12-06",
+      "kind": "better",
+      "pr": [87],
+      "ja": "4 言語の言葉をそろえました（ログインをサインイン、ショップをストアに、数字と単位の間など）。ストアの日付の区切りを各言語の時刻で書き、武器別キルのバーを行ごとにそろえました。クロスヘアのカスタム色が中国語で別の意味になっていたのも直しました。",
+      "ko": "네 언어의 용어를 통일했습니다(경기·데스·킬·요원·크레딧 등). 상점 기록의 날짜 기준을 한국 시간으로 표시하고, 무기별 킬 막대를 행마다 맞췄습니다.",
+      "en-GB": "Made wording consistent across all four languages (matches, sign-in, VAL Score and more). Store history now gives the daily reset in UTC, and the weapon kill bars line up from row to row.",
+      "zh-TW": "統一四種語言的用詞（對戰、死亡、造型、即時等）。商店紀錄的日期分界改以台灣時間標示，各武器擊殺的長條也逐列對齊。修正準星的自訂顏色被誤譯為「自訂對戰」的問題。"
+    },
+    {
       "day": "2026-12-01",
       "kind": "new",
       "pr": [86],
