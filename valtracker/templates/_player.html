@@ -48,7 +48,7 @@
 </div>
 {% endif %}
 </div>
-{% if smurf %}<div class="smurf-card" id="smurf">{% with guess=smurf %}{% include "_smurf_why.html" %}{% endwith %}</div>{% endif %}
+{% if smurf %}<details class="smurf-card" id="smurf"><summary><span class="smurf-sum"><strong class="{{ smurf.kind }}">{{ smurf.percent }}%</strong> {{ t('サブ垢の確率（推定）') }} <small>{{ {'high': t('信頼度: 高'), 'mid': t('信頼度: 中'), 'low': t('信頼度: 低')}[smurf.sure] }} · {{ t('根拠を見る') }}</small></span></summary>{% with guess=smurf %}{% include "_smurf_why.html" %}{% endwith %}</details>{% endif %}
 <p class="profile-more"><a class="button quiet" href="{{ url_for('compare', a=name ~ '#' ~ tag) }}">{{ t('比較する') }}</a>
 {% if read %}<span class="read-at" id="read-at">{{ t('{minutes} 分前に更新', minutes=read.minutes) if read.minutes else t('たった今更新') }}{% if read.again %} · <a class="refresh" href="{{ url_for('player', name=name, tag=tag, mode=mode or None, span=span or None, act=act_key, fresh=1, full=1) }}" data-part="{{ url_for('player_part', name=name, tag=tag, mode=mode or None, span=span or None, act=act_key, fresh=1) }}" data-busy="{{ t('更新中…') }}">{{ t('データを更新') }}</a>{% endif %}</span>{% endif %}</p>
 </section>
@@ -126,7 +126,7 @@
 
 {% if summary %}
 <nav class="jump" aria-label="{{ t('ページ内リンク') }}">
-<a href="#sum-title">{{ t('概要') }}</a><a href="#m-title">{{ t('試合') }}</a>{% if summary.agent_table %}<a href="#ag-title">{{ t('エージェント') }}</a>{% endif %}{% if summary.maps %}<a href="#map-title">{{ t('マップ') }}</a>{% endif %}{% if summary.weapons %}<a href="#wp-title">{{ t('武器') }}</a>{% endif %}{% if summary.mates %}<a href="#mate-title">{{ t('パーティー') }}</a>{% endif %}
+<a href="#sum-title">{{ t('概要') }}</a><a href="#m-title">{{ t('試合') }}</a>{% if summary.agent_table %}<a href="#ag-title">{{ t('エージェント') }}</a>{% endif %}{% if summary.maps %}<a href="#map-title">{{ t('マップ') }}</a>{% endif %}{% if summary.weapons %}<a href="#wp-title">{{ t('武器') }}</a>{% endif %}{% if summary.habits %}<a href="#habit-title">{{ t('時間帯') }}</a>{% endif %}{% if summary.mates %}<a href="#mate-title">{{ t('パーティー') }}</a>{% endif %}
 </nav>
 <section class="summary" aria-labelledby="sum-title">
 <h2 id="sum-title">{% if span == 'act' %}{{ t('{act} · {count} 試合', act=window.name, count='{:,}'.format(summary.games)) }}{% elif span %}{{ t('通算 {count} 試合', count='{:,}'.format(summary.games)) }}{% else %}{{ t('直近 {count} 試合', count=summary.games) }}{% endif %}{% if summary.left_out and not mode %} <small>{{ t('デスマッチなどは除く') }}</small>{% endif %}</h2>
@@ -192,6 +192,7 @@
 </div>
 {% endif %}
 {% if summary.decided %}
+<p class="form-title">{{ t('勝敗（新しい順）') }}</p>
 <ol class="form" aria-label="{{ t('勝敗（新しい順）') }}">
 {% for outcome in summary.form[:20] %}<li class="{{ outcome }}">{% if outcome == 'win' %}{{ t('勝') }}{% elif outcome == 'loss' %}{{ t('敗') }}{% else %}{{ t('分') }}{% endif %}</li>{% endfor %}
 </ol>
@@ -381,6 +382,38 @@
 <li><span class="wpic">{% if picture %}<img src="{{ picture }}" alt="" width="96" height="32" loading="lazy">{% endif %}</span><strong>{% if weapon.page %}<a href="{{ url_for('weapon', uuid=weapon.page) }}">{{ weapon.name }}</a>{% else %}{{ weapon.name }}{% endif %}{% if weapon.far is not none %}<small>{{ t('平均 {far} m · 最長 {longest} m', far=weapon.far, longest=weapon.longest) }}</small>{% endif %}</strong><meter min="0" max="100" value="{{ weapon.share }}"></meter><span>{{ t('{count} キル', count='{:,}'.format(weapon.kills)) }}<small>{{ weapon.share }}%</small></span></li>
 {% endfor %}
 </ul>
+</section>
+{% endif %}
+{% if summary.habits %}{% set habit = summary.habits %}
+{%- macro habit_rows(cells, names, best) -%}
+{% for cell in cells %}{% if cell.games %}<tr{% if loop.index0 == best %} class="best"{% endif %}><th scope="row">{{ names[loop.index0] }}</th><td>{{ t('{games} 試合', games=cell.games) }}</td><td>{% if cell.win_rate is not none %}<span class="bar"><meter min="0" max="100" value="{{ cell.win_rate }}" aria-hidden="true"></meter>{{ cell.win_rate }}%</span>{% else %}–{% endif %}</td><td>{{ '%.2f'|format(cell.kd) if cell.kd is not none else '–' }}</td></tr>
+{% endif %}{% endfor %}
+{%- endmacro %}
+<section class="by habits" aria-labelledby="habit-title">
+<h2 id="habit-title">{{ t('時間帯と連戦') }} <small>{{ t('勝ち負けのある {count} 試合', count='{:,}'.format(habit.games)) }} · {{ habit.clock }}</small></h2>
+<ul class="habit-notes">
+{% if habit.best_slot is not none %}<li>{{ t('いちばん勝てる時間帯: {slot}（{rate}%）', slot=[t('0〜6 時'), t('6〜12 時'), t('12〜18 時'), t('18〜24 時')][habit.best_slot], rate=habit.slots[habit.best_slot].win_rate) }}</li>{% endif %}
+{% if habit.nth[1].games < 3 %}<li>{{ t('続けて遊んだ試合がまだ少ないので、何試合目かの勝率は出していません。') }}</li>{% elif habit.drop %}<li class="down">{{ t('続けて遊ぶと {nth} 試合目から勝率が落ちます（{rate}%、全体 {all}%）。', nth=habit.drop, rate=habit.nth[habit.drop - 1].win_rate, all=habit.win_rate) }}</li>{% else %}<li>{{ t('続けて遊んでも勝率は大きく落ちていません。') }}</li>{% endif %}
+{% if habit.tilt %}<li class="down">{{ t('負けた直後の試合は勝率 {loss}%（勝った直後は {win}%）。一度休むと良いかもしれません。', loss=habit.after.loss.win_rate, win=habit.after.win.win_rate) }}</li>{% endif %}
+</ul>
+<div class="habit-tables">
+<table class="board">
+<caption>{{ t('時間帯') }}</caption>
+<thead><tr><th scope="col"></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
+<tbody>{{ habit_rows(habit.slots, [t('0〜6 時'), t('6〜12 時'), t('12〜18 時'), t('18〜24 時')], habit.best_slot) }}</tbody>
+</table>
+<table class="board">
+<caption>{{ t('曜日') }}</caption>
+<thead><tr><th scope="col"></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
+<tbody>{{ habit_rows(habit.days, [t('月曜日'), t('火曜日'), t('水曜日'), t('木曜日'), t('金曜日'), t('土曜日'), t('日曜日')], habit.best_day) }}</tbody>
+</table>
+{% if habit.nth[1].games >= 3 %}<table class="board">
+<caption>{{ t('続けて何試合目か') }} <small>{{ t('1 時間あいたら 1 試合目から') }}</small></caption>
+<thead><tr><th scope="col"></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
+<tbody>{{ habit_rows(habit.nth, [t('{nth} 試合目', nth=1), t('{nth} 試合目', nth=2), t('{nth} 試合目', nth=3), t('{nth} 試合目', nth=4), t('{nth} 試合目以降', nth=5)], none) }}
+{{ habit_rows([habit.after.win, habit.after.loss], [t('勝った直後'), t('負けた直後')], none) }}</tbody>
+</table>{% endif %}
+</div>
 </section>
 {% endif %}
 {% if summary.mates %}

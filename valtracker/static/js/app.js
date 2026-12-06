@@ -1892,6 +1892,25 @@
   }
 
   // PC アプリのトップページ: 今 VALORANT にいるフレンドとオンラインのフレンドの数をフレンドのカードに。
+  // ページの中へのリンク（戦績の「本垢 91%」→ #smurf など）の先がたたんだ <details> なら開く。
+  // 戦績の部分はあとから差し込まれるので、押したときに探す。
+  function openTarget(hash) {
+    var id = (hash || "").slice(1);
+    if (!id) return;
+    var box = document.getElementById(decodeURIComponent(id));
+    if (box && box.tagName === "DETAILS") box.open = true;
+  }
+  function targets() {
+    document.addEventListener("click", function (e) {
+      var link = e.target.closest && e.target.closest('a[href^="#"]');
+      if (link) openTarget(link.getAttribute("href"));
+    });
+    addEventListener("hashchange", function () {
+      openTarget(location.hash);
+    });
+    openTarget(location.hash);
+  }
+
   function friendsCount() {
     var words = document.querySelector("[data-friends]");
     if (!words) return;
@@ -1942,6 +1961,7 @@
     statCard();
     crosshairs();
     glue();
+    targets();
   });
   addEventListener("storage", function (e) {
     if (e.key === FAVORITES || e.key === RECENT || e.key === null) lists();

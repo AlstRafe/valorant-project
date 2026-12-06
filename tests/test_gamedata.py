@@ -12,7 +12,7 @@ from unittest import mock
 from helpers import make_app
 
 from valtracker import weapons
-from valtracker.activity import COMPS_MIN, FEW, Activity
+from valtracker.activity import COMPS_MIN, FEW, WARM_REGIONS, Activity
 
 VISITOR = {"homepage.visitor": True}
 NOON = int(datetime(2026, 11, 4, 12, tzinfo=UTC).timestamp())
@@ -309,6 +309,22 @@ class SummariesTest(unittest.TestCase):
         self.assertEqual(self.activity.agents()["matches"], 1, "the page does not wait for the new numbers")
         self.activity.wait_rebuilt()
         self.assertEqual(self.activity.agents()["matches"], 2, "rebuilt behind the page")
+
+    def test_the_site_counts_the_slow_pages_behind_at_start(self):
+        """再起動のあと、マップ・サーバー・ランク分布を最初に開く人が待たない（2026-12-07: 18〜22 秒）。"""
+        self.activity.seen([game(1, NOON)])
+        self.activity.behind = True
+        self.activity.warm()
+        self.activity.wait_rebuilt()
+        for key in [("maps", "competitive"), ("picked", "competitive")] + [
+            (kind, region) for region in WARM_REGIONS for kind in ("servers", "ranks")
+        ]:
+            self.assertIn(key, self.activity._summary, key)
+        reads = len(self.reads)
+        self.activity.maps()
+        self.activity.servers("ap")
+        self.activity.ranks("kr")
+        self.assertEqual(len(self.reads), reads, "answered from what was counted at start")
 
     def test_without_new_matches_the_numbers_keep_ten_minutes(self):
         self.activity.behind = True

@@ -26,7 +26,7 @@ from flask import (
 
 from valtracker import archive as archive_module
 from valtracker import collection as owned_items
-from valtracker import heatmap, i18n, pc, pdmatch, release, score, security, smurf, stats
+from valtracker import habits, heatmap, i18n, pc, pdmatch, release, score, security, smurf, stats
 from valtracker import rounds as rounds_module
 from valtracker.activity import BANDS, LINE_QUEUES, LINE_STATS, RANKS_ENOUGH
 from valtracker.content import todays_tier
@@ -784,6 +784,12 @@ def player_page(
         for weapon in summary["weapons"]:
             weapon.update(_weapon(weapon["key"], _weapon_said(rows, weapon["key"])))
         summary["lobby"] = _lobby_rows(summary["lobby"])
+        from valtracker.tools import _zone  # tools は views を読むので、ここで
+
+        offset, clock = _zone()
+        summary["habits"] = habits.habits(rows, offset)
+        if summary["habits"]:
+            summary["habits"]["clock"] = clock
     return {
         "name": name,
         "tag": tag,

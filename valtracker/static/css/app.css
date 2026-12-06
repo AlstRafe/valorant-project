@@ -7999,3 +7999,75 @@ a.smurf:hover {
 .party.guess.p5 {
   color: #6f6b63;
 }
+/* サブ垢の推定: 戦績ページではたたんで 1 行（スマホで画面 1 枚を使っていた）。開くと根拠 */
+.smurf-card > summary {
+  display: block;
+  cursor: pointer;
+  list-style: none;
+}
+.smurf-card > summary::-webkit-details-marker {
+  display: none;
+}
+.smurf-card > summary::before {
+  content: "▸ ";
+  color: var(--soft);
+}
+.smurf-card[open] > summary::before {
+  content: "▾ ";
+}
+.smurf-card[open] > summary {
+  margin-bottom: 0.6rem;
+}
+.smurf-sum strong {
+  font-family: var(--num);
+  font-size: 1.15rem;
+}
+.smurf-sum small {
+  color: var(--soft);
+}
+/* 最新の勝敗の帯の見出し（四角だけでは何かわからなかった） */
+.form-title {
+  margin: 0.8rem 0 0;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.form-title + .form {
+  margin-top: 0.3rem;
+}
+/* 時間帯と連戦 */
+.habit-notes {
+  margin: 0.4rem 0 1rem;
+  padding-left: 1.2rem;
+}
+.habit-notes li + li {
+  margin-top: 0.25rem;
+}
+.habit-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem 2rem;
+  align-items: start;
+}
+.habit-tables caption {
+  padding-bottom: 0.4rem;
+  font-weight: 700;
+  text-align: left;
+}
+.habit-tables caption small {
+  color: var(--soft);
+  font-weight: 400;
+}
+.habit-tables tr.best > * {
+  font-weight: 700;
+}
+.habit-tables .bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.habit-tables .bar meter {
+  width: 3rem;
+}
+.habit-tables table {
+  width: 100%;
+}

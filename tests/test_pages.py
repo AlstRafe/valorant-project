@@ -313,7 +313,7 @@ class PagesTest(unittest.TestCase):
             text,
             r'<a class="smurf (main|maybe|likely) sure-(high|mid|low)" href="#smurf" title="サブ垢の確率 \d+%（推定）',
         )
-        self.assertIn('<div class="smurf-card" id="smurf">', text)
+        self.assertIn('<details class="smurf-card" id="smurf">', text)
         self.assertIn("出発点: ランク戦をする人の約 1 割がサブ垢という見当", text)
         # 各試合の行: ランク（絵、無ければ名前）とその試合後の RR
         self.assertRegex(text, r'<small class="then" title="この試合時点のランク">.*?<span>\d+ RR</span></small>')

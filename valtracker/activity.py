@@ -77,6 +77,8 @@ COMPS_SHOWN = 10
 COMPS_MIN = 2
 #: 集計（エージェント・構成・マップ・ランク分布）を持つ秒数と、新しい試合が入ってから作り直すまでの最短の秒数。
 SUMMARY_SECONDS = 600
+#: 起動時に集計を作っておく地域（言語の既定: ja・zh-TW→ap、ko→kr、en-GB→eu）
+WARM_REGIONS = ("ap", "kr", "eu")
 FRESH_SECONDS = 60
 #: 構成の 5 体を並べてつなぐ式（3.44 からは並べ方を書ける。それより前は並べた副問い合わせの順のまま）。
 ORDERED_AGENTS = (
@@ -980,8 +982,12 @@ class Activity:
                     self._backfilling.release()  # 次の warm でもう一度
 
             threading.Thread(target=fill, name="backfill", daemon=True).start()
-        if self.behind and ("picked", "competitive") not in self._summary:
-            self._rebuild_later(("picked", "competitive"), lambda: self._read_picked("competitive"))
+        if self.behind:
+            # サイトの起動直後に最初に開く人が待たないように、よく開く集計を裏で作っておく
+            # （再起動のあと /maps が 18 秒、/servers が 22 秒かかっていた。2026-12-07）
+            for key, build in self._warm_list():
+                if key not in self._summary:
+                    self._rebuild_later(key, build)
         kept = self._yardsticks
         if (kept is not None and not self._sticks_due(kept[0])) or not self._sticks_building.acquire(blocking=False):
             return
@@ -995,6 +1001,17 @@ class Activity:
 
         self._sticks_reader = threading.Thread(target=read, name="yardsticks", daemon=True)
         self._sticks_reader.start()
+
+    def _warm_list(self) -> list[tuple[tuple, Callable[[], dict]]]:
+        """起動時に裏で作る集計（エージェント・マップ・よく見られる地域のサーバーとランク）。"""
+        found: list[tuple[tuple, Callable[[], dict]]] = [
+            (("picked", "competitive"), lambda: self._read_picked("competitive")),
+            (("maps", "competitive"), lambda: self._read_maps("competitive")),
+        ]
+        for region in WARM_REGIONS:
+            found.append((("servers", region), lambda region=region: self._read_servers(region)))
+            found.append((("ranks", region), lambda region=region: self._read_ranks(region)))
+        return found
 
     def _sticks_due(self, read_at: float) -> bool:
         age = self.clock() - read_at

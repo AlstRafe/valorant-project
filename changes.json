@@ -1,6 +1,33 @@
 {
   "changes": [
     {
+      "day": "2026-12-07",
+      "kind": "new",
+      "pr": [88],
+      "ja": "プレイヤーページに「時間帯と連戦」を足しました。時間帯・曜日ごとの勝率と K/D、続けて遊んだときに何試合目から勝率が落ちるか、負けた直後の勝率がわかります（アクトと通算で、勝ち負けのある試合が 10 以上のとき）。",
+      "ko": "플레이어 페이지에 '시간대와 연속 플레이'를 추가했습니다. 시간대·요일별 승률과 K/D, 연속으로 플레이할 때 몇 번째 경기부터 승률이 떨어지는지, 패배 직후의 승률을 볼 수 있습니다(승패가 있는 경기가 10경기 이상일 때).",
+      "en-GB": "Player pages now have 'Time of day and streaks': win rate and K/D by time of day and day of the week, the match in a session where your win rate starts to drop, and how you do right after a loss (with at least 10 matches that have a result).",
+      "zh-TW": "玩家頁面新增「時段與連續遊玩」：各時段與星期的勝率與 K/D、連續遊玩時從第幾場起勝率下降，以及剛輸完的下一場勝率（有勝負的對戰達 10 場以上時顯示）。"
+    },
+    {
+      "day": "2026-12-07",
+      "kind": "better",
+      "pr": [88],
+      "ja": "プレイヤーページのサブ垢の推定を 1 行にたたみ、押すと根拠が開くようにしました（スマホで画面 1 枚分を使っていました）。勝敗の四角の帯に見出しを付けました。",
+      "ko": "플레이어 페이지의 부계정 추정을 한 줄로 접고, 누르면 근거가 열리게 했습니다(휴대폰에서 화면 한 장을 차지했습니다). 승패 칸 줄에 제목을 붙였습니다.",
+      "en-GB": "The smurf estimate on player pages is now folded to one line and opens to show its reasons (it used to fill a whole phone screen). The row of win/loss squares now has a label.",
+      "zh-TW": "玩家頁面的分身帳號推估改為收合成一行，點開才顯示依據（原本在手機上占滿一整個畫面）。勝負方塊列加上標題。"
+    },
+    {
+      "day": "2026-12-07",
+      "kind": "better",
+      "pr": [88],
+      "ja": "サイトの再起動のあと、マップ・サーバーの混雑・ランク分布を最初に開いた人が 20 秒ほど待っていたのを、起動時に裏で数えておくようにして直しました。",
+      "ko": "사이트를 다시 시작한 뒤 맵·서버 혼잡도·랭크 분포를 처음 연 사람이 20초 정도 기다리던 문제를, 시작할 때 미리 집계해 두도록 고쳤습니다.",
+      "en-GB": "After the site restarts, the maps, server busy hours and rank distribution pages are now counted in the background, so the first visitor no longer waits about 20 seconds.",
+      "zh-TW": "網站重新啟動後，第一個打開地圖、伺服器擁擠程度與牌位分布的人要等約 20 秒；現在改為啟動時先在背景統計。"
+    },
+    {
       "day": "2026-12-06",
       "kind": "new",
       "pr": [87],
