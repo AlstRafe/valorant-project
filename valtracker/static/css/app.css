@@ -8071,3 +8071,13 @@ a.smurf:hover {
 .habit-tables table {
   width: 100%;
 }
+@media (max-width: 30rem) {
+  /* 360px で表がはみ出していた: 棒は勝率の数字だけに */
+  .habit-tables .bar meter {
+    display: none;
+  }
+  .habit-tables th,
+  .habit-tables td {
+    padding-inline: 0.3rem;
+  }
+}
