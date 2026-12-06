@@ -319,7 +319,7 @@ class PagesTest(unittest.TestCase):
         self.assertRegex(text, r'<small class="then" title="この試合時点のランク">.*?<span>\d+ RR</span></small>')
         self.assertIn('<span class="mvp match" title="マッチ MVP">MVP', text)  # 試合の最高コンバットスコア
         self.assertEqual(text.count('class="mvp match'), 1)
-        self.assertIn('<span class="mvp place" title="4人中 3位">3位</span>', text)  # 負けた後のランク
+        self.assertIn('<span class="mvp place" title="4 人中 3 位">3 位</span>', text)  # 負けた後のランク
         self.assertIn('<li class="win">勝</li><li class="loss">敗</li>', text)  # 新しい順
         self.assertIn("<dt>ダメージ / ラウンド</dt><dd>143", text)  # (3000 / 22 -> 136, 3000 / 20 -> 150) / 2
         self.assertIn(f"/m/ap/{MATCH}?me=Tester%23JP1", text)
@@ -363,7 +363,7 @@ class PagesTest(unittest.TestCase):
         self.assertIn("/media/weapons/9c82e19d-4575-0200-1a81-3eacf00cf872/killstreamicon.png", text)
         self.assertIn('href="/p/Mate/0001"', text)  # パーティー
         self.assertIn('data-rank="Tier 21"', text)  # お気に入りと一緒に保存
-        self.assertIn('data-day="{wins}勝 {losses}敗"', text)
+        self.assertIn('data-day="{wins} 勝 {losses} 敗"', text)
         self.assertIn('data-outcome="win" data-rr="18"', text)
 
         english = self.get("/p/Tester/JP1?full=1", lang="en-GB").get_data(as_text=True)

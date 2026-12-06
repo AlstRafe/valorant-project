@@ -42,12 +42,12 @@
 </section>
 <section class="panel" id="riot" aria-labelledby="riot-title">
 <h2 id="riot-title">{{ t('Riot アカウント') }}</h2>
-<p>{{ linked(t('{link}・ライブ・ショップの表示に使います。パスワードは不要です。'), url_for('collection'), t('所持品'), false) }} {{ t('複数のアカウントを追加して切り替えられます。') }}</p>
+<p>{{ linked(t('{link}・ライブ・ストアの表示に使います。パスワードは不要です。'), url_for('collection'), t('所持品'), false) }} {{ t('複数のアカウントを追加して切り替えられます。') }}</p>
 {% if desktop %}<p>{{ t('Riot クライアントでサインイン中のアカウントを自動で使います。') }}</p>{% endif %}
 {% if accounts %}
 <ul class="account-list">
 {% for account in accounts %}<li{% if account.current %} class="now"{% endif %}>
-<span class="account-name"><strong>{{ account.name }}#{{ account.tag }}</strong><small>{{ account.shard|upper }}{% if account.client %} · {{ t('Riot クライアント') }}{% endif %}{% if account.signed_out %} · <span class="down">{{ t('ログイン切れ。下の手順で貼り直してください。') }}</span>{% elif account.current and not account.client and riot_until %} · {{ t('{when} まで', when=riot_until) }}{% endif %}</small></span>
+<span class="account-name"><strong>{{ account.name }}#{{ account.tag }}</strong><small>{{ account.shard|upper }}{% if account.client %} · {{ t('Riot クライアント') }}{% endif %}{% if account.signed_out %} · <span class="down">{{ t('サインイン切れ。下の手順で貼り直してください。') }}</span>{% elif account.current and not account.client and riot_until %} · {{ t('{when} まで', when=riot_until) }}{% endif %}</small></span>
 {% if account.current %}<span class="account-state">{{ t('使用中') }}</span>{% endif %}
 {% if not account.current or account.linked %}<form method="post"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="account" value="{{ account.puuid }}">{% if not account.current %}<button type="submit" name="do" value="riot_use">{{ t('切り替え') }}</button>{% endif %}{% if account.linked %}<button type="submit" name="do" value="riot_off" class="quiet">{{ t('解除') }}</button>{% endif %}</form>{% endif %}
 </li>
@@ -60,7 +60,7 @@
 {% set paste_now = riot_problem or accounts|selectattr('signed_out')|list %}
 {% if desktop %}<details class="ssid-way"{% if paste_now %} open{% endif %}><summary>{{ t('ssid で別のアカウントを追加') }}</summary>{% elif accounts %}<details class="ssid-way"{% if paste_now %} open{% endif %}><summary>{{ t('アカウントを追加') }}</summary>{% endif %}
 <ol class="steps">
-<li>{{ linked(t('PC の Chrome か Edge で{link}を開き、「サインインしたままにする」を選んでログイン'), riot_link, t('Riot のサインイン')) }}</li>
+<li>{{ linked(t('PC の Chrome か Edge で{link}を開き、「サインインしたままにする」を選んでサインイン'), riot_link, t('Riot のサインイン')) }}</li>
 <li>{{ linked(t('同じブラウザで {link} を開く（エラー表示でも問題ありません）'), 'https://auth.riotgames.com/userinfo', 'auth.riotgames.com/userinfo') }}</li>
 <li>{{ t('F12 →「アプリケーション」→「Cookie」→「https://auth.riotgames.com」で ssid の「値」をコピー') }}</li>
 <li>{{ t('下に貼って「連携」') }}</li>
@@ -71,7 +71,7 @@
 <input id="riot-ssid" name="riot" type="password" autocomplete="off" spellcheck="false" maxlength="8000">
 <div class="row"><button type="submit" name="do" value="riot">{{ t('連携') }}</button></div>
 </form>
-<details class="more"><summary>{{ t('ssid について') }}</summary><p>{{ t('ssid はログイン状態そのものです。このサーバーにのみ保存し、画面には表示しません。Riot でパスワード変更やログアウトをすると無効になるので、その場合は貼り直してください。ログイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。') }}</p></details>
+<details class="more"><summary>{{ t('ssid について') }}</summary><p>{{ t('ssid はサインイン状態そのものです。このサーバーにのみ保存し、画面には表示しません。Riot でパスワード変更やサインアウトをすると無効になるので、その場合は貼り直してください。サインイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。') }}</p></details>
 {% if desktop or accounts %}</details>{% endif %}
 </section>
 {% endblock %}

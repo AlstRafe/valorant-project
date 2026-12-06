@@ -1,13 +1,40 @@
 {
   "changes": [
     {
+      "day": "2026-12-06",
+      "kind": "new",
+      "pr": [87],
+      "ja": "ツールに「経済計算」を足しました。ラウンドの勝ち負けとスパイクの設置を 1 つずつ入れると、両チームが次のラウンドの初めに受け取るクレジットと連敗の数がわかります。",
+      "ko": "도구에 '경제 계산'을 추가했습니다. 라운드 승패와 스파이크 설치를 하나씩 입력하면 두 팀이 다음 라운드 시작 때 받는 크레딧과 연패 수를 알 수 있습니다.",
+      "en-GB": "Added an economy calculator to Tools. Enter each round's result and whether the spike was planted to see the credits both teams get at the start of the next round, and their loss streaks.",
+      "zh-TW": "工具新增「經濟計算」。逐回合輸入勝負與是否安裝輻能核心，就能知道雙方在下一回合開始時拿到的信用點與連敗次數。"
+    },
+    {
+      "day": "2026-12-06",
+      "kind": "new",
+      "pr": [87],
+      "ja": "クロスヘアのページで、色・縁取り・センタードット・ラインを動かして自分で作れるようにしました。プレビューとコードがすぐ変わり、ADS とスコープの設定はそのまま残ります。",
+      "ko": "조준선 페이지에서 색, 테두리, 중앙 점, 선을 움직여 직접 만들 수 있습니다. 미리 보기와 코드가 바로 바뀌며 ADS와 조준경 설정은 그대로 남습니다.",
+      "en-GB": "The crosshair page now lets you make your own by moving the colour, outline, centre dot and line settings. The preview and code update straight away, and ADS and scope settings are kept.",
+      "zh-TW": "準星頁面現在可以調整顏色、外框、中心點與線條自己做一個。預覽與代碼會立刻更新，ADS 與狙擊鏡的設定維持不變。"
+    },
+    {
+      "day": "2026-12-06",
+      "kind": "better",
+      "pr": [87],
+      "ja": "4 言語の言葉をそろえました（ログインをサインイン、ショップをストアに、数字と単位の間など）。ストアの日付の区切りを各言語の時刻で書き、武器別キルのバーを行ごとにそろえました。クロスヘアのカスタム色が中国語で別の意味になっていたのも直しました。",
+      "ko": "네 언어의 용어를 통일했습니다(경기·데스·킬·요원·크레딧 등). 상점 기록의 날짜 기준을 한국 시간으로 표시하고, 무기별 킬 막대를 행마다 맞췄습니다.",
+      "en-GB": "Made wording consistent across all four languages (matches, sign-in, VAL Score and more). Store history now gives the daily reset in UTC, and the weapon kill bars line up from row to row.",
+      "zh-TW": "統一四種語言的用詞（對戰、死亡、造型、即時等）。商店紀錄的日期分界改以台灣時間標示，各武器擊殺的長條也逐列對齊。修正準星的自訂顏色被誤譯為「自訂對戰」的問題。"
+    },
+    {
       "day": "2026-12-01",
       "kind": "new",
       "pr": [86],
       "ja": "ライブで、野良や相手のパーティーを推定して点線の番号で出すようにしました。最近の試合で同じパーティーだった人どうしをつなぎます（Riot は試合中にほかの人のパーティーを送らないため、確実なのは自分とフレンドの分だけです）。",
-      "ko": "라이브에서 다른 플레이어와 상대의 파티를 추정해 점선 번호로 표시합니다. 최근 매치에서 같은 파티였던 플레이어끼리 묶습니다(Riot이 매치 중에 다른 플레이어의 파티를 보내지 않으므로 확실한 것은 나와 친구의 파티뿐입니다).",
+      "ko": "라이브에서 다른 플레이어와 상대의 파티를 추정해 점선 번호로 표시합니다. 최근 경기에서 같은 파티였던 플레이어끼리 묶습니다(Riot이 경기 중에 다른 플레이어의 파티를 보내지 않으므로 확실한 것은 나와 친구의 파티뿐입니다).",
       "en-GB": "Live now guesses other players' parties and shows them with dotted numbers, from who was in the same party in recent matches (Riot does not send anyone else's party during a match, so only yours and your friends' are certain).",
-      "zh-TW": "直播頁面現在會推測其他玩家與對手的隊伍，並以虛線號碼顯示：依據最近對戰中曾同隊的玩家（Riot 在對戰中不會傳送其他玩家的隊伍，因此只有你和好友的隊伍是確定的）。"
+      "zh-TW": "即時頁面現在會推測其他玩家與對手的隊伍，並以虛線號碼顯示：依據最近對戰中曾同隊的玩家（Riot 在對戰中不會傳送其他玩家的隊伍，因此只有你和好友的隊伍是確定的）。"
     },
     {
       "day": "2026-12-01",
@@ -15,7 +42,7 @@
       "app": true,
       "pr": [85],
       "ja": "PC アプリが試合ごとに、相手や野良のパーティーが何人分わかったかをログに残すようにしました（名前や ID は残しません）。",
-      "ko": "PC 앱이 매치마다 상대와 솔로 플레이어의 파티를 몇 명분 알아냈는지 로그에 남기도록 했습니다(이름과 ID는 남기지 않습니다).",
+      "ko": "PC 앱이 경기마다 상대와 솔로 플레이어의 파티를 몇 명분 알아냈는지 로그에 남기도록 했습니다(이름과 ID는 남기지 않습니다).",
       "en-GB": "The PC app now logs, for each match, how many players' parties it could tell (no names or IDs are kept).",
       "zh-TW": "PC 應用程式現在會在每場對戰記錄得知了幾位玩家的隊伍（不記錄名稱與 ID）。"
     },
@@ -24,9 +51,9 @@
       "kind": "fix",
       "pr": [84],
       "ja": "エージェントの統計でアンレートやスイフトプレイを選ぶと、最初の 1 回が 2〜5 分かかっていたのを直しました。",
-      "ko": "에이전트 통계에서 일반전이나 신속플레이를 고르면 처음 한 번이 2~5분 걸리던 문제를 고쳤습니다.",
+      "ko": "요원 통계에서 일반전이나 신속플레이를 고르면 처음 한 번이 2~5분 걸리던 문제를 고쳤습니다.",
       "en-GB": "Fixed agent stats taking 2 to 5 minutes the first time you picked Unrated or Swiftplay.",
-      "zh-TW": "修正在特務統計選擇一般模式或超速模式時，第一次要等 2 到 5 分鐘的問題。"
+      "zh-TW": "修正在特務統計選擇一般模式或極速模式時，第一次要等 2 到 5 分鐘的問題。"
     },
     {
       "day": "2026-12-01",
@@ -42,7 +69,7 @@
       "kind": "fix",
       "pr": [82],
       "ja": "エージェントのページが 1 分待っても開かず、エージェントの統計・マップ・サーバー・ランク分布も 30 秒以上かかっていた不具合を直しました。",
-      "ko": "에이전트 페이지가 1분을 기다려도 열리지 않고, 에이전트 통계·맵·서버·랭크 분포도 30초 넘게 걸리던 문제를 고쳤습니다.",
+      "ko": "요원 페이지가 1분을 기다려도 열리지 않고, 요원 통계·맵·서버·랭크 분포도 30초 넘게 걸리던 문제를 고쳤습니다.",
       "en-GB": "Fixed agent pages not opening even after a minute, and agent stats, maps, servers and the rank distribution taking over 30 seconds.",
       "zh-TW": "修正特務頁面等一分鐘也打不開，以及特務統計、地圖、伺服器、牌位分布要等 30 秒以上的問題。"
     },
@@ -272,7 +299,7 @@
       "pr": [41],
       "app": true,
       "ja": "PC アプリがアプリの中から自分を更新できるようになりました。フレンド一覧、診断、マッチが見つかったときの通知、Windows と一緒に起動する設定も足しました。",
-      "ko": "PC 앱이 앱 안에서 스스로 업데이트할 수 있게 되었습니다. 친구 목록, 진단, 매치를 찾았을 때 알림, Windows와 함께 시작 설정도 추가했습니다.",
+      "ko": "PC 앱이 앱 안에서 스스로 업데이트할 수 있게 되었습니다. 친구 목록, 진단, 경기를 찾았을 때 알림, Windows와 함께 시작 설정도 추가했습니다.",
       "en-GB": "The PC app can now update itself. Also new: a friends list, a checkup, a match-found alert and starting with Windows.",
       "zh-TW": "PC 應用程式可以在程式內自行更新。另外新增好友列表、診斷、找到對戰時的通知，以及隨 Windows 啟動。"
     },
@@ -300,7 +327,7 @@
       "kind": "new",
       "pr": [37],
       "app": true,
-      "ja": "Windows 用の PC アプリを出しました。Riot クライアントのログインをそのまま使い、VALORANT の動きには手を出しません。",
+      "ja": "Windows 用の PC アプリを出しました。Riot クライアントのサインインをそのまま使い、VALORANT の動きには手を出しません。",
       "ko": "Windows용 PC 앱을 내놓았습니다. Riot 클라이언트 로그인을 그대로 쓰고, VALORANT의 동작에는 손대지 않습니다.",
       "en-GB": "A Windows PC app: it uses your Riot Client sign-in and never touches VALORANT itself.",
       "zh-TW": "推出 Windows 版 PC 應用程式：直接沿用 Riot 用戶端的登入，不會干涉 VALORANT 本身。"
@@ -366,7 +393,7 @@
       "ja": "キルとデスの場所を地図で見られるヒートマップと、シーズン別の成績のページを足しました。",
       "ko": "킬과 데스 위치를 지도로 보는 히트맵과 시즌별 기록 페이지를 추가했습니다.",
       "en-GB": "Heatmaps of where kills and deaths happened, and a page of results by season.",
-      "zh-TW": "新增在地圖上顯示擊殺與陣亡位置的熱點圖，以及各賽季戰績頁面。"
+      "zh-TW": "新增在地圖上顯示擊殺與死亡位置的熱點圖，以及各賽季戰績頁面。"
     },
     {
       "day": "2026-11-06",

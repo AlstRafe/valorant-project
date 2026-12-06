@@ -47,7 +47,7 @@ class ToolsTest(unittest.TestCase):
     def test_tools_by_kind(self):
         text = self.page("/tools", environ_base=VISITOR)
         headings = re.findall(r'<h2 id="tools-\d">([^<]+)</h2>', text)
-        self.assertEqual(headings, ["試合の前に", "プレイヤーとランク", "ニュースと大会", "スキンとショップ"])
+        self.assertEqual(headings, ["試合の前に", "プレイヤーとランク", "ニュースと大会", "スキンとストア"])
         self.assertIn('href="/agents/stats"', text, "the pick and win rates are a tool too")
         self.assertNotIn("マイアカウント", text)
         self.assertIn('<h2 id="tools-me">マイアカウント</h2>', self.page("/tools"))
@@ -212,6 +212,61 @@ class ToolsTest(unittest.TestCase):
         self.assertIn('id="xh-save" data-code="0;P;c;5;h;0;0l;4;0o;2;0a;1;1b;0"', text, "the one shown can be kept")
         self.assertIn('data-copy="http://localhost/crosshair?code=0;P;c;5;h;0', text, "and its link sent")
         self.assertIn('id="xh-saved"', text)
+
+    def form(self, code: str, **changed) -> dict:
+        """作る欄のフォームが送るもの: いまのコードの値（チェックボックスはオンのものだけ）に ``changed``。"""
+        primary = crosshair.parse(code or "0")["primary"]
+        sent = {"edit": "1", "code": code, "u": "#ffffff"}
+        for key, (kind, _, _) in crosshair.EDIT.items():
+            if kind != "bool":
+                sent[key] = str(primary[key])
+            elif int(primary[key]):
+                sent[key] = "1"
+        for key, value in changed.items():
+            if value is None:
+                sent.pop(key, None)
+            else:
+                sent[key] = value
+        return sent
+
+    def test_make_a_crosshair(self):
+        """作る欄: 値を変えると、そのコードのページへ（共有・保存できるアドレス）。"""
+        code = "0;P;c;5;h;0;0l;4;0o;2;0a;1;1b;0"
+        text = self.page("/crosshair?code=" + code)
+        self.assertIn('id="make"', text)
+        self.assertIn('<input id="mk-0l" name="0l" type="range" min="0" max="20" step="1" value="4">', text)
+        self.assertIn('<input name="h" type="checkbox" value="1">', text, "outlines off in this code")
+        answer = self.client.get("/crosshair", query_string=self.form(code, **{"0l": "12", "d": "1"}))
+        self.assertEqual(answer.status_code, 303)
+        made = re.search(r"code=([^#&]+)", answer.headers["Location"]).group(1)
+        self.assertEqual(made, "0;P;c;5;h;0;d;1;0l;12;0o;2;0a;1;1b;0", "only what differs from the game's default")
+        self.assertTrue(answer.headers["Location"].endswith("#make"))
+        self.assertIn('value="12"', self.page("/crosshair?code=" + made))
+        # 何も変えなければ同じ見た目のコード
+        same = self.client.get("/crosshair", query_string=self.form(code)).headers["Location"]
+        self.assertEqual(crosshair.parse(re.search(r"code=([^#&]+)", same).group(1)), crosshair.parse(code))
+
+    def test_make_keeps_the_rest_of_the_code(self):
+        """ADS・スコープ・全般の区切りと、知らないキーは残す。範囲の外は端に、読めない数は元のまま。"""
+        code = "0;s;1;P;c;5;zz;9;A;c;1;S;b;1;c;0;s;0.481"
+        asked = self.form(code, c="8", u="#12abef", z="99", a="lots", **{"1b": None})
+        made = crosshair.edit(code, asked)
+        self.assertTrue(made.startswith("0;s;1;P;c;8;u;12ABEFFF;"), made)
+        self.assertTrue(made.endswith(";A;c;1;S;b;1;c;0;s;0.481"), made)
+        found = crosshair.parse(made)
+        self.assertEqual(found["primary"]["z"], 6, "the game's largest dot")
+        self.assertEqual(found["primary"]["a"], 1.0, "unreadable: kept")
+        self.assertEqual(found["primary"]["zz"], 9)
+        self.assertEqual(found["primary"]["1b"], 0)
+        self.assertEqual(crosshair.colour(found["primary"]), "#12abef")
+        self.assertEqual(
+            crosshair.edit("not a code", {"c": "nan", "0b": "1"}),
+            crosshair.edit("0", {"c": "nan", "0b": "1"}),
+            "an unreadable code starts from the game's default",
+        )
+        self.assertEqual(
+            crosshair.parse(crosshair.edit("", {"c": "8", "0b": "1"}))["primary"]["c"], 0, "no colour: white"
+        )
 
     def test_bad_crosshair_code(self):
         text = self.page("/crosshair?code=hello%20world", 400)

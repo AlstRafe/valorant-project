@@ -385,7 +385,7 @@ class PagesTest(unittest.TestCase):
             text = self.page("/p/Tester/JP1?full=1")
         today = text.split("今日</dt>")[1].split("</dd>")[0]
         self.assertIn("2 試合", today)
-        self.assertRegex(today, r"\d勝 \d敗")
+        self.assertRegex(today, r"\d 勝 \d 敗")
         self.assertIn(" RR", today, "the RR of today's matches")
 
     def test_player_page_extras(self):

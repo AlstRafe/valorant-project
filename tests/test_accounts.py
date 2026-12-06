@@ -195,12 +195,12 @@ class AccountsTest(unittest.TestCase):
         # Riot が 2 つ目のアカウントの cookie を受け付けなくなり、1 時間のトークンも切れた
         self.riot.second, self.riot.refuse = "gone", 1
         self.switch(PUUID2)
-        self.assertIn("Riot のログインが切れました", self.page("/collection"))
+        self.assertIn("Riot のサインインが切れました", self.page("/collection"))
         text = self.page("/settings")
-        self.assertIn("ログイン切れ。下の手順で貼り直してください。", text)
+        self.assertIn("サインイン切れ。下の手順で貼り直してください。", text)
         self.assertIn('<details class="ssid-way" open>', text, "the steps are the next thing to do")
         self.switch(PUUID)
-        self.assertIn("<small>ログイン切れ</small>", self.page("/"), "on its button too")
+        self.assertIn("<small>サインイン切れ</small>", self.page("/"), "on its button too")
         self.assertIn("ヴァンダル", self.page("/collection"), "the other account still works")
 
     def test_each_account_has_its_own_store_diary(self):

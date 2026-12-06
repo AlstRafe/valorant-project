@@ -15,12 +15,12 @@
 </figure>
 {%- endmacro %}
 {% block title %}{{ t('クロスヘア') }} · {{ site_name }}{% endblock %}
-{% block description %}{{ t('クロスヘアコードを貼ると、ゲームでの見た目をプレビューできます。') }}{% endblock %}
+{% block description %}{{ t('クロスヘアコードを貼ってゲームでの見た目を確かめたり、値を動かして自分で作ったりできます。') }}{% endblock %}
 {% block main %}
 <p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
 <section class="hero">
 <h1>{{ t('クロスヘア') }}</h1>
-<p class="lead">{{ t('クロスヘアコードを貼ると、ゲームでの見た目をプレビューできます。')|phrases }}</p>
+<p class="lead">{{ t('クロスヘアコードを貼ってゲームでの見た目を確かめたり、値を動かして自分で作ったりできます。')|phrases }}</p>
 <details class="more"><summary>{{ t('コードの出し方') }}</summary><p>{{ t('ゲームの「設定 → クロスヘア → プロファイルのコードをコピー」でコピーできます。') }}</p></details>
 <form class="search" action="{{ url_for('crosshair') }}" method="get">
 <label for="code" class="sr">{{ t('クロスヘアのコード') }}</label>
@@ -45,6 +45,41 @@
 <button type="button" class="quiet copy" data-copy="{{ shared_url('crosshair', code=code) }}" data-done="{{ t('リンクをコピーしました') }}" hidden>{{ t('リンクをコピー') }}</button>
 <span class="sr" role="status"></span>
 </form>{% endif %}
+</section>
+
+<section id="make" aria-labelledby="make-title">
+<h2 id="make-title">{{ t('調整して作る') }}</h2>
+<p class="note">{{ t('値を変えると、プレビューとコードがすぐ変わります。ADS とスコープの設定はそのまま残ります。')|phrases }}</p>
+{% set m = making %}
+{% macro slider(key, label, low, high, step=1) -%}
+<label class="xh-slider"><span>{{ label }} <output for="mk-{{ key }}">{{ m[key] }}</output></span><input id="mk-{{ key }}" name="{{ key }}" type="range" min="{{ low }}" max="{{ high }}" step="{{ step }}" value="{{ m[key] }}"></label>
+{%- endmacro %}
+{% macro toggle(key, label) -%}
+<label class="xh-toggle"><input name="{{ key }}" type="checkbox" value="1"{% if m[key]|int %} checked{% endif %}> {{ label }}</label>
+{%- endmacro %}
+<div class="xh-make-wrap">
+<div class="xh-make-look" id="make-look">{{ draw(primary, t('通常'), zoom=3) }}</div>
+<form class="xh-make" action="{{ url_for('crosshair') }}" method="get" data-making>
+<input type="hidden" name="edit" value="1"><input type="hidden" name="code" value="{{ code if code and not problem else '' }}">
+<fieldset><legend>{{ t('色') }}</legend>
+<label class="xh-slider"><select name="c" aria-label="{{ t('色') }}">{% for index, name in making_colours %}<option value="{{ index }}"{% if m.c|int == index %} selected{% endif %}>{{ name }}</option>{% endfor %}</select></label>
+<label class="xh-slider"><span>{{ t('カスタム色') }}</span><input name="u" type="color" value="{{ m.u }}"></label>
+</fieldset>
+<fieldset><legend>{{ t('縁取り') }}</legend>
+{{ toggle('h', t('表示する')) }}{{ slider('t', t('太さ'), 1, 6) }}{{ slider('o', t('不透明度'), 0, 1, 0.01) }}
+</fieldset>
+<fieldset><legend>{{ t('センタードット') }}</legend>
+{{ toggle('d', t('表示する')) }}{{ slider('z', t('太さ'), 1, 6) }}{{ slider('a', t('不透明度'), 0, 1, 0.01) }}
+</fieldset>
+{% for ring, name in (('0', t('内側のライン')), ('1', t('外側のライン'))) %}
+<fieldset><legend>{{ name }}</legend>
+{{ toggle(ring ~ 'b', t('表示する')) }}{{ slider(ring ~ 'l', t('長さ'), 0, 20) }}{{ slider(ring ~ 't', t('太さ'), 0, 10) }}{{ slider(ring ~ 'o', t('間隔'), 0, 20) }}{{ slider(ring ~ 'a', t('不透明度'), 0, 1, 0.01) }}
+{{ toggle(ring ~ 'm', t('移動エラー')) }}{{ toggle(ring ~ 'f', t('射撃エラー')) }}
+</fieldset>
+{% endfor %}
+<p class="xh-make-go"><button type="submit">{{ t('反映') }}</button></p>
+</form>
+</div>
 </section>
 
 <section id="xh-saved" aria-labelledby="saved-title" data-show="{{ url_for('crosshair') }}" data-view="{{ t('表示') }}" data-copy-word="{{ t('コピー') }}" data-done="{{ t('コピーしました') }}" data-remove="{{ t('削除') }}" data-unnamed="{{ t('名前なし') }}" hidden>

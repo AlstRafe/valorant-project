@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% macro credits(pair) -%}
+{{ '{:,}'.format(pair[0]) }}{% if pair[1] != pair[0] %} <small>{{ t('設置で {credits}', credits='{:,}'.format(pair[1])) }}</small>{% endif %}
+{%- endmacro %}
+{% set side_name = {'attack': t('攻撃'), 'defend': t('防衛')} %}
+{% block title %}{{ t('経済計算') }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('ラウンドの勝ち負けを入れると、両チームが次のラウンドの初めに受け取るクレジットがわかります。') }}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
+<section class="hero">
+<h1>{{ t('経済計算') }}</h1>
+<p class="lead">{{ t('ラウンドの勝ち負けを入れると、両チームが次のラウンドの初めに受け取るクレジットがわかります。')|phrases }}</p>
+</section>
+
+<section class="eco-input" aria-labelledby="eco-title">
+<h2 id="eco-title">{{ t('{won} – {lost}', won=score[0], lost=score[1]) }}{% if over %} <small>{{ t('勝利') if score[0] > score[1] else t('敗北') }}</small>{% endif %}</h2>
+{% if not results %}
+<nav class="modes" aria-label="{{ t('最初の攻守') }}"><a href="{{ url_for('economy_page', side='attack') }}"{% if first == 'attack' %} aria-current="true"{% endif %}>{{ t('攻撃から') }}</a><a href="{{ url_for('economy_page', side='defend') }}"{% if first == 'defend' %} aria-current="true"{% endif %}>{{ t('防衛から') }}</a></nav>
+{% else %}
+<ol class="form eco-rounds" aria-label="{{ t('勝敗（古い順）') }}">
+{% for row in rounds %}<li class="{{ 'win' if row.won else 'loss' }}" title="{{ t('{number} ラウンド目', number=row.number) }}">{{ t('勝') if row.won else t('敗') }}</li>{% endfor %}
+</ol>
+{% endif %}
+<form class="eco-add" action="{{ url_for('economy_page') }}" method="get">
+<input type="hidden" name="side" value="{{ first }}">{% if results %}<input type="hidden" name="r" value="{{ results }}"><input type="hidden" name="p" value="{{ plants }}">{% endif %}
+{% if next %}
+<p class="eco-ask">{{ t('{number} ラウンド目（{side}）の結果', number=next.number, side=side_name[next.side]) }}</p>
+<label class="xh-toggle"><input type="checkbox" name="planted" value="1"> {{ t('スパイクが設置された') }}</label>
+<div class="row"><button type="submit" name="add" value="W">{{ t('勝ち') }}</button><button type="submit" name="add" value="L">{{ t('負け') }}</button>
+{% endif %}
+{% if not next %}<div class="row">{% endif %}
+{% if results %}<button type="submit" name="undo" value="1" class="quiet">{{ t('1 つ戻す') }}</button><a class="button quiet" href="{{ url_for('economy_page', side=first) }}">{{ t('最初から') }}</a>{% endif %}
+</div>
+</form>
+</section>
+
+{% if next %}
+<section id="next" class="eco-next" aria-labelledby="next-title">
+<h2 id="next-title">{{ t('{number} ラウンド目', number=next.number) }} <small>{{ side_name[next.side] }}</small></h2>
+{% set last = rounds[-1] if rounds else none %}
+{% if next.starts %}
+<p class="verdict">{{ t('全員 {credits} から始まります。', credits='{:,}'.format(next.starts)) }}</p>
+{% elif last %}
+<dl class="turn">
+<div><dt>{{ t('このラウンドの初めに受け取った額（味方）') }}</dt><dd><strong>{{ '{:,}'.format(last.mine) }}</strong>{% if last.my_streak %} <small>{{ t('{count} 連敗', count=last.my_streak) }}</small>{% endif %}</dd></div>
+<div><dt>{{ t('このラウンドの初めに受け取った額（相手）') }}</dt><dd><strong>{{ '{:,}'.format(last.theirs) }}</strong>{% if last.their_streak %} <small>{{ t('{count} 連敗', count=last.their_streak) }}</small>{% endif %}</dd></div>
+</dl>
+{% endif %}
+{% if next.last %}<p class="note">{{ t('このラウンドのあとは全員同じ額から始まるので、受け取りは次に響きません。') }}</p>{% else %}
+<div class="table-wrap"><table class="board plain eco-table">
+<caption>{{ t('このラウンドのあとに受け取る額') }}</caption>
+<thead><tr><th scope="col"><span class="sr">{{ t('チーム') }}</span></th><th scope="col">{{ t('勝ったら') }}</th><th scope="col">{{ t('負けたら') }}</th></tr></thead>
+<tbody>
+<tr><th scope="row">{{ t('味方') }}</th><td>{{ credits(next.if_won) }}</td><td>{{ credits(next.if_lost) }}</td></tr>
+<tr><th scope="row">{{ t('相手') }}</th><td>{{ credits(next.they_if_won) }}</td><td>{{ credits(next.they_if_lost) }}</td></tr>
+</tbody>
+</table></div>
+{% endif %}
+</section>
+{% endif %}
+
+{% if rounds %}
+<section aria-labelledby="eco-list-title">
+<h2 id="eco-list-title">{{ t('ラウンドごとの受け取り') }}</h2>
+<div class="table-wrap"><table class="board eco-table">
+<thead><tr><th scope="col">#</th><th scope="col">{{ t('攻守') }}</th><th scope="col">{{ t('結果') }}</th><th scope="col">{{ t('味方') }}</th><th scope="col">{{ t('相手') }}</th></tr></thead>
+<tbody>
+{% for row in rounds|reverse %}<tr>
+<td>{{ row.number }}</td>
+<td>{{ side_name[row.side] }}{% if row.planted %} <small>{{ t('設置') }}</small>{% endif %}</td>
+<td class="{{ 'up' if row.won else 'down' }}">{{ t('勝ち') if row.won else t('負け') }}</td>
+{% if row.reset %}<td colspan="2"><small>{{ t('次は全員 {credits} から', credits='{:,}'.format(row.reset)) }}</small></td>
+{% else %}<td>{{ '{:,}'.format(row.mine) }}{% if row.my_streak %} <small>{{ t('{count} 連敗', count=row.my_streak) }}</small>{% endif %}</td>
+<td>{{ '{:,}'.format(row.theirs) }}{% if row.their_streak %} <small>{{ t('{count} 連敗', count=row.their_streak) }}</small>{% endif %}</td>{% endif %}
+</tr>
+{% endfor %}</tbody>
+</table></div>
+</section>
+{% endif %}
+
+<section aria-labelledby="eco-rules-title">
+<h2 id="eco-rules-title">{{ t('数え方') }}</h2>
+<ul class="eco-rules">
+<li>{{ t('勝ち {win}。負けは連敗の数で {first} → {second} → {third}（3 連敗から）。勝つと連敗は数え直し。', win='{:,}'.format(rules.WIN), first='{:,}'.format(rules.LOSS[0]), second='{:,}'.format(rules.LOSS[1]), third='{:,}'.format(rules.LOSS[2])) }}</li>
+<li>{{ t('スパイクを設置したラウンドは、攻撃側の全員に +{plant}（勝ち負けに関係なく）。', plant=rules.PLANT) }}</li>
+<li>{{ t('1 ラウンド目と 13 ラウンド目は全員 {pistol} から。12 対 12 のあとの延長は毎ラウンド全員 {overtime} から。', pistol=rules.PISTOL, overtime='{:,}'.format(rules.OVERTIME)) }}</li>
+<li>{{ t('ここに出る額にキル（1 つ {kill}）は入っていません。持てるのは {most} まで。', kill=rules.KILL, most='{:,}'.format(rules.MOST)) }}</li>
+<li>{{ t('負けたチームでも、設置せずに生き残った攻撃側と、爆発のあとまで生き残った防衛側は、負けボーナスの代わりに {saved} です。', saved='{:,}'.format(rules.SAVED)) }}</li>
+</ul>
+<p class="note">{{ t('入れた結果はアドレスにだけ残ります（共有できます）。') }}</p>
+</section>
+{% endblock %}

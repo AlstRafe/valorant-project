@@ -319,20 +319,20 @@ class OwnerTest(unittest.TestCase):
         self.solo()
         self.riot.phase = "pregame"
         text = self.page("/live")
-        self.assertIn("今アクト 15勝 / 30試合（50%）", text)
+        self.assertIn("今アクト 15 勝 / 30 試合（50%）", text)
         self.assertRegex(
             text,
             r'<span class="rank-label">今アクト最高</span>.*?<span>Tier 22</span>.*?'
             r'<span class="rank-label">通算最高</span>.*?<span>Tier 24</span>',
             "a player who shows their name: this act's best, and the best of every act (the act before)",
         )
-        self.assertIn("今アクト 7勝 / 9試合（78%）", text, "a player who hides their name: all but the name")
+        self.assertIn("今アクト 7 勝 / 9 試合（78%）", text, "a player who hides their name: all but the name")
         self.assertIn('味方 <small class="team-average">平均 Tier 17</small>', text, "(18 + 21 + 12) / 3")
         self.riot.phase = "ingame"
         self.app.config["VAL_RIOT"].cache.put("live", None, 0)
         text = self.page("/live")
         self.assertEqual(text.count('class="team-average"'), 1, "the other team has one rank: no average")
-        self.assertIn("今アクト 15勝 / 30試合", text)
+        self.assertIn("今アクト 15 勝 / 30 試合", text)
 
     def test_every_seat_shows_the_smurf_chance_and_why(self):
         """サブ垢の推定は % で、押すとその場で根拠が開く（試合中もページを離れずに）。名前を隠している人にも。"""
@@ -733,7 +733,7 @@ class OwnerTest(unittest.TestCase):
         text = self.page("/live")
         said = "パーティーの可能性 2（過去の試合で同じパーティー）"
         self.assertEqual(text.count(f'<span class="party p2 guess" title="{said}">'), 2, text[-3000:])
-        self.assertIn("パーティーかも 2人", text)
+        self.assertIn("パーティーかも 2 人", text)
         self.assertIn("点線の番号は、最近の試合で同じパーティーだった人どうしの推定です", text)
         self.assertNotIn("Teammate", text, "a guess never shows a hidden name")
 
@@ -749,7 +749,7 @@ class OwnerTest(unittest.TestCase):
         # 持ち主と仲間に同じ番号（1）: サイトでわかるのは持ち主のパーティーだけ
         self.assertEqual(text.count('<span class="party p1" title="パーティー 1">'), 2, "the owner and the member")
         self.assertIn(
-            '<small class="team-party"><span class="party p1" aria-hidden="true">1</span>パーティー 2人</small>', text
+            '<small class="team-party"><span class="party p1" aria-hidden="true">1</span>パーティー 2 人</small>', text
         )
         self.assertIn("同じ番号の人は同じパーティーです。", text)
         self.assertIn("試合中に確実にわかるのは自分のパーティーだけです", text, "the site knows only the owner's")

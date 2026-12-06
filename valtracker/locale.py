@@ -22,7 +22,7 @@ TEXTS = {
     "設定": {"ko": "설정", "en-GB": "Settings", "zh-TW": "設定"},
     "サイト一覧へ戻る": {"ko": "사이트 목록으로 돌아가기", "en-GB": "Back to all sites", "zh-TW": "回到網站列表"},
     "サイト一覧": {"ko": "사이트 목록", "en-GB": "All sites", "zh-TW": "網站列表"},
-    "VALORANT の戦績トラッカー。ランク、試合履歴、エージェント、ショップ、クロスヘア。": {
+    "VALORANT の戦績トラッカー。ランク、試合履歴、エージェント、ストア、クロスヘア。": {
         "ko": "VALORANT 전적 트래커. 랭크, 경기 기록, 요원, 상점, 조준선.",
         "en-GB": "A VALORANT tracker: ranks, match history, agents, the store and crosshairs.",
         "zh-TW": "VALORANT 戰績查詢：牌位、對戰紀錄、特務、商店、準星。",
@@ -117,15 +117,15 @@ TEXTS = {
     "ランクなし": {"ko": "랭크 없음", "en-GB": "Unranked", "zh-TW": "無牌位"},
     "直近 {count} 試合": {"ko": "최근 {count}경기", "en-GB": "Last {count} matches", "zh-TW": "最近 {count} 場"},
     "勝率": {"ko": "승률", "en-GB": "Win rate", "zh-TW": "勝率"},
-    "{wins}勝 {losses}敗": {
+    "{wins} 勝 {losses} 敗": {
         "ko": "{wins}승 {losses}패",
         "en-GB": "{wins} W {losses} L",
         "zh-TW": "{wins} 勝 {losses} 敗",
     },
     "HS率": {"ko": "헤드샷 비율", "en-GB": "HS%", "zh-TW": "爆頭率"},
     "よく使うエージェント": {"ko": "자주 쓰는 요원", "en-GB": "Most played agents", "zh-TW": "常用特務"},
-    "{games}試合": {"ko": "{games}경기", "en-GB": "{games} played", "zh-TW": "{games} 場"},
-    "{wins}勝": {"ko": "{wins}승", "en-GB": "{wins} won", "zh-TW": "{wins} 勝"},
+    "{games} 試合": {"ko": "{games}경기", "en-GB": "{games} played", "zh-TW": "{games} 場"},
+    "{wins} 勝": {"ko": "{wins}승", "en-GB": "{wins} won", "zh-TW": "{wins} 勝"},
     "最近の試合": {"ko": "최근 경기", "en-GB": "Recent matches", "zh-TW": "近期對戰"},
     "最近の試合がありません。": {
         "ko": "최근 경기가 없습니다.",
@@ -155,10 +155,10 @@ TEXTS = {
     "勝": {"ko": "승", "en-GB": "W", "zh-TW": "勝"},
     "敗": {"ko": "패", "en-GB": "L", "zh-TW": "敗"},
     "分": {"ko": "무", "en-GB": "D", "zh-TW": "和"},
-    "マッチ MVP": {"ko": "매치 MVP", "en-GB": "Match MVP", "zh-TW": "全場 MVP"},
+    "マッチ MVP": {"ko": "경기 MVP", "en-GB": "Match MVP", "zh-TW": "全場 MVP"},
     "チーム MVP": {"ko": "팀 MVP", "en-GB": "Team MVP", "zh-TW": "隊伍 MVP"},
-    "{place}位": {"ko": "{place}위", "en-GB": "#{place}", "zh-TW": "第 {place} 名"},
-    "{count}人中": {"ko": "{count}명 중", "en-GB": "of {count}", "zh-TW": "共 {count} 人"},
+    "{place} 位": {"ko": "{place}위", "en-GB": "#{place}", "zh-TW": "第 {place} 名"},
+    "{count} 人中": {"ko": "{count}명 중", "en-GB": "of {count}", "zh-TW": "共 {count} 人"},
     "順位": {"ko": "순위", "en-GB": "Standings", "zh-TW": "排名"},
     "このモードの最近の試合はありません。": {
         "ko": "이 모드의 최근 경기가 없습니다.",
@@ -186,7 +186,7 @@ TEXTS = {
     "RR の推移": {"ko": "RR 변화", "en-GB": "RR over time", "zh-TW": "RR 走勢"},
     "コンペティティブ {count} 試合": {
         "ko": "경쟁전 {count}경기",
-        "en-GB": "{count} competitive matches",
+        "en-GB": "{count} Competitive matches",
         "zh-TW": "競技模式 {count} 場",
     },
     "ページ内リンク": {"ko": "이 페이지 안", "en-GB": "On this page", "zh-TW": "本頁內容"},
@@ -240,7 +240,7 @@ TEXTS = {
     "エージェント別": {"ko": "요원별", "en-GB": "By agent", "zh-TW": "依特務"},
     "マップ別": {"ko": "맵별", "en-GB": "By map", "zh-TW": "依地圖"},
     "武器別キル": {"ko": "무기별 킬", "en-GB": "Kills by weapon", "zh-TW": "各武器擊殺"},
-    "{count}キル": {"ko": "{count}킬", "en-GB": "{count} kills", "zh-TW": "{count} 殺"},
+    "{count} キル": {"ko": "{count}킬", "en-GB": "{count} kills", "zh-TW": "{count} 殺"},
     "よく組むプレイヤー": {"ko": "자주 함께한 플레이어", "en-GB": "Played with", "zh-TW": "常一起組隊的玩家"},
     # 試合: ラウンド、パーティー、撃ち合い、キル
     "{name} の戦績": {"ko": "{name}의 전적", "en-GB": "{name}'s matches", "zh-TW": "{name} 的戰績"},
@@ -263,11 +263,6 @@ TEXTS = {
     "ファーストデス": {"ko": "퍼스트 데스", "en-GB": "First deaths", "zh-TW": "首死"},
     "3 キル以上のラウンド": {"ko": "3킬 이상 라운드", "en-GB": "Rounds of 3 kills or more", "zh-TW": "3 殺以上的回合"},
     "パーティー {number}": {"ko": "파티 {number}", "en-GB": "Party {number}", "zh-TW": "隊伍 {number}"},
-    "同じ番号は同じパーティです。": {
-        "ko": "같은 번호는 같은 파티입니다.",
-        "en-GB": "Same number, same party.",
-        "zh-TW": "相同號碼代表同一隊伍。",
-    },
     "{name} の対面成績": {"ko": "{name}의 맞대결 성적", "en-GB": "{name}'s duels", "zh-TW": "{name} 的對槍戰績"},
     "左がキル、右がデス。": {
         "ko": "왼쪽이 킬, 오른쪽이 데스.",
@@ -407,23 +402,23 @@ TEXTS = {
         "en-GB": "In the game, paste it under 'Import profile code'.",
         "zh-TW": "貼到遊戲的「匯入設定檔代碼」即可使用。",
     },
-    "クロスヘアコードを貼ると、ゲームでの見た目をプレビューできます。": {
-        "ko": "조준선 코드를 붙여 넣으면 게임에서의 모습을 미리 볼 수 있습니다.",
-        "en-GB": "Paste a crosshair code to see how it looks in the game.",
-        "zh-TW": "貼上準星代碼，預覽在遊戲中的樣子。",
+    "クロスヘアコードを貼ってゲームでの見た目を確かめたり、値を動かして自分で作ったりできます。": {
+        "ko": "조준선 코드를 붙여 넣어 게임에서의 모습을 확인하거나, 값을 움직여 직접 만들 수 있습니다.",
+        "en-GB": "Paste a crosshair code to see how it looks in the game, or move the sliders to make your own.",
+        "zh-TW": "貼上準星代碼預覽在遊戲中的樣子，或調整數值自己做一個。",
     },
     "ゲームの初期設定": {"ko": "게임 기본값", "en-GB": "Game default", "zh-TW": "遊戲預設"},
     "コピー": {"ko": "복사", "en-GB": "Copy", "zh-TW": "複製"},
     "コピーしました": {"ko": "복사했습니다", "en-GB": "Copied", "zh-TW": "已複製"},
     "コードをコピー": {"ko": "코드 복사", "en-GB": "Copy code", "zh-TW": "複製代碼"},
-    "プレビューと定番コード": {
-        "ko": "미리보기와 인기 코드",
-        "en-GB": "Preview and popular codes",
-        "zh-TW": "預覽與常用代碼",
+    "プレビュー・作成・定番コード": {
+        "ko": "미리 보기·만들기·인기 코드",
+        "en-GB": "Preview, make your own, popular codes",
+        "zh-TW": "預覽、自製與常用代碼",
     },
     "サーバー状況": {"ko": "서버 상태", "en-GB": "Server status", "zh-TW": "伺服器狀態"},
     "シアン": {"ko": "청록색", "en-GB": "Cyan", "zh-TW": "青色"},
-    "ショップ": {"ko": "상점", "en-GB": "Store", "zh-TW": "商店"},
+    "ストア": {"ko": "상점", "en-GB": "Store", "zh-TW": "商店"},
     "スナイパーのスコープ": {"ko": "저격총 조준경", "en-GB": "Sniper scope", "zh-TW": "狙擊鏡"},
     "センタードット": {"ko": "중앙 점", "en-GB": "Centre dot", "zh-TW": "中心點"},
     "ツール": {"ko": "도구", "en-GB": "Tools", "zh-TW": "工具"},
@@ -487,7 +482,7 @@ TEXTS = {
     "縁取り": {"ko": "외곽선", "en-GB": "Outlines", "zh-TW": "外框"},
     "色": {"ko": "색", "en-GB": "Colour", "zh-TW": "顏色"},
     "表示": {"ko": "보기", "en-GB": "Show", "zh-TW": "顯示"},
-    "プレビュー": {"ko": "미리보기", "en-GB": "Preview", "zh-TW": "預覽"},
+    "プレビュー": {"ko": "미리 보기", "en-GB": "Preview", "zh-TW": "預覽"},
     "ADS": {"ko": "정조준", "en-GB": "Aim down sights", "zh-TW": "瞄準"},
     "設定を開く": {"ko": "설정 열기", "en-GB": "Open the settings", "zh-TW": "開啟設定"},
     "赤": {"ko": "빨간색", "en-GB": "Red", "zh-TW": "紅色"},
@@ -495,6 +490,15 @@ TEXTS = {
     "重大": {"ko": "심각", "en-GB": "Critical", "zh-TW": "嚴重"},
     "長さ": {"ko": "길이", "en-GB": "Length", "zh-TW": "長度"},
     "間隔": {"ko": "간격", "en-GB": "Offset", "zh-TW": "間距"},
+    "カスタム色": {"ko": "사용자 지정 색", "en-GB": "Custom colour", "zh-TW": "自訂顏色"},
+    "調整して作る": {"ko": "직접 조정하기", "en-GB": "Make your own", "zh-TW": "自己調整"},
+    "値を変えると、プレビューとコードがすぐ変わります。ADS とスコープの設定はそのまま残ります。": {
+        "ko": "값을 바꾸면 미리 보기와 코드가 바로 바뀝니다. ADS와 조준경 설정은 그대로 남습니다.",
+        "en-GB": "Change a value and the preview and code update straight away. ADS and scope settings are kept.",
+        "zh-TW": "調整數值後，預覽與代碼會立刻更新。ADS 與狙擊鏡的設定維持不變。",
+    },
+    "表示する": {"ko": "표시", "en-GB": "Show", "zh-TW": "顯示"},
+    "反映": {"ko": "적용", "en-GB": "Apply", "zh-TW": "套用"},
     "障害": {"ko": "장애", "en-GB": "Incident", "zh-TW": "異常"},
     "勝利数": {"ko": "승리 수", "en-GB": "Wins", "zh-TW": "勝場"},
     "非公開のプレイヤー": {"ko": "비공개 플레이어", "en-GB": "Hidden player", "zh-TW": "未公開的玩家"},
@@ -958,7 +962,7 @@ TEXTS = {
         "en-GB": "No ratings yet.",
         "zh-TW": "目前還沒有評分。",
     },
-    "ログイン不要。1 スキンにつき 1 回、あとから変更できます。": {
+    "サインイン不要。1 スキンにつき 1 回、あとから変更できます。": {
         "ko": "로그인 불필요. 스킨당 한 번, 나중에 바꿀 수 있습니다.",
         "en-GB": "No account needed. One rating per skin, and you can change it later.",
         "zh-TW": "不需登入。每款造型可評價一次，之後可以修改。",
@@ -1038,7 +1042,7 @@ TEXTS = {
         "en-GB": "Name",
         "zh-TW": "名稱",
     },
-    "基本スキン": {"ko": "기본 외형", "en-GB": "Base look", "zh-TW": "基本外觀"},
+    "基本スキン": {"ko": "기본 외형", "en-GB": "Base look", "zh-TW": "基本造型"},
     "星 {count}": {
         "ko": "별 {count}개",
         "en-GB": "{count} stars",
@@ -1274,9 +1278,9 @@ TEXTS = {
         "en-GB": "Official results",
         "zh-TW": "在官方網站查看結果",
     },
-    "得意: {agent}（{games}試合 {rate}%）": {
+    "得意: {agent}（{games} 試合 {rate}%）": {
         "ko": "주력: {agent} ({games}경기 {rate}%)",
-        "en-GB": "Best: {agent} ({games} games, {rate}%)",
+        "en-GB": "Best: {agent} ({games} matches, {rate}%)",
         "zh-TW": "拿手：{agent}（{games} 場 {rate}%）",
     },
     "ランクの分布": {"ko": "랭크 분포", "en-GB": "Rank distribution", "zh-TW": "牌位分布"},
@@ -1292,7 +1296,11 @@ TEXTS = {
     },
     "割合": {"ko": "비율", "en-GB": "Share", "zh-TW": "比例"},
     "上位": {"ko": "상위", "en-GB": "Top", "zh-TW": "前"},
-    "この地域のランキング": {"ko": "이 지역의 랭킹", "en-GB": "Leaderboard for this region", "zh-TW": "此地區的排行榜"},
+    "この地域のランキング": {
+        "ko": "이 지역의 리더보드",
+        "en-GB": "Leaderboard for this region",
+        "zh-TW": "此地區的排行榜",
+    },
     "すべてのランクの分布": {
         "ko": "모든 랭크의 분포",
         "en-GB": "Distribution of every rank",
@@ -1330,7 +1338,7 @@ TEXTS = {
     },
     "{count} 試合の平均。{band}の {lines} 試合分と比較。": {
         "ko": "{count}경기 평균. {band} {lines}경기분과 비교.",
-        "en-GB": "Average of {count} matches, against {lines} games at {band}.",
+        "en-GB": "Average of {count} matches, against {lines} matches at {band}.",
         "zh-TW": "{count} 場平均，與{band}的 {lines} 場相比。",
     },
     "すべてのランク": {
@@ -1378,7 +1386,7 @@ TEXTS = {
     "シーズン別の成績": {"ko": "시즌별 성적", "en-GB": "Season stats", "zh-TW": "各賽季戰績"},
     "アクトごとの成績と、前アクトからの変化（取得できた試合のみ）。": {
         "ko": "액트별 성적과 이전 액트 대비 변화(불러온 경기만).",
-        "en-GB": "Stats per act and the change from the act before, from the matches that could be read.",
+        "en-GB": "Stats per act and the change since the last act, from the matches that could be read.",
         "zh-TW": "各賽季階段的成績與相較前一階段的變化（僅限已取得的對戰）。",
     },
     "Riot は過去アクトの成績を公開していないため、HenrikDev（非公式 API）に残っている試合から集計しています。全試合ではありません（今回は {count} 試合）。": {
@@ -1391,7 +1399,7 @@ TEXTS = {
         "en-GB": "No matches kept for this mode.",
         "zh-TW": "沒有此模式的對戰資料。",
     },
-    "前アクト比": {"ko": "이전 액트 대비", "en-GB": "from the act before", "zh-TW": "與上一個階段相比"},
+    "前アクト比": {"ko": "이전 액트 대비", "en-GB": "vs last act", "zh-TW": "與上一個階段相比"},
     "このアクトの最高ランク": {
         "ko": "이 액트의 최고 랭크",
         "en-GB": "Best rank this act",
@@ -1400,49 +1408,49 @@ TEXTS = {
     "使用エージェント": {"ko": "많이 쓴 요원", "en-GB": "Most played agents", "zh-TW": "常用特務"},
     "全期間": {"ko": "전체 기간", "en-GB": "All time", "zh-TW": "全部期間"},
     # プレイヤーのキルとデスの場所（heatmap.py、_heat.html）
-    "キルとデスの場所": {"ko": "킬과 데스 위치", "en-GB": "Kills and deaths on the map", "zh-TW": "擊殺與陣亡位置"},
+    "キルとデスの場所": {"ko": "킬과 데스 위치", "en-GB": "Kills and deaths on the map", "zh-TW": "擊殺與死亡位置"},
     "{name} のキルとデスの場所": {
         "ko": "{name}의 킬과 데스 위치",
         "en-GB": "Where {name} got kills and died",
-        "zh-TW": "{name} 的擊殺與陣亡位置",
+        "zh-TW": "{name} 的擊殺與死亡位置",
     },
     "緑はキルした位置、赤はデスした位置（最近の試合）。": {
-        "ko": "초록은 킬한 위치, 빨강은 사망한 위치(최근 경기).",
+        "ko": "초록은 킬한 위치, 빨강은 데스한 위치(최근 경기).",
         "en-GB": "Green: where you got kills. Red: where you died (recent matches).",
-        "zh-TW": "綠點是擊殺時的位置，紅點是陣亡位置（近期對戰）。",
+        "zh-TW": "綠點是擊殺時的位置，紅點是死亡位置（近期對戰）。",
     },
     "緑はキルした位置、赤はデスした位置。線の先が相手の位置です。": {
-        "ko": "초록은 킬한 위치, 빨강은 사망한 위치. 선 끝이 상대의 위치입니다.",
+        "ko": "초록은 킬한 위치, 빨강은 데스한 위치. 선 끝이 상대의 위치입니다.",
         "en-GB": "Green: where you got kills. Red: where you died. Lines point to the other player.",
-        "zh-TW": "綠點是擊殺時的位置，紅點是陣亡位置，線的另一端是對手所在處。",
+        "zh-TW": "綠點是擊殺時的位置，紅點是死亡位置，線的另一端是對手所在處。",
     },
     "攻撃と防衛": {"ko": "공격과 수비", "en-GB": "Attack and defence", "zh-TW": "進攻與防守"},
-    "キルとデス": {"ko": "킬과 데스", "en-GB": "Kills and deaths", "zh-TW": "擊殺與陣亡"},
+    "キルとデス": {"ko": "킬과 데스", "en-GB": "Kills and deaths", "zh-TW": "擊殺與死亡"},
     "キル": {"ko": "킬", "en-GB": "Kills", "zh-TW": "擊殺"},
-    "デス": {"ko": "데스", "en-GB": "Deaths", "zh-TW": "陣亡"},
+    "デス": {"ko": "데스", "en-GB": "Deaths", "zh-TW": "死亡"},
     "場所": {"ko": "위치", "en-GB": "Place", "zh-TW": "位置"},
     "キルした場所": {"ko": "킬한 위치", "en-GB": "Kill", "zh-TW": "擊殺位置"},
-    "デスした場所": {"ko": "죽은 위치", "en-GB": "Death", "zh-TW": "陣亡位置"},
+    "デスした場所": {"ko": "데스 위치", "en-GB": "Death", "zh-TW": "死亡位置"},
     "ラウンド最初": {"ko": "라운드 첫 교전", "en-GB": "first of the round", "zh-TW": "回合首次交火"},
     "{map} のキル {kills}、デス {deaths}": {
         "ko": "{map} 킬 {kills}, 데스 {deaths}",
         "en-GB": "{map}: {kills} kills, {deaths} deaths",
-        "zh-TW": "{map}：擊殺 {kills}、陣亡 {deaths}",
+        "zh-TW": "{map}：擊殺 {kills}、死亡 {deaths}",
     },
-    "{kills}キル {deaths}デス": {
+    "{kills} キル {deaths} デス": {
         "ko": "{kills}킬 {deaths}데스",
         "en-GB": "{kills} K, {deaths} D",
         "zh-TW": "{kills} 殺 {deaths} 死",
     },
-    "{place} でデスが多い（{kills}キル {deaths}デス）": {
+    "{place} でデスが多い（{kills} キル {deaths} デス）": {
         "ko": "{place}에서 데스가 많음({kills}킬 {deaths}데스)",
         "en-GB": "You die a lot at {place} ({kills} kills, {deaths} deaths)",
-        "zh-TW": "在 {place} 陣亡偏多（{kills} 殺 {deaths} 死）",
+        "zh-TW": "在 {place} 死亡偏多（{kills} 殺 {deaths} 死）",
     },
     "試合の前に": {"ko": "경기 전에", "en-GB": "Before a match", "zh-TW": "對戰之前"},
     "プレイヤーとランク": {"ko": "플레이어와 랭크", "en-GB": "Players and ranks", "zh-TW": "玩家與牌位"},
     "ニュースと大会": {"ko": "뉴스와 대회", "en-GB": "News and tournaments", "zh-TW": "新聞與賽事"},
-    "スキンとショップ": {"ko": "스킨과 상점", "en-GB": "Skins and the store", "zh-TW": "造型與商店"},
+    "スキンとストア": {"ko": "스킨과 상점", "en-GB": "Skins and the store", "zh-TW": "造型與商店"},
     "エージェント別のピック率と勝率": {
         "ko": "요원별 픽률과 승률",
         "en-GB": "Pick and win rate per agent",
@@ -1480,9 +1488,9 @@ TEXTS = {
         "zh-TW": "命中子彈中的爆頭比例。",
     },
     "キル、アシスト、生存、トレード（デス直後に味方が取り返す）のいずれかがあったラウンドの割合。": {
-        "ko": "킬, 어시스트, 생존, 트레이드(사망 직후 아군이 되갚음) 중 하나라도 있었던 라운드의 비율.",
+        "ko": "킬, 어시스트, 생존, 트레이드(데스 직후 아군이 되갚음) 중 하나라도 있었던 라운드의 비율.",
         "en-GB": "Rounds with a kill, an assist, a survival or a trade (a teammate avenges you straight away).",
-        "zh-TW": "有擊殺、助攻、存活或被換命（陣亡後隊友立刻補掉對手）的回合比例。",
+        "zh-TW": "有擊殺、助攻、存活或被換命（死亡後隊友立刻補掉對手）的回合比例。",
     },
     "1 ラウンドあたりの与ダメージ − 被ダメージ。": {
         "ko": "라운드당 준 피해량 − 받은 피해량.",
@@ -1492,7 +1500,7 @@ TEXTS = {
     "ラウンド最初のキルを取った回数 / 取られた回数。": {
         "ko": "라운드 첫 킬을 낸 횟수 / 당한 횟수.",
         "en-GB": "Times you got a round's first kill / were its first death.",
-        "zh-TW": "回合首殺次數 / 首先陣亡次數。",
+        "zh-TW": "回合首殺次數 / 首死次數。",
     },
     "最後の 1 人になってから取ったラウンド数。1v3 は相手が 3 人。": {
         "ko": "혼자 남은 뒤 이긴 라운드 수. 1v3은 상대가 3명.",
@@ -1675,7 +1683,7 @@ TEXTS = {
     "すべての試合": {
         "ko": "모든 경기",
         "en-GB": "All matches",
-        "zh-TW": "所有比賽",
+        "zh-TW": "所有對戰",
     },
     "{page} / {pages} ページ": {
         "ko": "{page} / {pages} 페이지",
@@ -1685,27 +1693,27 @@ TEXTS = {
     "新しい試合": {
         "ko": "최근 경기",
         "en-GB": "Newer matches",
-        "zh-TW": "較新的比賽",
+        "zh-TW": "較新的對戰",
     },
     "古い試合": {
         "ko": "이전 경기",
         "en-GB": "Older matches",
-        "zh-TW": "較舊的比賽",
+        "zh-TW": "較舊的對戰",
     },
     "このモードの試合はまだありません。": {
         "ko": "이 모드의 경기는 아직 없습니다.",
         "en-GB": "No matches in this mode yet.",
-        "zh-TW": "這個模式還沒有比賽。",
+        "zh-TW": "這個模式還沒有對戰。",
     },
     "まだ試合がありません。": {
         "ko": "아직 경기가 없습니다.",
         "en-GB": "No matches yet.",
-        "zh-TW": "還沒有比賽。",
+        "zh-TW": "還沒有對戰。",
     },
     "緑はキルした位置、赤はデスした位置（通算・最新 {count} 件まで）。": {
-        "ko": "초록은 킬한 위치, 빨강은 사망한 위치(통산·최근 {count}개까지).",
+        "ko": "초록은 킬한 위치, 빨강은 데스한 위치(통산·최근 {count}개까지).",
         "en-GB": "Green: where you got kills. Red: where you died (lifetime, latest {count}).",
-        "zh-TW": "綠點是擊殺時的位置，紅點是陣亡位置（生涯，最新 {count} 筆）。",
+        "zh-TW": "綠點是擊殺時的位置，紅點是死亡位置（生涯，最新 {count} 筆）。",
     },
     "通算の平均（{a} 試合と {b} 試合）。": {
         "ko": "통산 평균({a}경기와 {b}경기).",
@@ -2058,31 +2066,31 @@ TEXTS = {
         "zh-TW": "號碼相同的玩家在同一個隊伍。",
     },
     "試合中に確実にわかるのは自分のパーティーだけです。": {
-        "ko": "매치 중에 확실히 알 수 있는 것은 내 파티뿐입니다.",
+        "ko": "경기 중에 확실히 알 수 있는 것은 내 파티뿐입니다.",
         "en-GB": "During a match only your own party is known for certain.",
         "zh-TW": "對戰中能確定的只有你自己的隊伍。",
     },
     "試合中に確実にわかるのは自分とフレンドのパーティーだけです（Riot がほかの人の分を送らないため）。": {
-        "ko": "매치 중에 확실히 알 수 있는 것은 나와 친구의 파티뿐입니다(Riot이 다른 플레이어의 파티를 보내지 않기 때문).",
+        "ko": "경기 중에 확실히 알 수 있는 것은 나와 친구의 파티뿐입니다(Riot이 다른 플레이어의 파티를 보내지 않기 때문).",
         "en-GB": "During a match only your own and your friends' parties are known for certain (Riot does not send anyone else's).",
         "zh-TW": "對戰中能確定的只有你和好友的隊伍（Riot 不會傳送其他玩家的隊伍）。",
     },
     "点線の番号は、最近の試合で同じパーティーだった人どうしの推定です（確実ではありません）。": {
-        "ko": "점선 번호는 최근 매치에서 같은 파티였던 플레이어끼리의 추정입니다(확실하지 않습니다).",
+        "ko": "점선 번호는 최근 경기에서 같은 파티였던 플레이어끼리의 추정입니다(확실하지 않습니다).",
         "en-GB": "Dotted numbers are a guess: those players were in the same party in a recent match (not certain).",
         "zh-TW": "虛線號碼是推測：這些玩家在最近的對戰中曾在同一隊伍（不一定準確）。",
     },
     "全員のパーティーは試合のあと、試合ページで見られます。": {
-        "ko": "모든 플레이어의 파티는 매치가 끝난 뒤 매치 페이지에서 볼 수 있습니다.",
+        "ko": "모든 플레이어의 파티는 경기가 끝난 뒤 경기 페이지에서 볼 수 있습니다.",
         "en-GB": "Everyone's parties show on the match page after the match.",
         "zh-TW": "所有玩家的隊伍可在對戰結束後於對戰頁面查看。",
     },
     "パーティーの可能性 {number}（過去の試合で同じパーティー）": {
-        "ko": "파티 가능성 {number}(과거 매치에서 같은 파티)",
+        "ko": "파티 가능성 {number}(과거 경기에서 같은 파티)",
         "en-GB": "Possible party {number} (same party in a past match)",
         "zh-TW": "可能的隊伍 {number}（過去對戰中同隊）",
     },
-    "パーティーかも {count}人": {
+    "パーティーかも {count} 人": {
         "ko": "파티일 수도 {count}명",
         "en-GB": "Possible party of {count}",
         "zh-TW": "可能同隊 {count} 人",
@@ -2118,7 +2126,7 @@ TEXTS = {
         "zh-TW": "{agent}（已鎖定）",
     },
     "未選択": {"ko": "미선택", "en-GB": "Not picked yet", "zh-TW": "尚未選擇"},
-    "今アクト {wins}勝 / {games}試合（{rate}%）": {
+    "今アクト {wins} 勝 / {games} 試合（{rate}%）": {
         "ko": "이번 액트 {wins}승 / {games}경기 ({rate}%)",
         "en-GB": "This act: {wins} wins in {games} matches ({rate}%)",
         "zh-TW": "本階段 {wins} 勝 / {games} 場（{rate}%）",
@@ -2221,8 +2229,8 @@ TEXTS = {
     },
     # ストアの持ち主向け部分と過去の日
     "ストア履歴": {"ko": "상점 기록", "en-GB": "Store history", "zh-TW": "商店紀錄"},
-    "ショップを開いた日のストアを記録しています。": {
-        "ko": "상점을 연 날의 스토어를 기록합니다.",
+    "ストアのページを開いた日のストアを記録しています。": {
+        "ko": "상점 페이지를 연 날의 상점을 기록합니다.",
         "en-GB": "Your store on each day you opened the Store page.",
         "zh-TW": "記錄你開啟商店頁面當天的商店內容。",
     },
@@ -2231,8 +2239,8 @@ TEXTS = {
         "en-GB": " {days} days in a row so far.",
         "zh-TW": "已連續查看 {days} 天。",
     },
-    "まだ記録がありません。ショップを開くと記録されます。": {
-        "ko": "아직 기록이 없습니다. 상점을 열면 기록됩니다.",
+    "まだ記録がありません。ストアのページを開くと記録されます。": {
+        "ko": "아직 기록이 없습니다. 상점 페이지를 열면 기록됩니다.",
         "en-GB": "Nothing yet. Each day you open the Store page is kept here.",
         "zh-TW": "尚無紀錄。開啟商店頁面後就會記錄。",
     },
@@ -2252,9 +2260,9 @@ TEXTS = {
         "zh-TW": "夜市",
     },
     "「n 回目」は記録の中で並んだ回数。日付は日本時間 9:00 区切りです。": {
-        "ko": "'n번째'는 기록 안에서 등장한 횟수. 날짜는 일본 시간 9:00 기준입니다.",
-        "en-GB": "'nth time' counts appearances within these records. A store day runs from 9:00 Japan time.",
-        "zh-TW": "「第 n 次」是在這些紀錄中出現的次數。日期以日本時間 9:00 為界。",
+        "ko": "'n번째'는 기록 안에서 등장한 횟수. 날짜는 상점이 바뀌는 한국 시간 9:00(UTC 0:00) 기준입니다.",
+        "en-GB": "'nth time' counts appearances within these records. A store day starts when the store resets, at 00:00 UTC.",
+        "zh-TW": "「第 n 次」是在這些紀錄中出現的次數。日期以商店更新的台灣時間 8:00（UTC 0:00）為界。",
     },
     "所持": {
         "ko": "보유",
@@ -2598,9 +2606,9 @@ TEXTS = {
         "en-GB": "That doesn't look like an ssid. Paste the value from step 3 as it is.",
         "zh-TW": "這不是 ssid，請直接貼上步驟 3 的值。",
     },
-    "Riot のログインが切れました。設定で ssid を貼り直してください。": {
+    "Riot のサインインが切れました。設定で ssid を貼り直してください。": {
         "ko": "Riot 로그인이 만료되었습니다. 설정에서 ssid를 다시 붙여 넣으세요.",
-        "en-GB": "Your Riot login has expired. Paste a new ssid in Settings.",
+        "en-GB": "Your Riot sign-in has expired. Paste a new ssid in Settings.",
         "zh-TW": "Riot 登入已過期，請到設定重新貼上 ssid。",
     },
     "Riot のサーバーが混雑しています。少し待ってからお試しください。": {
@@ -2656,7 +2664,7 @@ TEXTS = {
         "zh-TW": "儲存",
     },
     "Riot アカウント": {"ko": "Riot 계정", "en-GB": "Riot account", "zh-TW": "Riot 帳號"},
-    "{link}・ライブ・ショップの表示に使います。パスワードは不要です。": {
+    "{link}・ライブ・ストアの表示に使います。パスワードは不要です。": {
         "ko": "{link}·라이브·상점 표시에 사용합니다. 비밀번호는 필요 없습니다.",
         "en-GB": "Used for your {link}, Live and the store. No password needed.",
         "zh-TW": "用於顯示{link}、即時與商店，不需要密碼。",
@@ -2677,9 +2685,9 @@ TEXTS = {
         "en-GB": "The Riot Client isn't running, or isn't signed in.",
         "zh-TW": "Riot Client 未開啟或尚未登入。",
     },
-    "ログイン切れ。下の手順で貼り直してください。": {
+    "サインイン切れ。下の手順で貼り直してください。": {
         "ko": "로그인 만료. 아래 순서대로 다시 붙여 넣으세요.",
-        "en-GB": "login expired. Paste it again with the steps below.",
+        "en-GB": "Signed out. Paste it again with the steps below.",
         "zh-TW": "登入已過期，請依下列步驟重新貼上。",
     },
     "{when} まで": {
@@ -2693,7 +2701,7 @@ TEXTS = {
         "zh-TW": "未連結",
     },
     "直近のエラー:": {"ko": "최근 오류:", "en-GB": "Last error:", "zh-TW": "最近的錯誤："},
-    "PC の Chrome か Edge で{link}を開き、「サインインしたままにする」を選んでログイン": {
+    "PC の Chrome か Edge で{link}を開き、「サインインしたままにする」を選んでサインイン": {
         "ko": "PC의 Chrome이나 Edge에서 {link}을 열고 '로그인 상태 유지'를 선택해 로그인",
         "en-GB": "On a PC, open the {link} in Chrome or Edge, tick 'Stay signed in' and log in",
         "zh-TW": "在電腦的 Chrome 或 Edge 開啟{link}，勾選「保持登入狀態」後登入",
@@ -2728,9 +2736,9 @@ TEXTS = {
         "en-GB": "Unlink",
         "zh-TW": "解除",
     },
-    "ssid はログイン状態そのものです。このサーバーにのみ保存し、画面には表示しません。Riot でパスワード変更やログアウトをすると無効になるので、その場合は貼り直してください。ログイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。": {
+    "ssid はサインイン状態そのものです。このサーバーにのみ保存し、画面には表示しません。Riot でパスワード変更やサインアウトをすると無効になるので、その場合は貼り直してください。サインイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。": {
         "ko": "ssid는 로그인 상태 그 자체입니다. 이 서버에만 저장하며 화면에 표시하지 않습니다. Riot에서 비밀번호를 바꾸거나 로그아웃하면 무효가 되니 그때는 다시 붙여 넣으세요. 로그인 후의 주소(playvalorant.com/opt_in#access_token=…)로도 1시간 동안 쓸 수 있습니다.",
-        "en-GB": "The ssid is your login itself. It is stored on this server only and never shown. Changing your Riot password or logging out ends it; paste a new one then. The address you land on after logging in (playvalorant.com/opt_in#access_token=…) also works, for one hour.",
+        "en-GB": "The ssid is your sign-in itself. It is stored on this server only and never shown. Changing your Riot password or logging out ends it; paste a new one then. The address you land on after logging in (playvalorant.com/opt_in#access_token=…) also works, for one hour.",
         "zh-TW": "ssid 等同於你的登入狀態，只儲存在此伺服器，不會顯示在畫面上。在 Riot 變更密碼或登出後會失效，屆時請重新貼上。登入後的網址（playvalorant.com/opt_in#access_token=…）也能使用，但只有 1 小時。",
     },
     "API キーを削除しました。": {
@@ -2817,9 +2825,9 @@ TEXTS = {
         "zh-TW": "更早的對戰（生涯）",
     },
     "緑はキルした位置、赤はデスした位置（{act}・最新 {count} 件まで）。": {
-        "ko": "초록은 킬한 위치, 빨강은 사망한 위치({act}·최근 {count}개까지).",
+        "ko": "초록은 킬한 위치, 빨강은 데스한 위치({act}·최근 {count}개까지).",
         "en-GB": "Green: where you got kills. Red: where you died ({act}, latest {count}).",
-        "zh-TW": "綠點是擊殺時的位置，紅點是陣亡位置（{act}，最新 {count} 筆）。",
+        "zh-TW": "綠點是擊殺時的位置，紅點是死亡位置（{act}，最新 {count} 筆）。",
     },
     "(キル + アシスト) ÷ デス。": {
         "ko": "(킬 + 어시스트) ÷ 데스.",
@@ -2841,10 +2849,10 @@ TEXTS = {
     "味方が誰もデスせずに取ったラウンド数。": {
         "ko": "아군이 한 명도 죽지 않고 이긴 라운드 수.",
         "en-GB": "Rounds won without losing a teammate.",
-        "zh-TW": "隊友無人陣亡拿下的回合數。",
+        "zh-TW": "隊友無人死亡拿下的回合數。",
     },
     "消費 1000 クレジットあたりの与ダメージ。": {
-        "ko": "사용한 1000 크레드당 준 피해량.",
+        "ko": "사용한 1000 크레딧당 준 피해량.",
         "en-GB": "Damage dealt per 1,000 credits spent.",
         "zh-TW": "每花費 1000 信用點造成的傷害。",
     },
@@ -2878,7 +2886,7 @@ TEXTS = {
     "アップデートをダウンロード": {"ko": "업데이트 다운로드", "en-GB": "Download the update", "zh-TW": "下載新版本"},
     "最新です": {"ko": "최신입니다", "en-GB": "up to date", "zh-TW": "已是最新"},
     "試合が見つかったらライブを開く": {
-        "ko": "매치를 찾으면 라이브 열기",
+        "ko": "경기를 찾으면 라이브 열기",
         "en-GB": "Open Live when a match is found",
         "zh-TW": "找到對戰時開啟即時頁面",
     },
@@ -2897,7 +2905,7 @@ TEXTS = {
         "en-GB": "No HenrikDev API key yet.",
         "zh-TW": "尚未設定 HenrikDev API 金鑰。",
     },
-    "プレイヤー検索に必要です（無料）。ライブ・ショップ・所持品はキーなしで使えます。": {
+    "プレイヤー検索に必要です（無料）。ライブ・ストア・所持品はキーなしで使えます。": {
         "ko": "플레이어 검색에 필요합니다(무료). 라이브·상점·컬렉션은 키 없이도 쓸 수 있습니다.",
         "en-GB": "Player search needs one (it's free). Live, the store and your collection work without it.",
         "zh-TW": "搜尋玩家需要金鑰（免費）。即時、商店與收藏不需要金鑰。",
@@ -3053,7 +3061,7 @@ TEXTS = {
         "zh-TW": "在其他地方上線 {count} 人",
     },
     "試合が見つかるとタスクバーの点滅や音で通知": {
-        "ko": "매치를 찾으면 작업 표시줄 깜빡임이나 소리로 알림",
+        "ko": "경기를 찾으면 작업 표시줄 깜빡임이나 소리로 알림",
         "en-GB": "A taskbar flash or a sound when a match is found",
         "zh-TW": "找到對戰時以工作列閃爍或音效通知",
     },
@@ -3117,18 +3125,13 @@ TEXTS = {
         "en-GB": "Can't read the sign-in (check you're signed in to the Riot Client)",
         "zh-TW": "無法取得登入資訊（請確認 Riot Client 已登入）",
     },
-    "ストア": {
-        "ko": "상점",
-        "en-GB": "Store",
-        "zh-TW": "商店",
-    },
     "VALTracker.exe 版でのみ使えます。": {
         "ko": "VALTracker.exe 버전에서만 쓸 수 있습니다.",
         "en-GB": "Needs the downloaded VALTracker.exe.",
         "zh-TW": "僅 VALTracker.exe 版本可用。",
     },
     "データフォルダー": {"ko": "데이터 폴더", "en-GB": "Data folder", "zh-TW": "資料夾"},
-    "パーティー {count}人": {
+    "パーティー {count} 人": {
         "ko": "파티 {count}명",
         "en-GB": "Party of {count}",
         "zh-TW": "隊伍 {count} 人",
@@ -3239,17 +3242,17 @@ TEXTS = {
         "zh-TW": "開啟診斷",
     },
     "試合が見つかったらタスクバーを点滅": {
-        "ko": "매치를 찾으면 작업 표시줄 깜빡이기",
+        "ko": "경기를 찾으면 작업 표시줄 깜빡이기",
         "en-GB": "Flash the taskbar when a match is found",
         "zh-TW": "找到對戰時閃爍工作列",
     },
     "試合が見つかったら音を鳴らす": {
-        "ko": "매치를 찾으면 소리 재생",
+        "ko": "경기를 찾으면 소리 재생",
         "en-GB": "Play a sound when a match is found",
         "zh-TW": "找到對戰時播放音效",
     },
     "試合が見つかるとすぐライブに切り替わる": {
-        "ko": "매치를 찾으면 바로 라이브로 전환",
+        "ko": "경기를 찾으면 바로 라이브로 전환",
         "en-GB": "Switches to Live the moment a match is found",
         "zh-TW": "找到對戰時立即切換到即時頁面",
     },
@@ -3277,12 +3280,12 @@ TEXTS = {
         "zh-TW": "未啟動。請開啟 Riot Client 或 VALORANT 後重新檢查。",
     },
     "試合のパーティー": {
-        "ko": "매치의 파티",
+        "ko": "경기의 파티",
         "en-GB": "Parties in the match",
         "zh-TW": "對戰中的隊伍",
     },
     "直近の対戦: {total} 人中 {known} 人のパーティーがわかりました（自分とフレンドの分。ほかの人の分は Riot が送りません）": {
-        "ko": "최근 매치: {total}명 중 {known}명의 파티를 알 수 있었습니다(나와 친구의 파티. 다른 플레이어의 파티는 Riot이 보내지 않습니다)",
+        "ko": "최근 경기: {total}명 중 {known}명의 파티를 알 수 있었습니다(나와 친구의 파티. 다른 플레이어의 파티는 Riot이 보내지 않습니다)",
         "en-GB": "Last match: parties known for {known} of {total} players (yours and your friends'; Riot does not send anyone else's)",
         "zh-TW": "最近一場對戰：{total} 人中得知 {known} 人的隊伍（你和好友的隊伍；Riot 不會傳送其他玩家的隊伍）",
     },
@@ -3292,7 +3295,7 @@ TEXTS = {
         "zh-TW": "最近一次選角：隊友 {total} 人中得知 {known} 人的隊伍（你和好友的隊伍）",
     },
     "試合中か試合のあとにチェックできます": {
-        "ko": "매치 중이나 매치 후에 점검할 수 있습니다",
+        "ko": "경기 중이나 경기 후에 점검할 수 있습니다",
         "en-GB": "Can be checked during or after a match",
         "zh-TW": "可在對戰中或對戰後檢查",
     },
@@ -3415,7 +3418,7 @@ TEXTS = {
     "オンライン {count} 人": {"ko": "온라인 {count}명", "en-GB": "{count} online", "zh-TW": "{count} 人上線"},
     "アカウント": {"ko": "계정", "en-GB": "Account", "zh-TW": "帳號"},
     "アカウントを追加": {"ko": "계정 추가", "en-GB": "Add an account", "zh-TW": "新增帳號"},
-    "ログイン切れ": {"ko": "로그인 만료", "en-GB": "Signed out", "zh-TW": "登入已過期"},
+    "サインイン切れ": {"ko": "로그인 만료", "en-GB": "Signed out", "zh-TW": "登入已過期"},
     "使用中": {"ko": "사용 중", "en-GB": "In use", "zh-TW": "使用中"},
     "切り替え": {"ko": "전환", "en-GB": "Switch", "zh-TW": "切換"},
     "{account} に切り替えました。": {
@@ -3539,7 +3542,7 @@ TEXTS = {
     },
     "同じランク帯の中で VAL スコア {score}": {
         "ko": "같은 랭크대에서 VAL 점수 {score}",
-        "en-GB": "VAL score {score} among the same ranks",
+        "en-GB": "VAL Score {score} among the same ranks",
         "zh-TW": "同牌位帶中 VAL 分數 {score}",
     },
     "レベルは非公開": {"ko": "레벨 비공개", "en-GB": "Level hidden", "zh-TW": "等級未公開"},
@@ -3555,12 +3558,12 @@ TEXTS = {
         "zh-TW": "無法載入武器資料，請稍後再試。",
     },
     "VALORANT の全武器の値段・ダメージ・連射・キルに必要な弾数と TTK。": {
-        "ko": "VALORANT 모든 무기의 가격, 피해량, 연사력, 처치에 필요한 탄 수와 TTK.",
+        "ko": "VALORANT 모든 무기의 가격, 피해량, 연사력, 킬에 필요한 탄 수와 TTK.",
         "en-GB": "Every VALORANT weapon: price, damage, fire rate, shots to kill and TTK.",
         "zh-TW": "VALORANT 全武器的價格、傷害、射速、擊殺所需發數與 TTK。",
     },
     "{weapon} のダメージ・連射・キルに必要な弾数と TTK。": {
-        "ko": "{weapon}의 피해량, 연사력, 처치에 필요한 탄 수와 TTK.",
+        "ko": "{weapon}의 피해량, 연사력, 킬에 필요한 탄 수와 TTK.",
         "en-GB": "{weapon}: damage, fire rate, shots to kill and TTK.",
         "zh-TW": "{weapon} 的傷害、射速、擊殺所需發數與 TTK。",
     },
@@ -3579,7 +3582,7 @@ TEXTS = {
     },
     "計算方法": {"ko": "계산 방법", "en-GB": "How it's worked out", "zh-TW": "計算方式"},
     "ダメージは一番近い距離のもの。アーマーは体力に足して数えます（なし 100・ライト 125・ヘビー 150）。TTK は最初の弾から倒すまでの時間で、全弾が当たったときのものです。ショットガンは 1 発の全ペレットが当たったとき。": {
-        "ko": "피해량은 가장 가까운 거리 기준입니다. 방어구는 체력에 더해 계산합니다(없음 100, 경량 125, 중량 150). TTK는 첫 발부터 처치까지의 시간으로, 모든 탄이 맞았을 때 기준입니다. 산탄총은 한 발의 펠릿이 모두 맞았을 때입니다.",
+        "ko": "피해량은 가장 가까운 거리 기준입니다. 방어구는 체력에 더해 계산합니다(없음 100, 경량 125, 중량 150). TTK는 첫 발부터 킬까지의 시간으로, 모든 탄이 맞았을 때 기준입니다. 산탄총은 한 발의 펠릿이 모두 맞았을 때입니다.",
         "en-GB": "Damage is at the closest range. Shields are counted as extra health (none 100, light 125, heavy 150). TTK is the time from the first shot to the kill with every shot hitting. Shotguns: every pellet of a shot hitting.",
         "zh-TW": "傷害為最近距離的數值。護甲視為額外生命值（無 100、輕型 125、重型 150）。TTK 為第一發到擊殺的時間，以全部命中計算。霰彈槍以一發的彈丸全部命中計算。",
     },
@@ -3630,7 +3633,7 @@ TEXTS = {
     "距離ごとのダメージ": {"ko": "거리별 피해량", "en-GB": "Damage by range", "zh-TW": "各距離傷害"},
     "距離": {"ko": "거리", "en-GB": "Range", "zh-TW": "距離"},
     "キルに必要な弾数と TTK": {
-        "ko": "처치에 필요한 탄 수와 TTK",
+        "ko": "킬에 필요한 탄 수와 TTK",
         "en-GB": "Shots to kill and TTK",
         "zh-TW": "擊殺所需發數與 TTK",
     },
@@ -3742,7 +3745,7 @@ TEXTS = {
         "zh-TW": "點位名稱、攻守勝率、強勢陣容",
     },
     "ダメージ・確殺数・TTK": {
-        "ko": "피해량, 처치 탄 수, TTK",
+        "ko": "피해량, 킬 탄 수, TTK",
         "en-GB": "Damage, shots to kill, TTK",
         "zh-TW": "傷害、擊殺發數、TTK",
     },
@@ -3765,7 +3768,7 @@ TEXTS = {
     "KAST、ファーストキル、クラッチ、キルとデスの場所まで出します。最近の試合はゲームのキャリアと同じ 15 試合、それより前も読んだ分は通算に入れ、同じランク帯の中で上位何 % かも見られます。": {
         "ko": "KAST, 퍼스트 킬, 클러치, 킬과 데스 위치까지 보여 줍니다. 최근 경기는 게임 내 경력과 같은 15경기, 그 이전도 읽은 만큼 통산에 넣고, 같은 랭크대에서 상위 몇 %인지도 볼 수 있습니다.",
         "en-GB": "KAST, first kills, clutches and where kills and deaths happened. Recent matches are the same 15 as the in-game career; older ones it has read go into the lifetime totals, and you can see which top percentage you are in among the same ranks.",
-        "zh-TW": "列出 KAST、首殺、殘局、擊殺與陣亡的位置。近期對戰與遊戲內生涯一樣是 15 場，更早讀過的也計入生涯，還看得到自己在同牌位段中排前百分之幾。",
+        "zh-TW": "列出 KAST、首殺、殘局、擊殺與死亡的位置。近期對戰與遊戲內生涯一樣是 15 場，更早讀過的也計入生涯，還看得到自己在同牌位段中排前百分之幾。",
     },
     "例: Name#JP1": {"ko": "예: Name#JP1", "en-GB": "e.g. Name#JP1", "zh-TW": "例如 Name#JP1"},
     "持ち主だけ": {"ko": "소유자 전용", "en-GB": "Owner only", "zh-TW": "僅限擁有者"},
@@ -3836,4 +3839,101 @@ TEXTS = {
     "新機能": {"ko": "새 기능", "en-GB": "New", "zh-TW": "新功能"},
     "改善": {"ko": "개선", "en-GB": "Improved", "zh-TW": "改進"},
     "修正": {"ko": "수정", "en-GB": "Fixed", "zh-TW": "修正"},
+    # 経済計算（/economy）
+    "経済計算": {"ko": "경제 계산", "en-GB": "Economy calculator", "zh-TW": "經濟計算"},
+    "ラウンドの勝ち負けを入れると、両チームが次のラウンドの初めに受け取るクレジットがわかります。": {
+        "ko": "라운드 승패를 입력하면 두 팀이 다음 라운드 시작 때 받는 크레딧을 알 수 있습니다.",
+        "en-GB": "Enter each round's result to see the credits both teams get at the start of the next round.",
+        "zh-TW": "輸入每回合的勝負，就能知道雙方在下一回合開始時拿到的信用點。",
+    },
+    "{won} – {lost}": {"ko": "{won} – {lost}", "en-GB": "{won}–{lost}", "zh-TW": "{won} – {lost}"},
+    "最初の攻守": {"ko": "시작 진영", "en-GB": "Starting side", "zh-TW": "開場攻守"},
+    "攻撃から": {"ko": "공격으로 시작", "en-GB": "Start on attack", "zh-TW": "從進攻開始"},
+    "防衛から": {"ko": "수비로 시작", "en-GB": "Start on defence", "zh-TW": "從防守開始"},
+    "勝敗（古い順）": {"ko": "승패(오래된 순)", "en-GB": "Results (oldest first)", "zh-TW": "勝負（由舊到新）"},
+    "{number} ラウンド目": {"ko": "{number}라운드", "en-GB": "Round {number}", "zh-TW": "第 {number} 回合"},
+    "{number} ラウンド目（{side}）の結果": {
+        "ko": "{number}라운드({side}) 결과",
+        "en-GB": "Round {number} ({side}): result",
+        "zh-TW": "第 {number} 回合（{side}）的結果",
+    },
+    "スパイクが設置された": {"ko": "스파이크가 설치됨", "en-GB": "The spike was planted", "zh-TW": "輻能核心已安裝"},
+    "勝ち": {"ko": "승리", "en-GB": "Won", "zh-TW": "勝"},
+    "負け": {"ko": "패배", "en-GB": "Lost", "zh-TW": "敗"},
+    "1 つ戻す": {"ko": "하나 되돌리기", "en-GB": "Undo", "zh-TW": "復原一步"},
+    "最初から": {"ko": "처음부터", "en-GB": "Start again", "zh-TW": "重新開始"},
+    "全員 {credits} から始まります。": {
+        "ko": "모두 {credits} 크레딧으로 시작합니다.",
+        "en-GB": "Everyone starts on {credits}.",
+        "zh-TW": "全員從 {credits} 開始。",
+    },
+    "このラウンドの初めに受け取った額（味方）": {
+        "ko": "이번 라운드 시작 때 받은 크레딧(아군)",
+        "en-GB": "Received at the start of this round (your team)",
+        "zh-TW": "本回合開始時拿到的金額（隊友）",
+    },
+    "このラウンドの初めに受け取った額（相手）": {
+        "ko": "이번 라운드 시작 때 받은 크레딧(상대 팀)",
+        "en-GB": "Received at the start of this round (opponents)",
+        "zh-TW": "本回合開始時拿到的金額（對手）",
+    },
+    "{count} 連敗": {"ko": "{count}연패", "en-GB": "lost {count} in a row", "zh-TW": "{count} 連敗"},
+    "このラウンドのあとは全員同じ額から始まるので、受け取りは次に響きません。": {
+        "ko": "이 라운드 뒤에는 모두 같은 크레딧으로 시작하므로, 받는 금액이 다음 라운드에 영향을 주지 않습니다.",
+        "en-GB": "Everyone starts the next round on the same amount, so what you get from this one doesn't carry over.",
+        "zh-TW": "這回合之後全員從相同金額開始，所以拿到多少不影響下一回合。",
+    },
+    "このラウンドのあとに受け取る額": {
+        "ko": "이 라운드 뒤에 받는 크레딧",
+        "en-GB": "Credits after this round",
+        "zh-TW": "這回合之後拿到的金額",
+    },
+    "チーム": {"ko": "팀", "en-GB": "Team", "zh-TW": "隊伍"},
+    "勝ったら": {"ko": "이기면", "en-GB": "If won", "zh-TW": "贏的話"},
+    "負けたら": {"ko": "지면", "en-GB": "If lost", "zh-TW": "輸的話"},
+    "設置で {credits}": {"ko": "설치 시 {credits}", "en-GB": "{credits} with a plant", "zh-TW": "安裝則 {credits}"},
+    "ラウンドごとの受け取り": {
+        "ko": "라운드별 받은 크레딧",
+        "en-GB": "Credits each round",
+        "zh-TW": "各回合拿到的金額",
+    },
+    "攻守": {"ko": "진영", "en-GB": "Side", "zh-TW": "攻守"},
+    "設置": {"ko": "설치", "en-GB": "planted", "zh-TW": "已安裝"},
+    "次は全員 {credits} から": {
+        "ko": "다음은 모두 {credits}부터",
+        "en-GB": "Next: everyone on {credits}",
+        "zh-TW": "下一回合全員從 {credits} 開始",
+    },
+    "数え方": {"ko": "계산 방식", "en-GB": "How it's counted", "zh-TW": "計算方式"},
+    "勝ち {win}。負けは連敗の数で {first} → {second} → {third}（3 連敗から）。勝つと連敗は数え直し。": {
+        "ko": "승리 {win}. 패배는 연패 수에 따라 {first} → {second} → {third}(3연패부터). 이기면 연패는 처음부터 다시 셉니다.",
+        "en-GB": "A win pays {win}. A loss pays {first}, then {second}, then {third} from the third loss in a row. A win resets the streak.",
+        "zh-TW": "勝利 {win}。敗北依連敗次數為 {first} → {second} → {third}（連敗 3 次起）。贏一回合連敗就重新計算。",
+    },
+    "スパイクを設置したラウンドは、攻撃側の全員に +{plant}（勝ち負けに関係なく）。": {
+        "ko": "스파이크를 설치한 라운드에는 승패와 관계없이 공격 팀 전원에게 +{plant}.",
+        "en-GB": "When the spike is planted, every attacker gets +{plant}, win or lose.",
+        "zh-TW": "安裝輻能核心的回合，不論勝負進攻方全員 +{plant}。",
+    },
+    "1 ラウンド目と 13 ラウンド目は全員 {pistol} から。12 対 12 のあとの延長は毎ラウンド全員 {overtime} から。": {
+        "ko": "1라운드와 13라운드는 모두 {pistol}부터. 12 대 12 이후 연장전은 매 라운드 모두 {overtime}부터.",
+        "en-GB": "Rounds 1 and 13 start everyone on {pistol}. Overtime after 12–12 starts everyone on {overtime} every round.",
+        "zh-TW": "第 1 與第 13 回合全員從 {pistol} 開始。12 比 12 後的延長賽每回合全員從 {overtime} 開始。",
+    },
+    "ここに出る額にキル（1 つ {kill}）は入っていません。持てるのは {most} まで。": {
+        "ko": "여기 금액에는 킬(1킬당 {kill})이 들어 있지 않습니다. 최대 {most}까지 가질 수 있습니다.",
+        "en-GB": "Kills ({kill} each) aren't included. You can hold up to {most}.",
+        "zh-TW": "這裡的金額不含擊殺（每次 {kill}）。最多可持有 {most}。",
+    },
+    "負けたチームでも、設置せずに生き残った攻撃側と、爆発のあとまで生き残った防衛側は、負けボーナスの代わりに {saved} です。": {
+        "ko": "진 팀이라도 설치하지 않고 살아남은 공격 팀원과 폭발 후까지 살아남은 수비 팀원은 패배 보너스 대신 {saved}을 받습니다.",
+        "en-GB": "On the losing side, attackers who survive without a plant and defenders who survive the detonation get {saved} instead of the loss bonus.",
+        "zh-TW": "即使輸了，未安裝而存活的進攻方與撐到引爆後的防守方，會拿到 {saved} 而不是敗北獎勵。",
+    },
+    "入れた結果はアドレスにだけ残ります（共有できます）。": {
+        "ko": "입력한 결과는 주소에만 남습니다(공유할 수 있습니다).",
+        "en-GB": "Your results live only in the address, so you can share it.",
+        "zh-TW": "輸入的結果只保存在網址中（可以分享）。",
+    },
+    "試合中の経済の目安": {"ko": "경기 중 경제 예측", "en-GB": "Credits during a match", "zh-TW": "對戰中的經濟估算"},
 }

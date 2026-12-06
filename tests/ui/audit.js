@@ -37,6 +37,8 @@ const PAGES = [
   "/ranks",
   "/queues?rank=14&rank=17",
   "/sensitivity?sens=0.35&dpi=800&new_dpi=1600",
+  "/economy",
+  "/economy?side=defend&r=WLLLWWLLLLLL&p=000101",
   "/agents",
   "/news",
   "/esports",

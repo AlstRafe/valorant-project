@@ -5,7 +5,7 @@
 <form method="post" action="{{ url_for('account_switch') }}" class="accounts" aria-label="{{ t('アカウント') }}">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="next" value="{{ (request.script_root ~ request.full_path).rstrip('?') }}">
 <span class="accounts-label">{{ t('アカウント') }}</span>
-{% for account in listed %}{% if account.current %}<strong class="account-now" aria-current="true">{{ account.name }}<span class="tag">#{{ account.tag }}</span></strong>{% else %}<button type="submit" name="account" value="{{ account.puuid }}">{{ account.name }}<span class="tag">#{{ account.tag }}</span>{% if account.signed_out %}<small>{{ t('ログイン切れ') }}</small>{% endif %}</button>{% endif %}
+{% for account in listed %}{% if account.current %}<strong class="account-now" aria-current="true">{{ account.name }}<span class="tag">#{{ account.tag }}</span></strong>{% else %}<button type="submit" name="account" value="{{ account.puuid }}">{{ account.name }}<span class="tag">#{{ account.tag }}</span>{% if account.signed_out %}<small>{{ t('サインイン切れ') }}</small>{% endif %}</button>{% endif %}
 {% endfor %}<a href="{{ url_for('settings') }}#riot" title="{{ t('アカウントを追加') }}" aria-label="{{ t('アカウントを追加') }}">＋</a>
 </form>
 {% endif %}

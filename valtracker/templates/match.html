@@ -66,7 +66,7 @@
 {% for kind in ['pistol', 'eco', 'semi-eco', 'semi-buy', 'full'] %}
 {% set one = first.kinds|selectattr('kind', 'equalto', kind)|first %}
 {% set two = second.kinds|selectattr('kind', 'equalto', kind)|first %}
-{% if one or two %}<tr><th scope="row">{{ buy_words[kind] }}</th>
+{% if one or two %}<tr><th scope="row">{{ buy_words[kind]|capitalize }}</th>
 {% for cell in [one, two] %}<td>{% if cell %}<strong>{{ cell.won }}/{{ cell.played }}</strong><small> {{ (100 * cell.won / cell.played)|round|int }}%</small>{% else %}–{% endif %}</td>{% endfor %}</tr>{% endif %}
 {% endfor %}</tbody>
 </table></div>
@@ -102,7 +102,7 @@
 </div>
 </section>
 {% endfor %}
-{% if parties %}<p class="note">{{ t('同じ番号は同じパーティです。') }}</p>{% endif %}
+{% if parties %}<p class="note">{{ t('同じ番号の人は同じパーティーです。') }}</p>{% endif %}
 {% set terms = ['kda', 'diff', 'hs'] + (['acs', 'adr', 'dd'] if rounds else []) + (['kast', 'first', 'multi'] if rounds and detailed else []) + (['score'] if scored else []) %}
 {% include "_glossary.html" %}
 

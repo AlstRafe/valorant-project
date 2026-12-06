@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% macro cell(row, value) -%}
 {% if row.kind == 'rank' %}{% if value and value.tier %}<span class="rank-cell">{% if value.icon %}<img src="{{ media(value.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ value.name }}</span></span>{% else %}—{% endif %}
-{%- elif row.kind == 'agents' %}{% if value %}<span class="agent-list">{% for agent in value %}<span title="{{ t('{games}試合', games=agent.games) }}">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}{{ agent.name }}</span>{% endfor %}</span>{% else %}—{% endif %}
+{%- elif row.kind == 'agents' %}{% if value %}<span class="agent-list">{% for agent in value %}<span title="{{ t('{games} 試合', games=agent.games) }}">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}{{ agent.name }}</span>{% endfor %}</span>{% else %}—{% endif %}
 {%- elif value is none %}—{% elif row.signed %}{{ '%+d'|format(value) }}{% else %}{{ value }}{{ row.unit }}{% endif %}
 {%- endmacro %}
 {% block title %}{% if rows %}{{ sides[0].asked }} vs {{ sides[1].asked }} · {% endif %}{{ t('プレイヤー比較') }} · {{ site_name }}{% endblock %}

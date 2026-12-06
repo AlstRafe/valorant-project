@@ -35,7 +35,7 @@
 {%- if row.score %}{% set _ = parts.append(row.score) %}{% endif %}
 <small class="friend-where"><span class="dot at-{{ row.where }}" aria-hidden="true"></span>{{ parts|join(' · ') }}</small>
 {%- set more = [] -%}
-{%- if row.party %}{% set _ = more.append(t('パーティー {count}人', count=row.party) ~ (t('（参加可）') if row.open else '')) %}{% elif row.open %}{% set _ = more.append(t('パーティー参加可')) %}{% endif -%}
+{%- if row.party %}{% set _ = more.append(t('パーティー {count} 人', count=row.party) ~ (t('（参加可）') if row.open else '')) %}{% elif row.open %}{% set _ = more.append(t('パーティー参加可')) %}{% endif -%}
 {%- if row.level %}{% set _ = more.append(t('レベル {level}', level=row.level)) %}{% endif -%}
 {%- if row.note %}{% set _ = more.append(row.note) %}{% endif %}
 {% if more %}<small>{{ more|join(' · ') }}</small>{% endif %}

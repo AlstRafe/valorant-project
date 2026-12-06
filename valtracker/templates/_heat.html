@@ -33,7 +33,7 @@
 {% endfor %}
 </tbody>
 </table>
-{% if heat.worst %}<p class="heat-worst">{{ t('{place} でデスが多い（{kills}キル {deaths}デス）', place=heat.worst.name, kills=heat.worst.kills, deaths=heat.worst.deaths) }}</p>{% endif %}
+{% if heat.worst %}<p class="heat-worst">{{ t('{place} でデスが多い（{kills} キル {deaths} デス）', place=heat.worst.name, kills=heat.worst.kills, deaths=heat.worst.deaths) }}</p>{% endif %}
 </div>
 {% endif %}
 {%- endmacro %}

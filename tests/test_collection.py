@@ -78,7 +78,7 @@ class CollectionTest(unittest.TestCase):
 
     def test_an_old_ssid(self):
         text = self.link("ssid-old").get_data(as_text=True)
-        self.assertIn("Riot のログインが切れました", text)
+        self.assertIn("Riot のサインインが切れました", text)
         self.assertIn("未連携", text)
 
     def test_link_with_the_address_for_an_hour(self):
@@ -226,9 +226,9 @@ class CollectionTest(unittest.TestCase):
         self.app.config["VAL_RIOT"].store.save(token=None)
         self.riot.ssid = "changed-password"
         text = self.page()
-        self.assertIn("Riot のログインが切れました", text)
+        self.assertIn("Riot のサインインが切れました", text)
         self.assertIn('href="/settings#riot"', text)
-        self.assertIn("ログイン切れ", self.client.get("/settings").get_data(as_text=True))
+        self.assertIn("サインイン切れ", self.client.get("/settings").get_data(as_text=True))
         self.assertIn("ssid-2", self.saved()["cookies"]["ssid"], "kept: it may work again")
 
     def test_one_kind_missing(self):
