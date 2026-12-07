@@ -1018,8 +1018,13 @@ class Activity:
     def _sticks(self, name: str) -> tuple[dict, int]:
         """ランク帯 ``name``（"" は全帯）の物差し。古くなったら裏のスレッド 1 つが読み直し、その間は前の物差しで
         答える（キャッシュが切れた瞬間に全スレッドが 50 万件を読み、サイト全体が止まっていた。読み直しを要求の
-        中でしても、その 1 人が VM で 30 秒待つ）。まだ 1 度も読んでいなければ読み終わるまで待つ。"""
+        中でしても、その 1 人が VM で 30 秒待つ）。まだ 1 度も読んでいなければ、サイトでは裏で読み始めて今回は
+        物差し無しで答える（保存した物差しも無い起動直後、戦績ページが 77 秒待った。2026-12-07）。
+        テストと PC アプリは読み終わるまで待つ。"""
         kept = self._yardsticks
+        if kept is None and self.behind:
+            self.warm()
+            return ({}, 0)
         if kept is None:
             with self._sticks_building:
                 if self._yardsticks is None:  # 待つ間にほかのスレッドが読んでいなければ
