@@ -208,7 +208,8 @@
         lists();
         dispatchEvent(new Event("val-people"));
         var sent = { favorites: favorites, recent: recent };
-        if (JSON.stringify(sent) === JSON.stringify({ favorites: theirs, recent: server.recent })) return;
+        // サーバーは鍵を並べ替えて返す: 同じ並びにしてから比べる（変わっていなければ送らない）
+        if (plain(sent) === plain({ favorites: theirs, recent: server.recent })) return;
         return fetch(address, {
           method: "POST",
           credentials: "same-origin",
@@ -217,11 +218,27 @@
             "X-CSRF-Token": document.body.getAttribute("data-csrf") || "",
           },
           body: JSON.stringify(sent),
+        }).then(function (r) {
+          return r.text(); // 答えを読み切る（読まないと接続が開いたまま残る）
         });
       })
       .catch(function () {
         // VM に届かない: この端末の一覧のまま
       });
+  }
+
+  // 鍵の順に関係なく同じものは同じ文字列に。
+  function plain(value) {
+    return JSON.stringify(value, function (key, item) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      var sorted = {};
+      Object.keys(item)
+        .sort()
+        .forEach(function (name) {
+          sorted[name] = item[name];
+        });
+      return sorted;
+    });
   }
 
   // a の順で、b のうち a に無い人を後ろに。
