@@ -130,6 +130,7 @@
       person.rank = box.getAttribute("data-rank");
       person.icon = ownPicture(box.getAttribute("data-icon"));
     }
+    person.at = Date.now();
     write(RECENT, [person].concat(without(read(RECENT), person)).slice(0, RECENT_MAX));
     // お気に入りは最後に見たときのランクを持つ
     var kept = read(FAVORITES);
@@ -166,10 +167,95 @@
       });
       write(FAVORITES, on ? without(favorites, person) : favorites.concat([person]).slice(-FAVORITES_MAX));
       show();
+      syncPeople(true);
     });
     addEventListener("storage", function (e) {
       if (e.key === FAVORITES || e.key === null) show();
     });
+    addEventListener("val-people", show);
+  }
+
+  // 持ち主（サインインした端末）: お気に入りと最近見たプレイヤーを VM（/people）と合わせる。どの端末でも同じ一覧。
+  // 最近見たものは見た時刻の新しい順。お気に入りは VM のものが正（この端末で ☆ を押したとき ``mine`` はこちらが正）。
+  // この端末で初めて合わせるときだけ、両方を足す（ほかの端末の一覧を消さない）。
+  var SYNCED = "val.synced";
+  function syncPeople(mine) {
+    var address = document.body.getAttribute("data-people");
+    if (!address || !window.fetch) return;
+    fetch(address, { credentials: "same-origin", cache: "no-store" })
+      .then(function (r) {
+        return r.ok ? r.json() : null;
+      })
+      .then(function (server) {
+        if (!server) return;
+        var first = !localStorage.getItem(SYNCED);
+        var local = read(FAVORITES);
+        var theirs = Array.isArray(server.favorites) ? server.favorites : null;
+        var favorites = mine || !theirs ? local : first ? union(theirs, local) : theirs;
+        var recent = union(read(RECENT), Array.isArray(server.recent) ? server.recent : [])
+          .sort(function (a, b) {
+            return (b.at || 0) - (a.at || 0);
+          })
+          .slice(0, RECENT_MAX);
+        favorites = favorites.slice(-FAVORITES_MAX);
+        write(FAVORITES, favorites);
+        write(RECENT, recent);
+        try {
+          localStorage.setItem(SYNCED, "1");
+        } catch (e) {
+          // 保存できない: 次も足すだけ
+        }
+        lists();
+        dispatchEvent(new Event("val-people"));
+        var sent = { favorites: favorites, recent: recent };
+        // サーバーは鍵を並べ替えて返す: 同じ並びにしてから比べる（変わっていなければ送らない）
+        if (plain(sent) === plain({ favorites: theirs, recent: server.recent })) return;
+        return fetch(address, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "Content-Type": "application/json",
+            "X-CSRF-Token": document.body.getAttribute("data-csrf") || "",
+          },
+          body: JSON.stringify(sent),
+        }).then(function (r) {
+          return r.text(); // 答えを読み切る（読まないと接続が開いたまま残る）
+        });
+      })
+      .catch(function () {
+        // VM に届かない: この端末の一覧のまま
+      });
+  }
+
+  // 鍵の順に関係なく同じものは同じ文字列に。
+  function plain(value) {
+    return JSON.stringify(value, function (key, item) {
+      if (!item || typeof item !== "object" || Array.isArray(item)) return item;
+      var sorted = {};
+      Object.keys(item)
+        .sort()
+        .forEach(function (name) {
+          sorted[name] = item[name];
+        });
+      return sorted;
+    });
+  }
+
+  // a の順で、b のうち a に無い人を後ろに。
+  function union(a, b) {
+    var found = [];
+    a.concat(b).forEach(function (p) {
+      if (
+        p &&
+        typeof p.name === "string" &&
+        typeof p.tag === "string" &&
+        !found.some(function (q) {
+          return same(p, q);
+        })
+      )
+        found.push(p);
+    });
+    return found;
   }
 
   // プレイヤーページはランクと試合無しですぐ来る（HenrikDev は数秒かかる）: ここで頼んで差し込む。失敗したら、
@@ -1969,6 +2055,7 @@
     autoSubmit();
     profile();
     lists();
+    syncPeople(false);
     times();
     days();
     share();

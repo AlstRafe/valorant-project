@@ -10,16 +10,16 @@ from __future__ import annotations
 import atexit
 import contextlib
 import json
-import os
 import pickle
 import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
+from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from valtracker import net, rounds
+from valtracker import net, rounds, store
 from valtracker.cache import Budget, SplitCache, TTLCache
 from valtracker.util import LAST_MOMENT, UUID, as_dict, as_list, to_int
 
@@ -54,8 +54,8 @@ STORED_QUEUES = {
 FRESH_AFTER = 60
 #: 新しい呼び出しが失敗したとき用に、「データを更新」で捨てたものを手元に置く秒数。
 SPARE_KEEP = 120
-#: HenrikDev が答えないとき用に、各呼び出しの最後の答えを手元に置く秒数。
-LAST_KEEP = 24 * 3600
+#: 各呼び出しの最後の答えを置く秒数: 最後に使われてから 7 日（store.py。VM のディスクに残し、どの端末からもすぐ出す）。
+LAST_KEEP = store.KEEP_SECONDS
 #: 試合のまるごとを持つ答えの種類（キーの先頭）: 1 件が数百 KB になるので件数を絞る（cache.SplitCache）
 HEAVY = ("match", "matches", "older", "stored")
 #: その手元の件数（試合 1 個のものも 20 個のものも 1 件）と、HenrikDev が答えないときの控えの件数
@@ -89,10 +89,8 @@ BACKGROUND_ROOM = 8
 RESERVE = 2
 #: 残り回数が少ないのに戻るまでの秒数が書いていないとき。
 BUSY_SECONDS = 20
-#: ディスクに残す最後の答えの種類（再起動のあと、最初の訪問者も待たない）。試合 1 個（match）は試合一覧が持つ。
-PERSIST = ("account", "mmr", "rr", "matches", "leaderboard", "status", "featured", "news")
-#: 最後の答えをディスクに書く間隔（秒、変わったときだけ）。
-SAVE_SECONDS = 60
+#: ディスクに残す最後の答えの種類（再起動のあとも、ほかの端末から開いても待たない）。
+PERSIST = ("account", "mmr", "rr", "matches", "match", "stored", "leaderboard", "status", "featured", "news")
 #: ランキング 1 ページの人数。
 BOARD_PAGE = 50
 #: Riot ID: 名前（3〜16 文字、空白可）とタグ（英数字 3〜5 文字）。
@@ -173,8 +171,9 @@ class Henrik:
         self.read_times = TTLCache(1024)
         #: キャッシュのキー -> 「データを更新」で捨てた (答え, 読んだ時刻): HenrikDev が答えられなければまた出す。
         self.spares = TTLCache(64)
-        #: 各呼び出しの最後の答え。HenrikDev が答えないときに出す（LAST_KEEP）
-        self.lasts = SplitCache(128, HEAVY_LASTS, HEAVY)
+        #: 各呼び出しの最後の答え（VM のディスクにも: store.Kept）。ほかの端末から開いたときと
+        #: HenrikDev が答えないときに出す（LAST_KEEP）
+        self.lasts = store.Kept(128, HEAVY_LASTS, HEAVY, PERSIST)
         #: サイトと PC アプリ（テストではない）: 期限切れの答えを出して裏で読み直す（STALE）、最後の答えをディスクに
         self.background = False
         #: 同じものを同時に何人が頼んでも HenrikDev には 1 回（キャッシュのキー -> [ロック, 待っている数]）
@@ -188,11 +187,6 @@ class Henrik:
         self.limits: dict = {}
         self._said_limit = 0
         self._busy_said = 0.0
-        #: 最後の答えを残すファイル（keep_on_disk）と、書いていない変更があるか
-        self.saved_to = None
-        self._dirty = False
-        self._saver: threading.Thread | None = None
-        self._save_lock = threading.Lock()
 
     @contextlib.contextmanager
     def asking(self, mode: str | None):
@@ -268,64 +262,33 @@ class Henrik:
         threading.Thread(target=run, name="henrik-refresh", daemon=True).start()
 
     def keep_on_disk(self, path) -> None:
-        """最後の答えを ``path`` に残し（SAVE_SECONDS ごと）、今あるものを読む: 再起動（更新のたび）のあとも、
-        見たことのあるプレイヤーのページはすぐ出る。読めないファイルは無視する。"""
-        self.saved_to = path
+        """最後の答えを ``path``（SQLite）に残す（store.Kept）: 再起動のあとも、ほかの端末から開いても、
+        7 日以内に誰かが検索したプレイヤーはすぐ出る。前の版のファイル（henrik-lasts.pickle）があれば読んで消す。"""
+        path = Path(path)
+        self.lasts.open(path)
+        atexit.register(self.lasts.flush)  # 更新で再起動するときも、書きかけを書き終える
+        old = path.with_name("henrik-lasts.pickle")
         try:
-            with open(path, "rb") as file:
+            with open(old, "rb") as file:
                 saved = pickle.load(file)  # noqa: S301 - このサーバー自身が instance/ に書いたもの
-        except (OSError, pickle.PickleError, EOFError, AttributeError, ImportError, IndexError, ValueError, TypeError):
+        except FileNotFoundError:
             return
+        except (OSError, pickle.PickleError, EOFError, AttributeError, ImportError, IndexError, ValueError, TypeError):
+            saved = []
         now = time.time()
         for item in saved if isinstance(saved, list) else []:
             try:
                 key, data, at = item
             except (TypeError, ValueError):
                 continue
-            left = LAST_KEEP - (now - float(at))
-            if isinstance(key, tuple) and key and key[0] in PERSIST and 0 < left <= LAST_KEEP:
-                self.lasts.put(key, (data, float(at)), left)
+            if isinstance(key, tuple) and key and key[0] in PERSIST and now - float(at) < LAST_KEEP:
+                self.lasts.put(key, (data, float(at)), LAST_KEEP)
+        with contextlib.suppress(OSError):
+            old.unlink()
 
     def save(self) -> None:
-        """最後の答えをファイルに書く（書き終えてから入れ替える: 途中で止まっても前のファイルが残る）。"""
-        if not self.saved_to:
-            return
-        self._dirty = False
-        items = []
-        for box in (self.lasts.light, self.lasts.heavy_box):
-            with box._lock:
-                listed = list(box._items.items())
-            for key, (_, value) in listed:
-                if isinstance(key, tuple) and key and key[0] in PERSIST:
-                    items.append((key, value[0], value[1]))
-        temporary = f"{self.saved_to}.{threading.get_ident()}.tmp"
-        try:
-            with self._save_lock:
-                with open(temporary, "wb") as file:
-                    pickle.dump(items, file, protocol=pickle.HIGHEST_PROTOCOL)
-                os.replace(temporary, self.saved_to)
-        except (OSError, pickle.PickleError) as error:
-            with contextlib.suppress(OSError):
-                os.remove(temporary)
-            print(f"VAL Tracker: HenrikDev の答えを保存できませんでした: {error!r}", flush=True)
-
-    def _changed(self) -> None:
-        self._dirty = True
-        if not self.background or not self.saved_to:
-            return
-        with self._flights_lock:
-            if self._saver is not None:
-                return
-
-            def run() -> None:
-                while True:
-                    time.sleep(SAVE_SECONDS)
-                    if self._dirty:
-                        self.save()
-
-            self._saver = threading.Thread(target=run, name="henrik-save", daemon=True)
-            self._saver.start()
-            atexit.register(lambda: self._dirty and self.save())  # 更新で再起動するときも
+        """裏で書いている最後の答えを書き終える（テストと終わるとき）。"""
+        self.lasts.flush()
 
     def _rate(self, status: int, headers: dict) -> None:
         """HenrikDev の残り回数を見て、使い切る前に止まる（cache.Budget.hold）。HenrikDev は 1 回の問い合わせに、
@@ -495,6 +458,11 @@ class Henrik:
         kept = self.cache.get(("match", match_id))
         if kept is not None:
             return kept
+        if self.background:  # 終わった試合は変わらない: 誰かが前に開いたもの（ディスク）をそのまま
+            last = self.lasts.get(("match", match_id))
+            if last:
+                self.cache.put(("match", match_id), last[0], KEEP["match"])
+                return last[0]
         path = f"/valorant/v4/match/{known_region(region)}/{match_id}"
         return self._get(("match", match_id), path, KEEP["match"], slim_match)
 
@@ -687,7 +655,6 @@ class Henrik:
         self.read_times.put(cache_key, time.time(), seconds)  # 読んだ時刻: プレイヤーページに出す
         # 横にも残す: あとで HenrikDev が答えないとき、エラーの代わりにこれを出す
         self.lasts.put(cache_key, (data, time.time()), LAST_KEEP)
-        self._changed()
         return data
 
 

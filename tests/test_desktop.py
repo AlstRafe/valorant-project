@@ -463,7 +463,7 @@ class AppPagesTest(unittest.TestCase):
         for go in ("back", "forward", "reload"):
             self.assertIn(f'data-go="{go}"', text)
         site = self.site.test_client().get("/").get_data(as_text=True)
-        self.assertIn("<body>", site)
+        self.assertNotIn('class="app"', site)
         self.assertNotIn("data-go=", site)
 
     def test_links_given_away_lead_to_the_public_site(self):

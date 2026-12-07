@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 
 from flask import Flask, current_app, g, request, url_for
 
-from valtracker import content, i18n, net, paths, phrases, release, security, theme
+from valtracker import content, i18n, net, paths, phrases, release, security, store, theme
 from valtracker.activity import COLLECT_SECONDS, Activity, Collector
 from valtracker.archive import FILL_SECONDS, Archive, Filler
 from valtracker.cache import TTLCache
@@ -56,7 +56,8 @@ def create_app(
     app = Flask(__name__, instance_path=str(instance))
     app.config["VAL_SETTINGS"] = settings = Settings(instance)
     app.config["VAL_HENRIK"] = henrik = Henrik(settings.henrik_key, fetch)
-    henrik.keep_on_disk(instance / "henrik-lasts.pickle")  # 再起動の前に読んだ答え（henrik.STALE）
+    # 検索された答え（どの端末からでも、再起動のあとも: 最後に使われてから 7 日。store.py）
+    henrik.keep_on_disk(instance / "kept.sqlite")
     app.config["VAL_RIOT_WEB"] = RiotWeb(fetch)
     app.config["VAL_CONTENT"] = Content(instance, fetch)
     app.config["VAL_MEDIA"] = Media(instance, fetch)
@@ -79,6 +80,8 @@ def create_app(
     app.config["VAL_DIARY"] = Diary(instance)
     # 持ち主が保存したロードアウト（owner.py: コレクションのセット）
     app.config["VAL_SETS"] = Settings(instance, "loadout_sets.json")
+    # 持ち主のお気に入りと最近見たプレイヤー（views.people: どの端末でも同じ一覧）
+    app.config["VAL_PEOPLE"] = Settings(instance, "people.json")
     app.config["VAL_ACTIVITY"] = activity = Activity(instance)
     if local is not None:
         # PC アプリ: サイトの数字（サイトは一日中試合を見ている。アプリ自身のファイルには持ち主のものしか無い）
@@ -120,9 +123,14 @@ def create_app(
     security.init_app(app, instance, mount)
     app.config["VAL_RATINGS"] = Ratings(instance, app.config["SECRET_KEY"])  # security.secret_key(): bytes
 
+    sweeper = store.Sweeper(henrik.lasts, archive, app.config["VAL_RIOT"].own_puuids)
+    app.config["VAL_SWEEPER"] = sweeper
+
     @app.before_request
     def _collect():
         if not app.testing:
+            henrik.lasts.behind = True  # 答えのディスクへの書き込みは裏で（ページは待たない）
+            sweeper.start()  # 1 回だけ: 最後に検索されてから 7 日経ったものを 1 時間ごとに消す
             # サイト: 古くなった集計は裏で作り直す（ページは前の数字ですぐ答える）
             activity.behind = local is None
             # 期限切れの HenrikDev の答えはすぐ出して裏で読み直す（henrik.STALE）、最後の答えをディスクに残す

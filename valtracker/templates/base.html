@@ -24,7 +24,7 @@
 <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 <script src="{{ asset('js/app.js') }}" defer></script>
 </head>
-<body{% if desktop %} class="app" data-public="{{ public_site }}"{% endif %}>
+<body{% if desktop %} class="app" data-public="{{ public_site }}"{% endif %}{% if owner and not desktop %} data-people="{{ url_for('people') }}" data-csrf="{{ csrf_token() }}"{% endif %}>
 <a class="skip" href="#main">{{ t('本文へスキップ') }}</a>
 <header class="top">
 <div class="bar">

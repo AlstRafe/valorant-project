@@ -24,7 +24,7 @@ import zlib
 from datetime import datetime
 from pathlib import Path
 
-from valtracker import pdmatch
+from valtracker import pdmatch, store
 from valtracker.henrik import PAGE, HenrikError, slim_match
 from valtracker.riot import HISTORY_PAGE, RiotError
 from valtracker.util import as_dict
@@ -82,6 +82,8 @@ class Archive:
         #: このプロセスで入れた試合 -> その出どころの順位: 同じ一覧を何度見ても、試合を詰め直して（JSON + 圧縮で
         #: 15 試合ぶん、VM では数百ミリ秒）書き直さない
         self._known: dict[str, int] = {}
+        #: プレイヤー -> 最後に「検索された」と書いた時刻（searched）
+        self._searched: dict[str, float] = {}
 
     def _connect(self) -> sqlite3.Connection:
         if self._db is None:
@@ -104,6 +106,9 @@ class Archive:
                     puuid TEXT PRIMARY KEY, region TEXT, name TEXT, tag TEXT, wanted REAL, total INTEGER,
                     scanned INTEGER, rr_scanned INTEGER, rr_done INTEGER, older INTEGER, stored REAL,
                     finished REAL, again INTEGER, via TEXT, problem TEXT);
+                CREATE TABLE IF NOT EXISTS searched (puuid TEXT PRIMARY KEY, at REAL);
+                CREATE TABLE IF NOT EXISTS added (id TEXT PRIMARY KEY, at REAL);
+                CREATE INDEX IF NOT EXISTS played_id ON played (id);
                 """
             )
         return self._db
@@ -147,6 +152,11 @@ class Archive:
                     )
                 new = db.total_changes - before
                 db.executemany("INSERT OR IGNORE INTO played VALUES (?, ?, ?, ?)", played)
+                now = self.clock()
+                db.executemany(
+                    "INSERT INTO added VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET at = excluded.at",
+                    [(row[0], now) for row in rows],
+                )
                 db.executemany("DELETE FROM todo WHERE id = ?", [(row[0],) for row in rows])
                 db.commit()
                 if len(self._known) > 50000:
@@ -324,6 +334,54 @@ class Archive:
             f"ON CONFLICT (puuid) DO UPDATE SET {updates}",
             [tuple(state.get(key) for key in self.FIELDS)],
         )
+
+    def searched(self, puuid: str) -> None:
+        """プレイヤーのページが開かれた（どの端末からでも）: その人の試合はここから KEEP_DAYS 日残す。"""
+        now = self.clock()
+        if not puuid or now - self._searched.get(puuid, 0) < store.TOUCH_SECONDS:
+            return
+        self._searched[puuid] = now
+        if len(self._searched) > 20000:
+            self._searched.clear()
+        self._write("INSERT OR REPLACE INTO searched VALUES (?, ?)", [(puuid, now)])
+
+    def sweep(self, own: set[str] | frozenset = frozenset()) -> int:
+        """最後に検索されてから KEEP_DAYS 日経ったプレイヤーの通算（試合、薄い成績、RR、読み途中）を消す。
+        ``own``（持ち主のアカウントの puuid）は消さない。まだ残す人の試合と、入れてから KEEP_DAYS 日経っていない
+        試合（試合ページで開いたもの）は残す。消した試合の数。"""
+        cutoff = self.clock() - store.KEEP_SECONDS
+        try:
+            with self._lock:
+                db = self._connect()
+                db.execute("CREATE TEMP TABLE IF NOT EXISTS keep_p (puuid TEXT PRIMARY KEY)")
+                db.execute("DELETE FROM keep_p")
+                # 前の版のアーカイブ: 入れた時刻が無い試合は今入れたことにする（いきなり消さない）
+                db.execute("INSERT OR IGNORE INTO added SELECT id, ? FROM matches", (self.clock(),))
+                db.execute(
+                    "INSERT INTO searched SELECT puuid, wanted FROM players WHERE wanted IS NOT NULL "
+                    "ON CONFLICT (puuid) DO UPDATE SET at = MAX(at, excluded.at)"
+                )
+                db.execute("INSERT OR IGNORE INTO keep_p SELECT puuid FROM searched WHERE at >= ?", (cutoff,))
+                db.executemany("INSERT OR IGNORE INTO keep_p VALUES (?)", [(p.lower(),) for p in own if p])
+                db.execute("DELETE FROM searched WHERE at < ? AND puuid NOT IN keep_p", (cutoff,))
+                for table in ("players", "thin", "rr", "todo"):
+                    db.execute(f"DELETE FROM {table} WHERE puuid NOT IN keep_p")  # noqa: S608 - 決まった表の名前
+                before = db.total_changes
+                db.execute(
+                    "DELETE FROM matches WHERE id IN (SELECT id FROM added WHERE at < ?) AND NOT EXISTS "
+                    "(SELECT 1 FROM played p JOIN keep_p k ON k.puuid = p.puuid WHERE p.id = matches.id)",
+                    (cutoff,),
+                )
+                gone = db.total_changes - before
+                db.execute("DELETE FROM played WHERE NOT EXISTS (SELECT 1 FROM matches m WHERE m.id = played.id)")
+                db.execute("DELETE FROM added WHERE NOT EXISTS (SELECT 1 FROM matches m WHERE m.id = added.id)")
+                db.commit()
+                if gone:
+                    self._known.clear()
+            return gone
+        except sqlite3.Error as error:
+            print(f"VAL Tracker: 古い通算を消せませんでした: {error!r}", flush=True)
+            return 0
 
     def busy(self) -> dict | None:
         """一番最近求められた、履歴を最後まで読んでいないプレイヤー。無ければ None。"""
