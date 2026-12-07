@@ -5,11 +5,16 @@ from __future__ import annotations
 
 import http.client
 import ssl
+import threading
+import time
 import urllib.error
 import urllib.request
+import zlib
 from collections.abc import Callable
+from urllib.parse import urlsplit
 
 #: (url, headers) -> (HTTP ステータス, 本文)。ステータス 0: 答えが無い（ネット無し、タイムアウト、TLS 拒否）。
+#: ``fetch`` 自身は Answer（同じ 2 つ組で、答えのヘッダーを ``headers`` に持つ）を返す。
 Fetch = Callable[[str, dict], tuple[int, bytes]]
 #: (method, url, headers, body) -> (HTTP ステータス, 答えのヘッダー, 本文)。リダイレクトは追わない（riot.py）。
 Send = Callable[[str, str, dict, bytes | None], tuple[int, list[tuple[str, str]], bytes]]
@@ -34,20 +39,131 @@ except ssl.SSLError:
     pass  # この OpenSSL にはどれも無い: 既定の順
 
 
+class Answer(tuple):
+    """``(status, body)`` のまま使える答えで、ヘッダー（小文字の名前 -> 値）も持つ。HenrikDev の残り回数
+    （X-RateLimit-Remaining など）を読むため。"""
+
+    headers: dict
+
+    def __new__(cls, status: int, body: bytes, headers: dict | None = None):
+        answer = super().__new__(cls, (status, body))
+        answer.headers = headers or {}
+        return answer
+
+
+def headers_of(answer) -> dict:
+    """``fetch`` の答えのヘッダー（テストの偽物が返す素の 2 つ組なら空）。"""
+    return getattr(answer, "headers", None) or {}
+
+
+#: 同じホストへの TLS 接続を使い回す（毎回の TLS の挨拶は 1/8 OCPU の VM では CPU を食い、HenrikDev への問い合わせ
+#: ごとに往復が増える）。ホストごとに置いておく空き接続の数と、使わずに置いておく秒数（Cloudflare は約 400 秒で切る）。
+POOL_SIZE = 4
+POOL_IDLE = 60.0
+_pool: dict[str, list[tuple[float, http.client.HTTPSConnection]]] = {}
+_pool_lock = threading.Lock()
+
+
+def _take(host: str) -> http.client.HTTPSConnection | None:
+    with _pool_lock:
+        idle = _pool.get(host) or []
+        while idle:
+            at, connection = idle.pop()
+            if time.monotonic() - at < POOL_IDLE:
+                return connection
+            connection.close()
+    return None
+
+
+def _give(host: str, connection: http.client.HTTPSConnection) -> None:
+    with _pool_lock:
+        idle = _pool.setdefault(host, [])
+        if len(idle) < POOL_SIZE:
+            idle.append((time.monotonic(), connection))
+            return
+    connection.close()
+
+
+def _unpack(body: bytes, encoding: str) -> bytes:
+    """gzip で来た本文を戻す（大きすぎる中身は MAX_BYTES で切る: 圧縮爆弾）。"""
+    if encoding == "gzip":
+        unpacker = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        data = unpacker.decompress(body, MAX_BYTES + 1)
+        return data[:MAX_BYTES]
+    return body
+
+
+def _direct(url: str) -> bool:
+    """プロキシを通さずに自分で HTTPS をつなげるアドレスか（プロキシのある環境では urllib に任せる）。"""
+    parts = urlsplit(url)
+    if parts.scheme != "https" or not parts.hostname:
+        return False
+    proxies = urllib.request.getproxies()
+    return not (proxies.get("https") and not urllib.request.proxy_bypass(parts.hostname))
+
+
 def fetch(url: str, headers: dict | None = None) -> tuple[int, bytes]:
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, **(headers or {})})
+    """GET。答えは gzip で頼み（HenrikDev の試合一覧は約 5 MB の JSON、圧縮で 1/10 ほど）、接続は使い回す。"""
+    asked = {"User-Agent": USER_AGENT, "Accept-Encoding": "gzip", **(headers or {})}
+    if _direct(url):
+        found = _pooled(url, asked)
+        if found is not None:
+            return found
+    return _plain(url, asked)
+
+
+def _pooled(url: str, asked: dict) -> Answer | None:
+    """使い回す接続での GET。None: この方法では答えられない（リダイレクト）ので urllib で頼み直す。"""
+    parts = urlsplit(url)
+    host = parts.netloc
+    path = parts.path or "/"
+    if parts.query:
+        path += "?" + parts.query
+    for attempt in range(2):
+        connection = _take(host) if attempt == 0 else None
+        reused = connection is not None
+        if connection is None:
+            connection = http.client.HTTPSConnection(host, timeout=TIMEOUT, context=_TLS)
+        try:
+            connection.request("GET", path, headers=asked)
+            answer = connection.getresponse()
+            got = {name.lower(): value for name, value in answer.getheaders()}
+            limit = MAX_BYTES + 1 if answer.status < 400 else 64 * 1024
+            body = answer.read(limit)
+            whole = answer.isclosed()  # 全部読んだ（切った答えの接続は使い回せない）
+            if 300 <= answer.status < 400:
+                connection.close()
+                return None
+            if answer.will_close or not whole:
+                connection.close()
+            else:
+                _give(host, connection)
+            return Answer(answer.status, _unpack(body, got.get("content-encoding", ""))[:MAX_BYTES], got)
+        except (OSError, http.client.HTTPException, ValueError, zlib.error):
+            connection.close()
+            if reused:  # 置いておいた接続をあちらが切っていた: 新しい接続でもう 1 回
+                continue
+            return Answer(0, b"")
+    return Answer(0, b"")
+
+
+def _plain(url: str, asked: dict) -> Answer:
+    request = urllib.request.Request(url, headers=asked)
     try:
         with urllib.request.urlopen(request, timeout=TIMEOUT, context=_TLS) as answer:
-            return answer.status, answer.read(MAX_BYTES + 1)[:MAX_BYTES]
+            got = {name.lower(): value for name, value in answer.headers.items()}
+            body = answer.read(MAX_BYTES + 1)[:MAX_BYTES]
+            return Answer(answer.status, _unpack(body, got.get("content-encoding", "")), got)
     except urllib.error.HTTPError as error:
+        got = {name.lower(): value for name, value in (error.headers.items() if error.headers else [])}
         try:
-            body = error.read(64 * 1024)
-        except OSError:
+            body = _unpack(error.read(64 * 1024), got.get("content-encoding", ""))
+        except (OSError, zlib.error, EOFError):
             body = b""
-        return error.code, body
-    except (OSError, ValueError, http.client.HTTPException):
+        return Answer(error.code, body, got)
+    except (OSError, ValueError, http.client.HTTPException, zlib.error, EOFError):
         # HTTPException: 途中で切れた答え（IncompleteRead）や壊れた答え（BadStatusLine）。OSError ではない
-        return 0, b""
+        return Answer(0, b"")
 
 
 class _Stay(urllib.request.HTTPRedirectHandler):

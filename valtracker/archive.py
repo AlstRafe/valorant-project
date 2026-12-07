@@ -79,6 +79,9 @@ class Archive:
         self.clock = clock
         self._lock = threading.Lock()
         self._db: sqlite3.Connection | None = None
+        #: このプロセスで入れた試合 -> その出どころの順位: 同じ一覧を何度見ても、試合を詰め直して（JSON + 圧縮で
+        #: 15 試合ぶん、VM では数百ミリ秒）書き直さない
+        self._known: dict[str, int] = {}
 
     def _connect(self) -> sqlite3.Connection:
         if self._db is None:
@@ -123,6 +126,8 @@ class Archive:
             if not isinstance(metadata, dict) or not metadata.get("match_id") or not metadata.get("is_completed", 1):
                 continue
             match_id = str(metadata["match_id"]).lower()
+            if self._known.get(match_id, -1) >= rank:
+                continue
             started, queue = _started(match), _queue(match)
             rows.append((match_id, started, queue, rank, _pack(match)))
             for player in match.get("players") or []:
@@ -144,6 +149,10 @@ class Archive:
                 db.executemany("INSERT OR IGNORE INTO played VALUES (?, ?, ?, ?)", played)
                 db.executemany("DELETE FROM todo WHERE id = ?", [(row[0],) for row in rows])
                 db.commit()
+                if len(self._known) > 50000:
+                    self._known.clear()
+                for row in rows:
+                    self._known[row[0]] = max(rank, self._known.get(row[0], -1))
             return new
         except (sqlite3.Error, OverflowError):  # OverflowError: SQLite の整数に入らない数（壊れた答え）
             return 0

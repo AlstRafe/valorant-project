@@ -1463,6 +1463,7 @@ TEXTS = {
     },
     "たった今更新": {"ko": "방금 갱신", "en-GB": "Updated just now", "zh-TW": "剛剛更新"},
     "更新中…": {"ko": "갱신 중…", "en-GB": "Refreshing…", "zh-TW": "更新中…"},
+    "最新の戦績を確認中…": {"ko": "최신 전적 확인 중…", "en-GB": "Checking for new matches…", "zh-TW": "正在確認最新戰績…"},
     "データを更新": {"ko": "전적 갱신", "en-GB": "Refresh", "zh-TW": "更新資料"},
     "ページの先頭へ": {"ko": "맨 위로", "en-GB": "Back to top", "zh-TW": "回到頂端"},
     "ヘルプ": {"ko": "도움말", "en-GB": "Help", "zh-TW": "說明"},
