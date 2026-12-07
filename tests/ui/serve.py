@@ -775,6 +775,12 @@ def main() -> None:
     flags = [arg for arg in sys.argv[1:] if arg.startswith("--")]
     numbers = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     port = int(numbers[0]) if numbers else 5077
+    build(flags).run("127.0.0.1", port, threaded=True)
+
+
+def build(flags: list[str], localise: bool = False):
+    """作りもののアプリ（``app.run`` で開く）。``localise``: 日本語以外のページのゲームの名前を印にする
+    （helpers.FakeFetch.localise。tests/test_leaks.py）。"""
     helpers.PNG = _png()
     helpers.fixture = _fixture
     rating = 0
@@ -795,6 +801,7 @@ def main() -> None:
         client_folder = tempfile.TemporaryDirectory()
         local = desktop_client(Path(client_folder.name))
     app, fetch, _ = make_app(local=local)
+    fetch.localise = localise
     app.config["VAL_PHRASES"] = True  # 本番と同じく文節に <wbr>（単体テストだけ切る）
     fetch.esports_page = True  # 予定は Riot の eスポーツサイトから、結果は HenrikDev から
     # Riot アカウント 2 つ、1 つ目を表示: もう一方へのボタンは持ち主のページにある（PC アプリでは 1
@@ -818,6 +825,7 @@ def main() -> None:
         made_up_friends(app, local, time.time())
         lobby_parties(local)
         made_up_update(app, Path(client_folder.name))
+        app._client_folder = client_folder  # build() のあとも消さない
     if "--real" in flags:
         four_offers(app)
         if (
@@ -867,7 +875,7 @@ def main() -> None:
         return inner(environ, start)
 
     app.wsgi_app = wsgi
-    app.run("127.0.0.1", port, threaded=True)
+    return app
 
 
 if __name__ == "__main__":

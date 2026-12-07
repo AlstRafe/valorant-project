@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-07",
+      "kind": "fix",
+      "pr": [91],
+      "app": true,
+      "ja": "日本語以外で見たとき、PC アプリのチェックアップの一部（ゲームの状態など）と、起動時のメッセージ（すでに起動中、ウィンドウを開けないなど）が日本語のまま出ていたのを直しました。メッセージは Windows の表示言語で出ます。ストアの履歴の英語の「3th time」を直しました。古い試合が見つからないときは、その理由を出します。HenrikDev の残り回数を見て裏の読み込みを先に止め、「混雑しています」が出にくくなりました。",
+      "ko": "일본어 이외의 언어로 볼 때 PC 앱 점검의 일부(게임 상태 등)와 시작할 때의 메시지(이미 실행 중, 창을 열 수 없음 등)가 일본어로 나오던 문제를 고쳤습니다. 메시지는 Windows 표시 언어로 나옵니다. 오래된 경기를 찾을 수 없을 때는 그 이유를 보여 줍니다. HenrikDev의 남은 호출 횟수를 보고 백그라운드 읽기를 먼저 멈춰 '혼잡' 오류가 덜 나옵니다.",
+      "en-GB": "PC app checkup lines such as the game state, and the app's start-up messages (already open, window could not open), no longer stay in Japanese; the messages follow the Windows display language. Store history now says 'Seen 3 times' instead of '3th time'. A match that cannot be found now says why. Background reads now stop early when HenrikDev says few calls are left, so 'busy' errors are rarer.",
+      "zh-TW": "以日文以外的語言檢視時，PC 應用程式檢查的部分內容（遊戲狀態等）與啟動時的訊息（已在執行、無法開啟視窗等）仍顯示日文的問題已修正，訊息會依 Windows 的顯示語言顯示。找不到舊對戰時會說明原因。會依 HenrikDev 剩餘的呼叫次數提早停止背景讀取，減少「忙碌」錯誤。"
+    },
+    {
+      "day": "2026-12-07",
       "kind": "better",
       "pr": [89],
       "ja": "戦績ページが速くなりました。一度見たプレイヤーは前に読んだ戦績をすぐ出し、新しい試合はその場で差し込みます。サイトの更新のあとも待たずに開き、マップやサーバーの数字もすぐ出ます。混雑で読めないことも減らしました。",

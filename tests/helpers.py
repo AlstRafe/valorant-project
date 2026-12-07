@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import tempfile
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -18,6 +19,34 @@ def fixture(name: str) -> bytes:
     return (FIXTURES / name).read_bytes()
 
 
+#: かな・漢字の並び（FakeFetch.localise）。
+_JAPANESE = re.compile(r"[ぁ-んァ-ヶー一-龯々]+")
+
+
+def _foreign(url: str) -> bool:
+    """日本語以外の言語を頼んだ URL か（language=ko-KR、locale=en_GB、/website/zh-tw、/ko-KR/schedule）。"""
+    found = re.search(r"(?:language=|locale=|/website/|valorantesports\.com/)([A-Za-z]{2})", url)
+    return bool(found) and found.group(1).lower() != "ja"
+
+
+def _marked(text: str) -> str:
+    """文の中の日本語を ASCII の印に（JSON は \\u エスケープもほどいてから）。"""
+
+    def mark(value):
+        if isinstance(value, str):
+            return _JAPANESE.sub(lambda found: "Lx" * len(found.group(0)), value)
+        if isinstance(value, list):
+            return [mark(item) for item in value]
+        if isinstance(value, dict):
+            return {key: mark(item) for key, item in value.items()}
+        return value
+
+    try:
+        return json.dumps(mark(json.loads(text)), ensure_ascii=False)
+    except ValueError:
+        return mark(text)
+
+
 class FakeFetch:
     """HenrikDev と valorant-api.com のような答えをフィクスチャから返す。``fail`` なら全部そのステータスで失敗させる。
     頼まれた URL は全部 ``asked`` に入る。"""
@@ -30,8 +59,18 @@ class FakeFetch:
         self.riot_web_status = None
         #: Riot の eスポーツ予定ページは、これが設定されているときだけ（フィクスチャから）答える。でなければ HTTP 404。
         self.esports_page = False
+        #: True: 日本語以外の言語で頼まれた答え（valorant-api.com、Riot のニュースと eスポーツ、HenrikDev のニュース）
+        #: の日本語を ASCII の印に変える。フィクスチャは日本語だけなので、こうしないと「ページの言語でない日本語が出る」
+        #: が見えない（tests/test_leaks.py）。
+        self.localise = False
 
     def __call__(self, url: str, headers: dict) -> tuple[int, bytes]:
+        status, body = self._answer(url, headers)
+        if self.localise and status == 200 and _foreign(url):
+            body = _marked(body.decode("utf-8")).encode("utf-8")
+        return status, body
+
+    def _answer(self, url: str, headers: dict) -> tuple[int, bytes]:
         self.asked.append((url, headers))
         if self.fail is not None:
             return self.fail, b""

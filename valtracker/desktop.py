@@ -43,7 +43,7 @@ import urllib.request
 import webbrowser
 from pathlib import Path
 
-from valtracker import NAME, create_app, pc, release, update
+from valtracker import NAME, create_app, i18n, pc, release, update
 from valtracker.localclient import LocalClient, moment
 
 #: ウィンドウのエンジンに伝えること: グラフィックカード無し（VALORANT の GPU を使わない）。
@@ -64,23 +64,22 @@ MUTEX = "Local\\VALTracker.Desktop"
 #: 同じタイトルのウィンドウのうちアプリのもの: WinForms はウィンドウのクラスにこう名前を付ける。
 #: ほかのプログラムのウィンドウが同じタイトルのことがある（エクスプローラーで開いたデータフォルダーも "VAL Tracker"）。
 WINDOW_CLASS = "WindowsForms10."
-ALREADY_OPEN = "VAL Tracker はすでに起動しています（タスクバーを確認してください）。\nVAL Tracker is already open (see the taskbar)."
+#: メッセージボックスの文（訳は locale.py。Windows の表示言語で出す: dialog_lang）。
+ALREADY_OPEN = "VAL Tracker はすでに起動しています（タスクバーを確認してください）。"
 IN_BROWSER = "ブラウザーで開きました。OK を押すと VAL Tracker を終了します。"
 #: ウィンドウが無い理由（window() の答え。出せたら ""）と、
 #: そのとき持ち主に聞くこと: ブラウザーは持ち主がそう言ったときだけ開く（ゲームの横のブラウザーこそアプリが避けたいもの
 #: ）。
 NO_RUNTIME, NO_PART = "runtime", "part"
 NO_WINDOW = {
-    NO_RUNTIME: "アプリのウィンドウを開けませんでした。Microsoft Edge WebView2 Runtime が見つかりません。\n"
-    "(The app's window could not be opened: Microsoft Edge WebView2 Runtime was not found.)",
-    NO_PART: "アプリのウィンドウを開けませんでした。必要な部品を読み込めません。\n"
-    "ログ: {log}\n"
-    "(The app's window could not be opened: its parts could not be loaded. The reason is in that file.)",
+    NO_RUNTIME: "アプリのウィンドウを開けませんでした。Microsoft Edge WebView2 Runtime が見つかりません。",
+    NO_PART: "アプリのウィンドウを開けませんでした。必要な部品を読み込めません。\nログ: {log}",
 }
-IN_BROWSER_INSTEAD = (
-    "代わりにブラウザーで開きますか？「いいえ」を選ぶと、何も開かずに終了します。\n"
-    "(Open in the browser instead? No: the app ends and opens nothing.)"
-)
+IN_BROWSER_INSTEAD = "代わりにブラウザーで開きますか？「いいえ」を選ぶと、何も開かずに終了します。"
+#: 翻訳のテスト用の、メッセージボックスの全文。
+DIALOGS = (ALREADY_OPEN, IN_BROWSER, *NO_WINDOW.values(), IN_BROWSER_INSTEAD)
+#: Windows の表示言語（LANGID）-> ページの言語。繁体字は台湾・香港・マカオ、ほかの中国語は簡体字なので英語の扱い。
+WINDOWS_LANGS = {0x0411: "ja", 0x0412: "ko", 0x0404: "zh-TW", 0x0C04: "zh-TW", 0x1404: "zh-TW"}
 #: インターネットから来たファイルに Windows が付ける印: ファイル本体の横にある 2 つ目のデータストリーム。
 MARK = ":Zone.Identifier"
 _held = []  # ミューテックスのハンドル。アプリが動いている間持つ
@@ -276,8 +275,28 @@ def show_running() -> bool:
     return True
 
 
+def dialog_lang() -> str:
+    """メッセージボックスの言語: Windows の表示言語（ページはまだ開いていないので cookie は読めない）。
+    ほかの OS では LANG（ja_JP.UTF-8 など）。知らない言語は英語。"""
+    if sys.platform == "win32":
+        with contextlib.suppress(OSError, AttributeError):
+            found = int(ctypes.windll.kernel32.GetUserDefaultUILanguage())
+            return WINDOWS_LANGS.get(
+                found, "ja" if found & 0x3FF == 0x11 else "ko" if found & 0x3FF == 0x12 else "en-GB"
+            )
+        return "en-GB"
+    tag = (os.environ.get("LC_ALL") or os.environ.get("LANG") or "").split(".")[0].replace("_", "-")
+    return i18n.from_browser(tag) if tag not in ("", "C", "POSIX") else "en-GB"
+
+
+def said(words: str, **values) -> str:
+    """メッセージボックスの文を dialog_lang で（訳が無ければ日本語）。"""
+    return i18n.text(dialog_lang(), words, **values)
+
+
 def tell(words: str) -> None:
-    """メッセージボックス（Windows）。ほかではコンソールに 1 行。"""
+    """メッセージボックス（Windows）。ほかではコンソールに 1 行。文は said で訳す。"""
+    words = said(words)
     if sys.platform == "win32":
         ctypes.windll.user32.MessageBoxW(None, words, NAME, 0x40)  # MB_ICONINFORMATION
     else:
@@ -299,7 +318,7 @@ def in_browser(url: str, why: str, log: Path, built: bool | None = None) -> bool
     ``url`` を既定のブラウザーで開く: 開いたか。ビルドしたアプリは勝手にブラウザーを開かない（ゲームの横のブラウザーこそ
     アプリが避けたいもの）: ウィンドウが無い理由を伝え、先に聞く。"""
     built = bool(getattr(sys, "frozen", False)) if built is None else built
-    if built and why and not ask(f"{NO_WINDOW[why].format(log=log)}\n\n{IN_BROWSER_INSTEAD}"):
+    if built and why and not ask(f"{said(NO_WINDOW[why], log=log)}\n\n{said(IN_BROWSER_INSTEAD)}"):
         return False
     webbrowser.open(url)
     return True

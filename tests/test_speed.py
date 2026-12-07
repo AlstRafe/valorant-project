@@ -30,6 +30,16 @@ class BudgetHoldTest(unittest.TestCase):
         now[0] += 31
         self.assertTrue(budget.take())
 
+    def test_room_follows_what_henrikdev_said_is_left(self):
+        now = [100.0]
+        budget = Budget(25, 60, clock=lambda: now[0])
+        budget.note(6, 40)  # HenrikDev はこちらが数えたより多く使ったと言う（試合ごとの Riot への呼び出し）
+        self.assertEqual(budget.room(), 6)
+        self.assertTrue(budget.take())
+        self.assertEqual(budget.room(), 5, "each call takes one of HenrikDev's too")
+        now[0] += 41  # 窓が戻った: こちらの数え方に戻る
+        self.assertEqual(budget.room(), 24)
+
 
 class RateHeadersTest(unittest.TestCase):
     def test_low_remaining_holds_the_budget_before_a_429(self):
