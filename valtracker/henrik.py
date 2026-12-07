@@ -7,9 +7,13 @@ Riot 自身の API は VALORANT の試合に答える前に本番審査が必要
 
 from __future__ import annotations
 
+import atexit
 import contextlib
 import json
+import os
+import pickle
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -61,6 +65,34 @@ HEAVY_LASTS = 16
 #: 聞かずにすぐ「down」と答える秒数。落ちている間に 1 ページで何回も 10 秒待たせず、こちらのサーバーの
 #: スレッドも待ちで埋めない（2026-11-15、HenrikDev の API が 1 時間以上無応答）。
 DOWN_WAIT = 60
+#: 持っている答えの期限が切れても、最後の答え（lasts）がこの秒数より新しければすぐそれを出し、裏で読み直す
+#: （stale-while-revalidate）。訪問者は HenrikDev の数秒（あちらが Riot に聞く試合 1 個ごとに増える）を待たない。
+#: ここに無い種類は今までどおり待つ。プレイヤーの部分（/part）は新しいものを待つ（``fresh``）。アカウント
+#: （puuid とリージョン）はめったに変わらないので、そこでも最後の答えを使う。
+STALE = {
+    "account": LAST_KEEP,
+    "mmr": 900,
+    "rr": 900,
+    "matches": 900,
+    "leaderboard": 3600,
+    "status": 900,
+    "featured": 6 * 3600,
+    "news": 6 * 3600,
+    "stored": 3600,
+}
+#: ``fresh`` の中でも最後の答えをすぐ使う種類。
+STALE_ALWAYS = ("account",)
+#: 裏の読み直しは、分け合う呼び出し回数がこれより多く残っているときだけ（訪問者が待つ呼び出しを先に）。
+BACKGROUND_ROOM = 8
+#: HenrikDev の残り回数（X-RateLimit-Remaining）がこれ以下になったら、窓が戻るまで（X-RateLimit-Reset）呼ばない:
+#: 429 を受けてから止まるより先に。PC アプリなど同じキーを使うほかの呼び出しの分も残す。
+RESERVE = 2
+#: 残り回数が少ないのに戻るまでの秒数が書いていないとき。
+BUSY_SECONDS = 20
+#: ディスクに残す最後の答えの種類（再起動のあと、最初の訪問者も待たない）。試合 1 個（match）は試合一覧が持つ。
+PERSIST = ("account", "mmr", "rr", "matches", "leaderboard", "status", "featured", "news")
+#: 最後の答えをディスクに書く間隔（秒、変わったときだけ）。
+SAVE_SECONDS = 60
 #: ランキング 1 ページの人数。
 BOARD_PAGE = 50
 #: Riot ID: 名前（3〜16 文字、空白可）とタグ（英数字 3〜5 文字）。
@@ -143,6 +175,189 @@ class Henrik:
         self.spares = TTLCache(64)
         #: 各呼び出しの最後の答え。HenrikDev が答えないときに出す（LAST_KEEP）
         self.lasts = SplitCache(128, HEAVY_LASTS, HEAVY)
+        #: サイトと PC アプリ（テストではない）: 期限切れの答えを出して裏で読み直す（STALE）、最後の答えをディスクに
+        self.background = False
+        #: 同じものを同時に何人が頼んでも HenrikDev には 1 回（キャッシュのキー -> [ロック, 待っている数]）
+        self._flights: dict = {}
+        self._flights_lock = threading.Lock()
+        #: 裏で読み直している最中のキー
+        self._refreshing: set = set()
+        #: このスレッドの頼み方: "fresh"（新しいものを待つ）、"stale"（最後の答えなら何でもすぐ）、None（STALE のとおり）
+        self._mode = threading.local()
+        #: HenrikDev が最後に言った残り回数: {"limit", "remaining", "reset", "at"}（持ち主の確認用）
+        self.limits: dict = {}
+        self._said_limit = 0
+        self._busy_said = 0.0
+        #: 最後の答えを残すファイル（keep_on_disk）と、書いていない変更があるか
+        self.saved_to = None
+        self._dirty = False
+        self._saver: threading.Thread | None = None
+        self._save_lock = threading.Lock()
+
+    @contextlib.contextmanager
+    def asking(self, mode: str | None):
+        """このスレッドの間の頼み方（``self._mode`` を見よ）。"""
+        before = getattr(self._mode, "value", None)
+        self._mode.value = mode
+        try:
+            yield
+        finally:
+            self._mode.value = before
+
+    def carry(self, function):
+        """``function`` をほかのスレッド（ThreadPoolExecutor）で呼んでも、このスレッドの頼み方のままにする。"""
+        mode = getattr(self._mode, "value", None)
+
+        def run(*args):
+            with self.asking(mode):
+                return function(*args)
+
+        return run
+
+    @contextlib.contextmanager
+    def _flight(self, cache_key):
+        """同じキーの呼び出しは 1 つずつ: 2 人目はその答え（キャッシュに入る）を待つ。"""
+        with self._flights_lock:
+            entry = self._flights.setdefault(cache_key, [threading.Lock(), 0])
+            entry[1] += 1
+        try:
+            with entry[0]:
+                yield
+        finally:
+            with self._flights_lock:
+                entry[1] -= 1
+                if not entry[1]:
+                    self._flights.pop(cache_key, None)
+
+    def _stale(self, cache_key):
+        """出してよい最後の答え（と読んだ時刻）、または None。"""
+        if not self.background or not isinstance(cache_key, tuple) or not cache_key:
+            return None
+        kind = cache_key[0]
+        window = STALE.get(kind)
+        mode = getattr(self._mode, "value", None)
+        if not window or (mode == "fresh" and kind not in STALE_ALWAYS):
+            return None
+        if mode == "stale":
+            window = max(window, LAST_KEEP)
+        kept = self.lasts.get(cache_key)
+        if not kept or time.time() - kept[1] > window:
+            return None
+        return kept
+
+    def _refresh_later(self, cache_key, path: str, seconds: float, shape, trip: bool) -> None:
+        """期限切れのものを裏で読み直す（同じものを 2 度は頼まない。呼び出し回数に余裕が無ければやめる）。"""
+        with self._flights_lock:
+            if cache_key in self._refreshing or self.budget.room() < BACKGROUND_ROOM:
+                return
+            self._refreshing.add(cache_key)
+
+        def run() -> None:
+            try:
+                with self._flight(cache_key):
+                    if self.cache.get(cache_key) is None:
+                        self._ask(cache_key, path, seconds, shape, trip)
+            except HenrikError:
+                pass  # 次の訪問者がまた試す。それまで最後の答えを出し続ける
+            except Exception as error:  # 裏のスレッド: 何があってもサーバーは止めない
+                print(f"VAL Tracker: HenrikDev の読み直しに失敗しました: {error!r}", flush=True)
+            finally:
+                with self._flights_lock:
+                    self._refreshing.discard(cache_key)
+
+        threading.Thread(target=run, name="henrik-refresh", daemon=True).start()
+
+    def keep_on_disk(self, path) -> None:
+        """最後の答えを ``path`` に残し（SAVE_SECONDS ごと）、今あるものを読む: 再起動（更新のたび）のあとも、
+        見たことのあるプレイヤーのページはすぐ出る。読めないファイルは無視する。"""
+        self.saved_to = path
+        try:
+            with open(path, "rb") as file:
+                saved = pickle.load(file)  # noqa: S301 - このサーバー自身が instance/ に書いたもの
+        except (OSError, pickle.PickleError, EOFError, AttributeError, ImportError, IndexError, ValueError, TypeError):
+            return
+        now = time.time()
+        for item in saved if isinstance(saved, list) else []:
+            try:
+                key, data, at = item
+            except (TypeError, ValueError):
+                continue
+            left = LAST_KEEP - (now - float(at))
+            if isinstance(key, tuple) and key and key[0] in PERSIST and 0 < left <= LAST_KEEP:
+                self.lasts.put(key, (data, float(at)), left)
+
+    def save(self) -> None:
+        """最後の答えをファイルに書く（書き終えてから入れ替える: 途中で止まっても前のファイルが残る）。"""
+        if not self.saved_to:
+            return
+        self._dirty = False
+        items = []
+        for box in (self.lasts.light, self.lasts.heavy_box):
+            with box._lock:
+                listed = list(box._items.items())
+            for key, (_, value) in listed:
+                if isinstance(key, tuple) and key and key[0] in PERSIST:
+                    items.append((key, value[0], value[1]))
+        temporary = f"{self.saved_to}.{threading.get_ident()}.tmp"
+        try:
+            with self._save_lock:
+                with open(temporary, "wb") as file:
+                    pickle.dump(items, file, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(temporary, self.saved_to)
+        except (OSError, pickle.PickleError) as error:
+            with contextlib.suppress(OSError):
+                os.remove(temporary)
+            print(f"VAL Tracker: HenrikDev の答えを保存できませんでした: {error!r}", flush=True)
+
+    def _changed(self) -> None:
+        self._dirty = True
+        if not self.background or not self.saved_to:
+            return
+        with self._flights_lock:
+            if self._saver is not None:
+                return
+
+            def run() -> None:
+                while True:
+                    time.sleep(SAVE_SECONDS)
+                    if self._dirty:
+                        self.save()
+
+            self._saver = threading.Thread(target=run, name="henrik-save", daemon=True)
+            self._saver.start()
+            atexit.register(lambda: self._dirty and self.save())  # 更新で再起動するときも
+
+    def _rate(self, status: int, headers: dict) -> None:
+        """HenrikDev の残り回数を見て、使い切る前に止まる（cache.Budget.hold）。HenrikDev は 1 回の問い合わせに、
+        あちらが Riot に聞いた回数（まだ持っていない試合ごとに 1）も足すので、こちらの 1 回 = 1 の数え方では足りない。"""
+
+        def number(name: str) -> float | None:
+            try:
+                return float(str(headers.get(name, "")).split(",")[0].strip())
+            except ValueError:
+                return None
+
+        limit, remaining, reset = (
+            number("x-ratelimit-limit"),
+            number("x-ratelimit-remaining"),
+            number("x-ratelimit-reset"),
+        )
+        if remaining is not None:
+            self.limits = {"limit": limit, "remaining": remaining, "reset": reset, "at": time.time()}
+            if limit and int(limit) != self._said_limit:
+                self._said_limit = int(limit)
+                print(
+                    f"VAL Tracker: HenrikDev のキーは {int(limit)} 回まで（{int(reset or 0)} 秒後に戻る）", flush=True
+                )
+        if status == 429:
+            wait = number("retry-after") or reset
+            if wait:  # 書いていなければ止めない（そのページ 1 つが大きすぎただけのことも）
+                self.budget.hold(wait)
+            if time.time() - self._busy_said > 60:
+                self._busy_said = time.time()
+                print(f"VAL Tracker: HenrikDev が混雑を返しました（429、{wait or 0:.0f} 秒待つ）", flush=True)
+        elif remaining is not None and remaining <= RESERVE:
+            self.budget.hold(reset if reset is not None else BUSY_SECONDS)
 
     def account(self, name: str, tag: str) -> dict:
         """``{"puuid", "region", "account_level", "name", "tag", "card", "title"}``。"""
@@ -166,7 +381,8 @@ class Henrik:
         """最新 RECENT 試合（MODES のどれか、または全部）、新しい順。どれも ``match`` が返す形。
         新しい方の部分が無ければ一覧は無し（HenrikError）、古い方が無ければ短くなる。"""
         with ThreadPoolExecutor(2, thread_name_prefix="henrik-matches") as pool:
-            parts = [pool.submit(self._matches, region, name, tag, mode, start) for start in (0, PAGE)]
+            asked = self.carry(self._matches)
+            parts = [pool.submit(asked, region, name, tag, mode, start) for start in (0, PAGE)]
         found = parts[0].result()
         with contextlib.suppress(HenrikError):
             found = found + parts[1].result()
@@ -219,16 +435,35 @@ class Henrik:
 
     def has_player(self, name: str, tag: str, mode: str = "") -> bool:
         """プレイヤーのアカウント・ランク・試合が全部手元にあるか: あればページに呼び出しは要らない。"""
-        account = self.cache.get(("account", name.lower(), tag.lower()))
+        return self.player_state(name, tag, mode) == "kept"
+
+    def player_state(self, name: str, tag: str, mode: str = "") -> str:
+        """ "kept": プレイヤーページに要るものが全部手元にある。"stale": 全部あるが、どれかは期限切れの最後の答え
+        （ページはそれですぐ出して、新しいものをあとで差し込む）。"": どれか無い（HenrikDev を待つ）。"""
+
+        def find(key):
+            kept = self.cache.get(key)
+            if kept is not None:
+                return kept, True
+            if self.background:
+                last = self.lasts.get(key)
+                if last:
+                    return last[0], False
+            return None, False
+
+        account, fresh = find(("account", name.lower(), tag.lower()))
         if not isinstance(account, dict):
-            return False
+            return ""
         region = str(account.get("region") or "ap")
         name, tag = str(account.get("name") or name), str(account.get("tag") or tag)
         keys = [("mmr", region, name.lower(), tag.lower())]
         keys += [_matches_key(region, name, tag, mode, start) for start in (0, PAGE)]
         if shows_rr(mode):
             keys.append(("rr", region, name.lower(), tag.lower()))
-        return all(self.cache.get(key) is not None for key in keys)
+        found = [find(key) for key in keys]
+        if any(data is None for data, _ in found):
+            return ""
+        return "kept" if all(ok for _, ok in found) else "stale"
 
     def player_keys(self, region: str, name: str, tag: str, mode: str = "") -> list:
         """試合ごとに変わる、プレイヤーページが持つもの: ランク、RR、試合。"""
@@ -381,21 +616,31 @@ class Henrik:
         kept = self.cache.get(cache_key)
         if kept is not None:
             return kept
-        try:
-            return self._ask(cache_key, path, seconds, shape, trip, keep)
-        except HenrikError as error:
-            # HenrikDev が今は答えられない: エラーにせず、
-            # ページは前に出したものを出し続ける（「データを更新」を押した場合）か、その日の最後の答えを出す（``last``。
-            # 古さはページに出す）
-            spare = None
-            if error.kind in ("busy", "down"):
-                spare = self.spares.get(cache_key) or (self.lasts.get(cache_key) if last else None)
-            if spare is None:
-                raise
-            data, at = spare
-            self.cache.put(cache_key, data, FRESH_AFTER)
-            self.read_times.put(cache_key, at, FRESH_AFTER)
+        stale = self._stale(cache_key) if keep and last else None
+        if stale is not None:
+            data, at = stale
+            self.read_times.put(cache_key, at, FRESH_AFTER)  # ページの「N 分前のデータ」
+            self._refresh_later(cache_key, path, seconds, shape, trip)
             return data
+        with self._flight(cache_key):
+            kept = self.cache.get(cache_key)  # 待っている間にほかの人が読んだ
+            if kept is not None:
+                return kept
+            try:
+                return self._ask(cache_key, path, seconds, shape, trip, keep)
+            except HenrikError as error:
+                # HenrikDev が今は答えられない: エラーにせず、
+                # ページは前に出したものを出し続ける（「データを更新」を押した場合）か、その日の最後の答えを出す（``last``。
+                # 古さはページに出す）
+                spare = None
+                if error.kind in ("busy", "down"):
+                    spare = self.spares.get(cache_key) or (self.lasts.get(cache_key) if last else None)
+                if spare is None:
+                    raise
+                data, at = spare
+                self.cache.put(cache_key, data, FRESH_AFTER)
+                self.read_times.put(cache_key, at, FRESH_AFTER)
+                return data
 
     def _ask(self, cache_key, path: str, seconds: float, shape, trip: bool = True, keep: bool = True):
         """``trip``: 無応答と 520〜526 を HenrikDev 全体の問題とみなし、DOWN_WAIT の間ほかの呼び出しも止める。"""
@@ -406,11 +651,15 @@ class Henrik:
             raise HenrikError("down", self.down_detail)
         if not self.budget.take():
             raise HenrikError("busy")
-        status, body = self.fetch(BASE + path, {"Authorization": key, "Accept": "application/json"})
+        answer = self.fetch(BASE + path, {"Authorization": key, "Accept": "application/json"})
+        status, body = answer
+        self._rate(status, net.headers_of(answer))
         if 500 <= status < 520 and self.budget.take():
             # HenrikDev 自身の一時的な問題（502、503、504 は出たり消えたりする）: もう 1 回聞く。
             # 10 秒の無応答と 520〜526 のあとは聞き直さない（2 回目の 10 秒で倍になるだけ）
-            status, body = self.fetch(BASE + path, {"Authorization": key, "Accept": "application/json"})
+            answer = self.fetch(BASE + path, {"Authorization": key, "Accept": "application/json"})
+            status, body = answer
+            self._rate(status, net.headers_of(answer))
         if trip and (status == 0 or 520 <= status <= 526):
             # 1 人のプレイヤーではなく HenrikDev 全体の問題: しばらく誰の分も聞かない
             self.down_until = time.time() + DOWN_WAIT
@@ -437,6 +686,7 @@ class Henrik:
         self.read_times.put(cache_key, time.time(), seconds)  # 読んだ時刻: プレイヤーページに出す
         # 横にも残す: あとで HenrikDev が答えないとき、エラーの代わりにこれを出す
         self.lasts.put(cache_key, (data, time.time()), LAST_KEEP)
+        self._changed()
         return data
 
 

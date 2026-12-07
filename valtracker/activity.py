@@ -18,8 +18,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import json
+import os
+import pickle
 import random
 import sqlite3
 import statistics
@@ -316,6 +319,57 @@ class Activity:
         self._pruned = 0.0
         #: 最近の試合で見たプレイヤー（コレクター用）: (region, puuid, tier)。メモリだけ
         self.candidates: list[tuple[str, str, int]] = []
+        #: 集計と物差しをディスクに残す: 再起動（更新のたび）のあと、最初の訪問者が集計の作り直し（VM で /maps
+        #: 123 秒、2026-12-07）を待たず、前の数字ですぐ答えて裏で作り直す
+        self.saved_path = Path(folder) / "summaries.pickle"
+        self._saving = threading.Lock()
+        self._load_saved()
+
+    def _load_saved(self) -> None:
+        try:
+            with open(self.saved_path, "rb") as file:
+                saved = pickle.load(file)  # noqa: S301 - このサーバー自身が instance/ に書いたもの
+            summaries, sticks = saved["summaries"], saved["sticks"]
+        except (
+            OSError,
+            pickle.PickleError,
+            EOFError,
+            AttributeError,
+            ImportError,
+            IndexError,
+            KeyError,
+            TypeError,
+            ValueError,
+        ):
+            return
+        if isinstance(summaries, dict):
+            # 版を -1 に: 試合の数の版はプロセスごとに 0 から数えるので、読んだ集計は必ず 1 度作り直す
+            self._summary = {
+                key: (float(kept[0]), -1, kept[2])
+                for key, kept in summaries.items()
+                if isinstance(key, tuple) and isinstance(kept, tuple) and len(kept) == 3
+            }
+        if isinstance(sticks, tuple) and len(sticks) == 2 and isinstance(sticks[1], dict):
+            self._yardsticks = (float(sticks[0]), sticks[1])
+
+    def save_summaries(self) -> None:
+        """今の集計と物差しを書く（書き終えてから入れ替える）。裏のスレッドから。"""
+        if not self.behind:
+            return
+        temporary = self.saved_path.with_suffix(f".{threading.get_ident()}.tmp")  # 2 つのスレッドが同時に書いても
+        try:
+            with self._saving, open(temporary, "wb") as file:
+                pickle.dump(
+                    {"summaries": dict(self._summary), "sticks": self._yardsticks},
+                    file,
+                    protocol=pickle.HIGHEST_PROTOCOL,
+                )
+            with self._saving:
+                os.replace(temporary, self.saved_path)
+        except (OSError, pickle.PickleError, TypeError, AttributeError) as error:
+            with contextlib.suppress(OSError):
+                temporary.unlink()
+            print(f"VAL Tracker: 集計を保存できませんでした: {error!r}", flush=True)
 
     def _connect(self) -> sqlite3.Connection:
         if self._db is None:
@@ -610,9 +664,15 @@ class Activity:
     def _rebuild(self) -> None:
         while True:
             with self._waiting_lock:
-                if not self._waiting:
+                done = not self._waiting
+                if done:
                     self._rebuilder = None
-                    return
+            if done:
+                self.save_summaries()  # 作り直しが一段落: 次の再起動のために
+                return
+            with self._waiting_lock:
+                if not self._waiting:
+                    continue
                 key, build = next(iter(self._waiting.items()))
             try:
                 with self._building:
@@ -996,6 +1056,7 @@ class Activity:
             try:
                 if self._yardsticks is kept:
                     self._yardsticks = (self.clock(), self._read_sticks())
+                    self.save_summaries()
             finally:
                 self._sticks_building.release()
 

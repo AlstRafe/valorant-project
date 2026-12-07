@@ -3,8 +3,11 @@
 
 from __future__ import annotations
 
+import contextlib
 import math
+import queue
 import re
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
@@ -692,6 +695,39 @@ def _acts(seasons: list) -> list[dict]:
     return acts
 
 
+#: サイトで、見た試合を数字とアーカイブに入れる裏のスレッドの待ち行列（ページはディスクへの書き込みを待たない。
+#: VM のディスクはスワップで混み、集計の作り直しが同じ書き込みのロックを持つと 10 秒以上待っていた）
+_writes: queue.Queue = queue.Queue(maxsize=32)
+_writer: list[threading.Thread] = []
+_writer_lock = threading.Lock()
+
+
+def _write_loop() -> None:
+    while True:
+        activity, archive, listed, puuid = _writes.get()
+        try:
+            activity.seen(listed, puuid)
+            archive.keep(listed, "henrik")
+        except Exception as error:  # 数字はおまけ: 1 回の失敗で書き込みを止めない
+            print(f"VAL Tracker: 試合を残せませんでした: {error!r}", flush=True)
+
+
+def _record(listed: list, puuid: str, wait: bool = False) -> None:
+    """読んだ試合を数字（activity）とアーカイブに入れる。サイトでは裏で（``wait``: 通算のようにすぐアーカイブから
+    読むページは待つ。テストと PC アプリもその場で）。行列がいっぱいなら今回は入れない（次に見たときに入る）。"""
+    activity, archive = current_app.config["VAL_ACTIVITY"], current_app.config["VAL_ARCHIVE"]
+    if wait or not activity.behind:
+        activity.seen(listed, puuid)
+        archive.keep(listed, "henrik")
+        return
+    with _writer_lock:
+        if not _writer:
+            _writer.append(threading.Thread(target=_write_loop, name="match-writer", daemon=True))
+            _writer[0].start()
+    with contextlib.suppress(queue.Full):
+        _writes.put_nowait((activity, archive, listed, puuid))
+
+
 def player_page(
     name: str, tag: str, mode: str = "", fresh: bool = False, span: str = "", page: int = 1, act: str = ""
 ) -> tuple[dict, int]:
@@ -711,9 +747,10 @@ def player_page(
     if fresh:
         henrik.forget_player(region, name, tag, mode)
     with ThreadPoolExecutor(3, thread_name_prefix="henrik") as pool:
-        asked_mmr = pool.submit(henrik.mmr, region, name, tag)
-        asked_matches = pool.submit(henrik.matches, region, name, tag, mode)
-        asked_rr = pool.submit(henrik.rr_changes, region, name, tag) if shows_rr(mode) else None
+        # 頼み方（期限切れの答えでよいか: henrik.asking）をほかのスレッドにも
+        asked_mmr = pool.submit(henrik.carry(henrik.mmr), region, name, tag)
+        asked_matches = pool.submit(henrik.carry(henrik.matches), region, name, tag, mode)
+        asked_rr = pool.submit(henrik.carry(henrik.rr_changes), region, name, tag) if shows_rr(mode) else None
     try:
         mmr = asked_mmr.result()
     except HenrikError:
@@ -727,8 +764,7 @@ def player_page(
     rows, matches_problem, spots = [], "", {}
     try:
         listed = asked_matches.result()
-        current_app.config["VAL_ACTIVITY"].seen(listed, str(account.get("puuid") or ""))
-        current_app.config["VAL_ARCHIVE"].keep(listed, "henrik")
+        _record(listed, str(account.get("puuid") or ""), wait=bool(span))
         for match in listed:
             found = stats.find_player(match, str(account.get("puuid") or ""), name, tag)
             if found:
@@ -1329,10 +1365,19 @@ def register(app: Flask) -> None:
         if not split_riot_id(f"{name}#{tag}"):
             abort(404)
         henrik, mode, fresh = current_app.config["VAL_HENRIK"], _mode(), bool(request.args.get("fresh"))
-        kept = henrik.has_player(name, tag, mode) and not fresh
-        if request.args.get("full") or not henrik.key() or kept:  # すぐ答える
-            values, status = player_page(name, tag, mode, fresh, _span(), _page(), _act())
+        state = "" if fresh else henrik.player_state(name, tag, mode)
+        full = bool(request.args.get("full"))
+        if full or not henrik.key() or state == "kept":  # すぐ答える
+            with henrik.asking("fresh" if full else None):
+                values, status = player_page(name, tag, mode, fresh, _span(), _page(), _act())
             return render_template("player.html", **values), status
+        if state == "stale":
+            # 前に読んだ戦績ですぐ出し（HenrikDev は数秒、まだ持っていない試合ごとに長くなる）、裏で読み直したものを
+            # ページのスクリプトが差し込む（player_part）
+            with henrik.asking("stale"):
+                values, status = player_page(name, tag, mode, False, _span(), _page(), _act())
+            if status == 200:
+                return render_template("player.html", **values, stale=True, act_asked=_act(), page=_page())
         return render_template(
             "player.html",
             name=name,
@@ -1351,7 +1396,8 @@ def register(app: Flask) -> None:
         if not split_riot_id(f"{name}#{tag}"):
             abort(404)
         start = time.monotonic()
-        values, status = player_page(name, tag, _mode(), bool(request.args.get("fresh")), _span(), _page(), _act())
+        with current_app.config["VAL_HENRIK"].asking("fresh"):  # 期限切れの答えではなく、新しいものを待つ
+            values, status = player_page(name, tag, _mode(), bool(request.args.get("fresh")), _span(), _page(), _act())
         response = make_response(render_template("_player.html", **values), status)
         response.headers["Cache-Control"] = "no-store"
         if status == 503:

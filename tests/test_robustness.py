@@ -57,7 +57,16 @@ class NetTest(unittest.TestCase):
     """途中で切れた答え（IncompleteRead）や壊れた答え（BadStatusLine）は OSError ではない: 答え無しにする。"""
 
     def test_a_cut_off_answer_is_no_answer(self):
-        with mock.patch("urllib.request.urlopen", side_effect=http.client.IncompleteRead(b"half")):
+        with (
+            mock.patch.object(net, "_direct", return_value=False),
+            mock.patch("urllib.request.urlopen", side_effect=http.client.IncompleteRead(b"half")),
+        ):
+            self.assertEqual(net.fetch("https://example.com/"), (0, b""))
+        # 使い回す接続の方も（プロキシの無い VM と CI）
+        cut = mock.Mock()
+        cut.return_value.getresponse.side_effect = http.client.IncompleteRead(b"half")
+        net._pool.clear()
+        with mock.patch.object(net, "_direct", return_value=True), mock.patch("http.client.HTTPSConnection", cut):
             self.assertEqual(net.fetch("https://example.com/"), (0, b""))
         broken = mock.Mock()
         broken.open.side_effect = http.client.BadStatusLine("nonsense")

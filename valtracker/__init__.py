@@ -55,7 +55,8 @@ def create_app(
     instance = Path(instance) if instance is not None else paths.INSTANCE
     app = Flask(__name__, instance_path=str(instance))
     app.config["VAL_SETTINGS"] = settings = Settings(instance)
-    app.config["VAL_HENRIK"] = Henrik(settings.henrik_key, fetch)
+    app.config["VAL_HENRIK"] = henrik = Henrik(settings.henrik_key, fetch)
+    henrik.keep_on_disk(instance / "henrik-lasts.pickle")  # 再起動の前に読んだ答え（henrik.STALE）
     app.config["VAL_RIOT_WEB"] = RiotWeb(fetch)
     app.config["VAL_CONTENT"] = Content(instance, fetch)
     app.config["VAL_MEDIA"] = Media(instance, fetch)
@@ -124,6 +125,8 @@ def create_app(
         if not app.testing:
             # サイト: 古くなった集計は裏で作り直す（ページは前の数字ですぐ答える）
             activity.behind = local is None
+            # 期限切れの HenrikDev の答えはすぐ出して裏で読み直す（henrik.STALE）、最後の答えをディスクに残す
+            henrik.background = True
             collector.start()  # 1 回だけ。最初に見るまで COLLECT_SECONDS 待つ
             filler.start()  # 1 回だけ。プレイヤーの通算が求められるまで待つ
             activity.warm()  # 最初のプレイヤー・試合ページが物差しを読む 30 秒を待たないように

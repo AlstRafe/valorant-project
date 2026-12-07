@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-07",
+      "kind": "better",
+      "pr": [89],
+      "ja": "戦績ページが速くなりました。一度見たプレイヤーは前に読んだ戦績をすぐ出し、新しい試合はその場で差し込みます。サイトの更新のあとも待たずに開き、マップやサーバーの数字もすぐ出ます。混雑で読めないことも減らしました。",
+      "ko": "전적 페이지가 빨라졌습니다. 한 번 본 플레이어는 이전에 읽은 전적을 바로 보여 주고, 새 경기는 그 자리에서 추가합니다. 사이트 업데이트 후에도 기다리지 않고 열리며, 맵과 서버 수치도 바로 나옵니다. 혼잡으로 읽지 못하는 경우도 줄였습니다.",
+      "en-GB": "Player pages are faster. A player you have looked at before appears at once from the last read, and new matches are added in place. Pages open without a wait after a site update, map and server numbers appear straight away, and 'busy' errors are rarer.",
+      "zh-TW": "戰績頁面變快了。看過的玩家會先顯示上次讀到的戰績，新的對戰再直接補上。網站更新後也不用等待，地圖與伺服器的數字會立刻出現，也減少了因忙碌而讀不到的情況。"
+    },
+    {
+      "day": "2026-12-07",
       "kind": "new",
       "pr": [88],
       "ja": "プレイヤーページに「時間帯と連戦」を足しました。時間帯・曜日ごとの勝率と K/D、続けて遊んだときに何試合目から勝率が落ちるか、負けた直後の勝率がわかります（アクトと通算で、勝ち負けのある試合が 10 以上のとき）。",

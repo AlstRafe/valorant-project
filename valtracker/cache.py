@@ -90,12 +90,20 @@ class Budget:
         self.count, self.seconds, self.clock = count, seconds, clock
         self._calls: list[float] = []
         self._lock = threading.Lock()
+        #: この時刻（clock）までは呼ばない: あちら（HenrikDev）が残りは無いと言った（hold）
+        self._held = 0.0
+
+    def hold(self, seconds: float) -> None:
+        """``seconds`` 秒は呼ばない（HenrikDev の 429 や「残り 0 回」: こちらの数え方より正しい。HenrikDev は
+        1 回の問い合わせに、あちらが Riot に聞いた回数も足して数える）。"""
+        with self._lock:
+            self._held = max(self._held, self.clock() + max(0.0, min(float(seconds), 3600.0)))
 
     def take(self) -> bool:
         with self._lock:
             now = self.clock()
             self._calls = [at for at in self._calls if at > now - self.seconds]
-            if len(self._calls) >= self.count:
+            if now < self._held or len(self._calls) >= self.count:
                 return False
             self._calls.append(now)
             return True
@@ -105,13 +113,16 @@ class Budget:
         with self._lock:
             now = self.clock()
             self._calls = [at for at in self._calls if at > now - self.seconds]
+            held = max(0.0, self._held - now)
             if len(self._calls) < self.count:
-                return 0.0
-            return max(0.0, self._calls[0] + self.seconds - now)
+                return held
+            return max(held, self._calls[0] + self.seconds - now)
 
     def room(self) -> int:
         """今あと何回呼べるか。"""
         with self._lock:
             now = self.clock()
             self._calls = [at for at in self._calls if at > now - self.seconds]
+            if now < self._held:
+                return 0
             return self.count - len(self._calls)

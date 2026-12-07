@@ -178,6 +178,19 @@
     var box = document.getElementById("player");
     if (!box) return;
     var address = box.getAttribute("data-part");
+    var checking = box.getAttribute("data-stale");
+    if (address && checking) {
+      // 前に読んだ戦績を出している: 新しいものを裏で頼み、来たら差し替える（来なければそのまま）
+      var read = document.getElementById("read-at");
+      if (read) {
+        var note = document.createElement("span");
+        note.className = "checking";
+        note.setAttribute("role", "status");
+        note.textContent = " · " + checking;
+        read.appendChild(note);
+      }
+      box.setAttribute("aria-busy", "true");
+    }
     if (address) load(box, address, "");
     // モードの絞り込み: 変わるのは試合だけなので、頼み直すのも試合だけ（アカウントとランクはそのまま）。
     box.addEventListener("click", function (e) {
@@ -233,10 +246,22 @@
     }
   }
 
+  // 前に読んだ戦績を出したまま、新しいものを待つのをやめる（「確認中」を消す）。
+  function quiet() {
+    var box = document.getElementById("player");
+    if (!box) return;
+    box.removeAttribute("data-part");
+    box.removeAttribute("data-stale");
+    box.removeAttribute("aria-busy");
+    var note = box.querySelector(".checking");
+    if (note) note.remove();
+  }
+
   // page: 訪問者が絞り込みで選んだアドレス（最初の読み込みなら ""）。
   function load(box, address, page, tries) {
     function failed() {
       if (page) return location.assign(page); // そのモードの普通のページ
+      if (box.getAttribute("data-stale")) return quiet(); // 前の戦績を出したまま
       var wait = box.querySelector(".wait");
       if (!wait) return location.reload(); // すでに出しているページでの「データを更新」
       wait.textContent = box.getAttribute("data-failed");
@@ -248,6 +273,11 @@
       .then(function (answer) {
         // プレイヤーがいない、HenrikDev が混んでいるのもページの一部（404、503）で、その文つき
         if (answer.status >= 500 && answer.status !== 503) throw new Error(String(answer.status));
+        // 前の戦績を出している: 混雑やエラーのページで置き換えない
+        if (!page && box.getAttribute("data-stale") && answer.status !== 200) {
+          quiet();
+          return null;
+        }
         // 混んでいる（呼び出しの予算が空くまで）: 最初の読み込みなら、言われた秒数のあとに 3 回まで自動で読み直す
         var after = parseInt(answer.headers.get("Retry-After") || "", 10);
         var wait = !page && box.querySelector(".wait span:last-child");
@@ -272,6 +302,7 @@
         } else {
           box.innerHTML = html;
           box.removeAttribute("data-part");
+          box.removeAttribute("data-stale");
           box.removeAttribute("aria-busy");
           profile();
           if (/[?&]fresh=/.test(location.search)) {
