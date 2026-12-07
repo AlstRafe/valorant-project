@@ -18,6 +18,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import itertools
 import json
 import os
@@ -321,6 +322,7 @@ class Activity:
         #: 集計と物差しをディスクに残す: 再起動（更新のたび）のあと、最初の訪問者が集計の作り直し（VM で /maps
         #: 123 秒、2026-12-07）を待たず、前の数字ですぐ答えて裏で作り直す
         self.saved_path = Path(folder) / "summaries.pickle"
+        self._saving = threading.Lock()
         self._load_saved()
 
     def _load_saved(self) -> None:
@@ -354,16 +356,19 @@ class Activity:
         """今の集計と物差しを書く（書き終えてから入れ替える）。裏のスレッドから。"""
         if not self.behind:
             return
-        temporary = self.saved_path.with_suffix(".tmp")
+        temporary = self.saved_path.with_suffix(f".{threading.get_ident()}.tmp")  # 2 つのスレッドが同時に書いても
         try:
-            with open(temporary, "wb") as file:
+            with self._saving, open(temporary, "wb") as file:
                 pickle.dump(
                     {"summaries": dict(self._summary), "sticks": self._yardsticks},
                     file,
                     protocol=pickle.HIGHEST_PROTOCOL,
                 )
-            os.replace(temporary, self.saved_path)
+            with self._saving:
+                os.replace(temporary, self.saved_path)
         except (OSError, pickle.PickleError, TypeError, AttributeError) as error:
+            with contextlib.suppress(OSError):
+                temporary.unlink()
             print(f"VAL Tracker: 集計を保存できませんでした: {error!r}", flush=True)
 
     def _connect(self) -> sqlite3.Connection:

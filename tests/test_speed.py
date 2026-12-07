@@ -156,6 +156,7 @@ class ArchiveKnownTest(unittest.TestCase):
             self.assertEqual(archive.keep([match]), 1)
             with mock.patch("valtracker.archive._pack", side_effect=AssertionError("packed again")):
                 self.assertEqual(archive.keep([match]), 0)
+            archive._db.close()  # Windows: 開いたファイルは消せない
 
 
 class PlayerPageTest(unittest.TestCase):

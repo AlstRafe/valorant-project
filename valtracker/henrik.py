@@ -192,6 +192,7 @@ class Henrik:
         self.saved_to = None
         self._dirty = False
         self._saver: threading.Thread | None = None
+        self._save_lock = threading.Lock()
 
     @contextlib.contextmanager
     def asking(self, mode: str | None):
@@ -297,12 +298,15 @@ class Henrik:
             for key, (_, value) in listed:
                 if isinstance(key, tuple) and key and key[0] in PERSIST:
                     items.append((key, value[0], value[1]))
-        temporary = f"{self.saved_to}.tmp"
+        temporary = f"{self.saved_to}.{threading.get_ident()}.tmp"
         try:
-            with open(temporary, "wb") as file:
-                pickle.dump(items, file, protocol=pickle.HIGHEST_PROTOCOL)
-            os.replace(temporary, self.saved_to)
-        except OSError as error:
+            with self._save_lock:
+                with open(temporary, "wb") as file:
+                    pickle.dump(items, file, protocol=pickle.HIGHEST_PROTOCOL)
+                os.replace(temporary, self.saved_to)
+        except (OSError, pickle.PickleError) as error:
+            with contextlib.suppress(OSError):
+                os.remove(temporary)
             print(f"VAL Tracker: HenrikDev の答えを保存できませんでした: {error!r}", flush=True)
 
     def _changed(self) -> None:
