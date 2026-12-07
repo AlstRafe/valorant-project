@@ -2249,9 +2249,39 @@ TEXTS = {
         "en-GB": "Nothing yet. Each day you open the Store page is kept here.",
         "zh-TW": "尚無紀錄。開啟商店頁面後就會記錄。",
     },
+    "試合が見つかりません。古い試合や終わったばかりの試合は、取得元にまだ無いことがあります。": {
+        "ko": "경기를 찾을 수 없습니다. 오래된 경기나 방금 끝난 경기는 아직 데이터 출처에 없을 수 있습니다.",
+        "en-GB": "Match not found. Old matches, and ones that have only just ended, may not be at the source yet.",
+        "zh-TW": "找不到這場對戰。很舊或剛結束的對戰，資料來源可能還沒有。",
+    },
+    "VAL Tracker はすでに起動しています（タスクバーを確認してください）。": {
+        "ko": "VAL Tracker가 이미 실행 중입니다(작업 표시줄을 확인하세요).",
+        "en-GB": "VAL Tracker is already open (see the taskbar).",
+        "zh-TW": "VAL Tracker 已在執行中（請查看工作列）。",
+    },
+    "ブラウザーで開きました。OK を押すと VAL Tracker を終了します。": {
+        "ko": "브라우저에서 열었습니다. 확인을 누르면 VAL Tracker를 종료합니다.",
+        "en-GB": "Opened in the browser. Press OK to close VAL Tracker.",
+        "zh-TW": "已在瀏覽器中開啟。按「確定」即結束 VAL Tracker。",
+    },
+    "アプリのウィンドウを開けませんでした。Microsoft Edge WebView2 Runtime が見つかりません。": {
+        "ko": "앱 창을 열 수 없습니다. Microsoft Edge WebView2 Runtime을 찾을 수 없습니다.",
+        "en-GB": "The app's window could not be opened: Microsoft Edge WebView2 Runtime was not found.",
+        "zh-TW": "無法開啟應用程式視窗：找不到 Microsoft Edge WebView2 Runtime。",
+    },
+    "アプリのウィンドウを開けませんでした。必要な部品を読み込めません。\nログ: {log}": {
+        "ko": "앱 창을 열 수 없습니다. 필요한 구성 요소를 불러올 수 없습니다.\n로그: {log}",
+        "en-GB": "The app's window could not be opened: its parts could not be loaded.\nLog: {log}",
+        "zh-TW": "無法開啟應用程式視窗：無法載入必要的元件。\n記錄檔：{log}",
+    },
+    "代わりにブラウザーで開きますか？「いいえ」を選ぶと、何も開かずに終了します。": {
+        "ko": "대신 브라우저에서 열까요? '아니요'를 고르면 아무것도 열지 않고 종료합니다.",
+        "en-GB": "Open in the browser instead? No: the app closes and opens nothing.",
+        "zh-TW": "要改用瀏覽器開啟嗎？選「否」則不開啟任何東西並結束。",
+    },
     "{count} 回目": {
         "ko": "{count}번째",
-        "en-GB": "{count}th time",
+        "en-GB": "Seen {count} times",
         "zh-TW": "第 {count} 次",
     },
     "欲しい": {
@@ -2266,7 +2296,7 @@ TEXTS = {
     },
     "「n 回目」は記録の中で並んだ回数。日付は日本時間 9:00 区切りです。": {
         "ko": "'n번째'는 기록 안에서 등장한 횟수. 날짜는 상점이 바뀌는 한국 시간 9:00(UTC 0:00) 기준입니다.",
-        "en-GB": "'nth time' counts appearances within these records. A store day starts when the store resets, at 00:00 UTC.",
+        "en-GB": "'Seen n times' counts appearances within these records. A store day starts when the store resets, at 00:00 UTC.",
         "zh-TW": "「第 n 次」是在這些紀錄中出現的次數。日期以商店更新的台灣時間 8:00（UTC 0:00）為界。",
     },
     "所持": {

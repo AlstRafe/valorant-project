@@ -35,6 +35,10 @@ class TTLCache:
         with self._lock:
             self._items.pop(key, None)
 
+    def clear(self) -> None:
+        with self._lock:
+            self._items.clear()
+
     def __len__(self) -> int:
         return len(self._items)
 
@@ -61,6 +65,10 @@ class SplitCache:
         self.heavy = frozenset(heavy)
         self.light = TTLCache(size, clock)
         self.heavy_box = TTLCache(heavy_size, clock)
+
+    def clear(self) -> None:
+        self.light.clear()
+        self.heavy_box.clear()
 
     def _box(self, key) -> TTLCache:
         kind = key[0] if isinstance(key, tuple) and key else key
@@ -92,6 +100,14 @@ class Budget:
         self._lock = threading.Lock()
         #: この時刻（clock）までは呼ばない: あちら（HenrikDev）が残りは無いと言った（hold）
         self._held = 0.0
+        #: あちらが言った残り回数と、それが戻る時刻（note）: こちらの数え方より少なければ room はこちら
+        self._remote: tuple[float, float] | None = None
+
+    def note(self, remaining: float, reset: float | None) -> None:
+        """HenrikDev が言った残り回数（X-RateLimit-Remaining）と戻るまでの秒数。裏の仕事（room を見るもの）は
+        これで、あちらの数え方（試合 1 つごとに Riot への 1 回も数える）で先に引く。"""
+        with self._lock:
+            self._remote = (max(0.0, float(remaining)), self.clock() + max(1.0, min(float(reset or 60), 3600.0)))
 
     def hold(self, seconds: float) -> None:
         """``seconds`` 秒は呼ばない（HenrikDev の 429 や「残り 0 回」: こちらの数え方より正しい。HenrikDev は
@@ -106,6 +122,8 @@ class Budget:
             if now < self._held or len(self._calls) >= self.count:
                 return False
             self._calls.append(now)
+            if self._remote and now < self._remote[1]:
+                self._remote = (max(0.0, self._remote[0] - 1), self._remote[1])
             return True
 
     def wait(self) -> float:
@@ -125,4 +143,7 @@ class Budget:
             self._calls = [at for at in self._calls if at > now - self.seconds]
             if now < self._held:
                 return 0
-            return self.count - len(self._calls)
+            mine = self.count - len(self._calls)
+            if self._remote and now < self._remote[1]:
+                return min(mine, int(self._remote[0]))
+            return mine

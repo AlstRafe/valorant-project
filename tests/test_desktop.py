@@ -760,6 +760,7 @@ class NoWindowTest(unittest.TestCase):
                 self.subTest(why=why),
                 mock.patch.object(desktop, "ask", return_value=False) as asked,
                 mock.patch.object(desktop.webbrowser, "open") as opened,
+                mock.patch.object(desktop, "dialog_lang", return_value="ja"),
             ):
                 self.assertFalse(desktop.in_browser("http://127.0.0.1:1/live", why, log, built=True))
                 opened.assert_not_called()
@@ -794,6 +795,23 @@ class NoWindowTest(unittest.TestCase):
             self.assertEqual(desktop.window("http://127.0.0.1:1/live", Path(folder)), desktop.NO_PART)
         self.assertIn("no window: ", out.getvalue())
         self.assertNotIn("WebView2", desktop.IN_BROWSER, "the box after the browser opened guesses nothing")
+
+
+class DialogLanguageTest(unittest.TestCase):
+    """メッセージボックスは日本語だけではなく、Windows の表示言語で（ページがまだ無いので cookie は読めない）。"""
+
+    @unittest.skipIf(sys.platform == "win32", "LANG is not read on Windows")
+    def test_the_system_language_picks_the_words(self):
+        for system, lang in (("ko_KR.UTF-8", "ko"), ("zh_TW.UTF-8", "zh-TW"), ("de_DE.UTF-8", "en-GB"), ("C", "en-GB")):
+            with self.subTest(system=system), mock.patch.dict(os.environ, {"LANG": system, "LC_ALL": ""}):
+                self.assertEqual(desktop.dialog_lang(), lang)
+        with mock.patch.dict(os.environ, {"LANG": "en_GB.UTF-8", "LC_ALL": ""}):
+            self.assertEqual(desktop.said(desktop.ALREADY_OPEN), "VAL Tracker is already open (see the taskbar).")
+            self.assertIn("Log: x.log", desktop.said(desktop.NO_WINDOW[desktop.NO_PART], log="x.log"))
+
+    def test_windows_language_ids(self):
+        self.assertEqual(desktop.WINDOWS_LANGS[0x0404], "zh-TW")
+        self.assertNotIn(0x0804, desktop.WINDOWS_LANGS, "Simplified Chinese gets English")
 
 
 class OpenedTwiceTest(unittest.TestCase):

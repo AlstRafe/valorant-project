@@ -343,6 +343,7 @@ class Henrik:
             number("x-ratelimit-reset"),
         )
         if remaining is not None:
+            self.budget.note(remaining, reset)
             self.limits = {"limit": limit, "remaining": remaining, "reset": reset, "at": time.time()}
             if limit and int(limit) != self._said_limit:
                 self._said_limit = int(limit)

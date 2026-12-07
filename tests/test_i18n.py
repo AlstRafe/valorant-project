@@ -5,7 +5,7 @@ import re
 import unittest
 from pathlib import Path
 
-from valtracker import checkup, crosshair, i18n, smurf, weapons
+from valtracker import checkup, crosshair, desktop, i18n, smurf, weapons
 from valtracker.collection import TABS
 from valtracker.compare import LINES
 from valtracker.live import STATE_WORDS
@@ -20,7 +20,7 @@ from valtracker.owner import (
 )
 from valtracker.skinlib import LEVEL_ITEMS
 from valtracker.tools import CLOCKS, PARTY_WORDS, REGION_NAMES
-from valtracker.views import BUYS, CLUSTERS, ENDINGS, FAILURES, LOBBY_LABELS, QUEUES, RIOT_FAILURES
+from valtracker.views import BUYS, CLUSTERS, ENDINGS, FAILURES, LOBBY_LABELS, MATCH_NOT_FOUND, QUEUES, RIOT_FAILURES
 from valtracker.world import CATEGORIES
 
 PACKAGE = Path(__file__).resolve().parent.parent / "valtracker"
@@ -56,6 +56,8 @@ def used_texts() -> set[str]:
     found.update(text for _, visitor, owner in FAILURES.values() for text in (visitor, owner) if text)
     found.update(("自動", "オフ", "オン"))
     found.update(RIOT_FAILURES.values())
+    found.add(MATCH_NOT_FOUND)
+    found.update(desktop.DIALOGS)
     found.update(TABS.values())
     found.update(STATE_WORDS.values())
     found.update(EQUIP_SAID.values())

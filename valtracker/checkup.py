@@ -19,7 +19,7 @@ import re
 import sys
 from pathlib import Path
 
-from valtracker import friends
+from valtracker import friends, i18n
 from valtracker.henrik import REGIONS, HenrikError
 from valtracker.localclient import moment
 from valtracker.riot import RiotError
@@ -103,6 +103,8 @@ WHERE = {
     "ingame": "対戦中",
     "": "VALORANT 未起動",
 }
+#: 文の {where} {shape} に入る、訳す言葉。
+WORDS = frozenset((*SHAPES.values(), *WHERE.values(), *friends.WORDS.values()))
 _ID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
 _LONG = re.compile(r"[A-Za-z0-9_\-+/]{40,}")
 
@@ -325,6 +327,12 @@ def run(app, far: bool, lang: str = "ja") -> list[dict]:
     if far:
         groups += [("riot", riot_items(app.config["VAL_RIOT"])), ("others", other_items(app, lang, _site))]
     groups.append(("app", app_items(app)))
+    for _, items in groups:  # 文に入れる言葉（居場所、プレゼンスの形）もページの言語で
+        for item in items:
+            item["values"] = {
+                name: i18n.text(lang, value) if isinstance(value, str) and value in WORDS else value
+                for name, value in item["values"].items()
+            }
     return [{"key": key, "name": GROUPS[key], "items": items} for key, items in groups]
 
 

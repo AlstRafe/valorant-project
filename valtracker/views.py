@@ -117,6 +117,9 @@ FAILURES = {
     ),
 }
 
+#: 試合が取得元に無い（古い試合、まだ載っていない試合、間違った ID）。
+MATCH_NOT_FOUND = "試合が見つかりません。古い試合や終わったばかりの試合は、取得元にまだ無いことがあります。"
+
 #: 持ち主の Riot アカウントを読めなかった理由（riot_failure: ページの言語で）。
 RIOT_FAILURES = {
     "nologin": "Riot アカウントが未連携です。設定から連携してください。",
@@ -1419,8 +1422,8 @@ def register(app: Flask) -> None:
             both = _own_match(region, match_id)
             if both is None:
                 status, problem, settings_link = failure_info(error.kind)
-                if error.kind == "notfound":
-                    abort(404)
+                if error.kind == "notfound":  # 「プレイヤーが見つかりません」ではなく、試合のこととして
+                    status, problem = 404, tr(MATCH_NOT_FOUND)
                 return render_template("match.html", problem=problem, settings_link=settings_link), status
             kept, found = both
             own = True
