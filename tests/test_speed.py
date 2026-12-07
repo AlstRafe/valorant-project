@@ -145,6 +145,17 @@ class SummariesOnDiskTest(unittest.TestCase):
             self.assertEqual(again._yardsticks[1][""][1], 5)
 
 
+class FirstYardsticksTest(unittest.TestCase):
+    def test_site_does_not_wait_for_the_first_yardsticks(self):
+        with tempfile.TemporaryDirectory() as folder:
+            activity = Activity(Path(folder))
+            activity.behind = True
+            with mock.patch.object(Activity, "_read_sticks", side_effect=AssertionError("read in the page")):
+                with mock.patch.object(Activity, "warm") as warm:
+                    self.assertEqual(activity._sticks(""), ({}, 0))
+            self.assertTrue(warm.called)
+
+
 class ArchiveKnownTest(unittest.TestCase):
     def test_a_match_kept_once_is_not_packed_again(self):
         with tempfile.TemporaryDirectory() as folder:
