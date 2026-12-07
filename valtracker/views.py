@@ -731,6 +731,34 @@ def _record(listed: list, puuid: str, wait: bool = False) -> None:
         _writes.put_nowait((activity, archive, listed, puuid))
 
 
+#: 持ち主の一覧（/people）の最大人数: app.js の RECENT_MAX、FAVORITES_MAX と同じ。
+PEOPLE_MAX = {"favorites": 50, "recent": 8}
+
+
+def clean_people(value, most: int) -> list[dict]:
+    """ブラウザーから来た一覧の、Riot ID として正しい人だけ（ランクの名前と、こちらの絵のアドレスと、見た時刻つき）。"""
+    found: list[dict] = []
+    for item in value if isinstance(value, list) else []:
+        if not isinstance(item, dict) or not split_riot_id(f"{item.get('name')}#{item.get('tag')}"):
+            continue
+        person = {"name": str(item["name"]), "tag": str(item["tag"])}
+        if isinstance(item.get("rank"), str) and len(item["rank"]) <= 40:
+            person["rank"] = item["rank"]
+        icon = item.get("icon")
+        if isinstance(icon, str) and len(icon) <= 300 and icon.startswith("/") and not icon.startswith("//"):
+            person["icon"] = icon
+        at = item.get("at")
+        if isinstance(at, (int, float)) and not isinstance(at, bool) and 0 <= at < 1e14:
+            person["at"] = int(at)
+        if not any(
+            p["name"].lower() == person["name"].lower() and p["tag"].lower() == person["tag"].lower() for p in found
+        ):
+            found.append(person)
+        if len(found) >= most:
+            break
+    return found
+
+
 def player_page(
     name: str, tag: str, mode: str = "", fresh: bool = False, span: str = "", page: int = 1, act: str = ""
 ) -> tuple[dict, int]:
@@ -747,6 +775,8 @@ def player_page(
         return {"name": name, "tag": tag, "problem": problem, "settings_link": settings_link, "account": None}, status
     region = str(account.get("region") or "ap")
     name, tag = str(account.get("name") or name), str(account.get("tag") or tag)
+    # 検索された: この人の通算はここから 7 日残す（store.py、どの端末から開いても）
+    current_app.config["VAL_ARCHIVE"].searched(str(account.get("puuid") or "").lower())
     if fresh:
         henrik.forget_player(region, name, tag, mode)
     with ThreadPoolExecutor(3, thread_name_prefix="henrik") as pool:
@@ -1463,6 +1493,20 @@ def register(app: Flask) -> None:
         from valtracker.world import agent_numbers
 
         return render_template("agent.html", agent=found, abilities=abilities, **agent_numbers(uuid.lower()[:40]))
+
+    @app.route("/people", methods=["GET", "POST"])
+    def people():
+        """持ち主の「お気に入り」と「最近見たプレイヤー」（VM に置く: 持ち主がサインインしたどの端末でも同じ一覧）。
+        訪問者には無い（だれの検索かを分けられないので、訪問者の一覧はそのブラウザーだけに置く）。"""
+        security.owner_only()
+        box = current_app.config["VAL_PEOPLE"]
+        if request.method == "POST":
+            sent = as_dict(request.get_json(silent=True))
+            box.save(**{part: clean_people(sent[part], PEOPLE_MAX[part]) for part in PEOPLE_MAX if part in sent})
+        kept = box.load()
+        answer = jsonify({part: clean_people(kept.get(part), PEOPLE_MAX[part]) for part in PEOPLE_MAX if part in kept})
+        answer.headers["Cache-Control"] = "no-store"
+        return answer
 
     @app.get("/app/latest")
     def app_latest():

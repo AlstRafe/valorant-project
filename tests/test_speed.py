@@ -126,19 +126,24 @@ class StaleTest(unittest.TestCase):
 class KeptOnDiskTest(unittest.TestCase):
     def test_last_answers_survive_a_restart(self):
         with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "lasts.pickle"
+            path = Path(folder) / "kept.sqlite"
             fetch = FakeFetch()
             first = Henrik(lambda: "key", fetch)
             first.keep_on_disk(path)
             first.account("Tester", "JP1")
             first.mmr("ap", "Tester", "JP1")
             first.save()
+            first.lasts.close()
             again = Henrik(lambda: "key", lambda url, headers: (500, b""))
             again.keep_on_disk(path)
             again.background = True
             self.assertEqual(again.account("Tester", "JP1"), first.account("Tester", "JP1"))
+            again.lasts.close()
             path.write_bytes(b"broken")
-            Henrik(lambda: "key", fetch).keep_on_disk(path)  # 壊れたファイルは無視
+            broken = Henrik(lambda: "key", fetch)
+            broken.keep_on_disk(path)  # 壊れたファイルは無視（HenrikDev に聞くだけ）
+            self.assertEqual(broken.account("Tester", "JP1")["name"], "Tester")
+            broken.lasts.close()
 
 
 class SummariesOnDiskTest(unittest.TestCase):

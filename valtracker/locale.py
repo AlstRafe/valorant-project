@@ -1551,6 +1551,16 @@ TEXTS = {
         "en-GB": "Players you star go to Favourites; players you open stay in Recently viewed. Both live in this browser only.",
         "zh-TW": "按 ☆ 的玩家會加入我的最愛，看過的玩家會留在紀錄中。兩者都只儲存在此瀏覽器。",
     },
+    "持ち主としてサインインした端末では、お気に入りと履歴をサーバーに置くので、どの端末でも同じ一覧になります。": {
+        "ko": "소유자로 로그인한 기기에서는 즐겨찾기와 기록을 서버에 두므로 어느 기기에서나 같은 목록이 됩니다.",
+        "en-GB": "On devices signed in as the owner, Favourites and Recently viewed are kept on the server, so every device shows the same lists.",
+        "zh-TW": "以擁有者身分登入的裝置，我的最愛與紀錄會存在伺服器上，因此每台裝置都會顯示相同的清單。",
+    },
+    "検索された戦績はサーバーに残すので、別の端末から開いてもすぐ表示されます。最後に検索されてから 7 日経つとサーバーから消えます。": {
+        "ko": "검색된 전적은 서버에 남기 때문에 다른 기기에서 열어도 바로 표시됩니다. 마지막으로 검색된 지 7일이 지나면 서버에서 삭제됩니다.",
+        "en-GB": "Searched players are kept on the server, so they appear at once on any other device too. They are deleted from the server 7 days after they were last searched.",
+        "zh-TW": "查詢過的戰績會保留在伺服器上，因此在其他裝置開啟也會立即顯示。最後一次查詢後滿 7 天，就會從伺服器刪除。",
+    },
     "自分の Riot ID は、ゲームのフレンド一覧の一番上か、account.riotgames.com の「Riot ID」で確認できます。": {
         "ko": "내 Riot ID는 게임 친구 목록 맨 위나 account.riotgames.com의 'Riot ID'에서 확인할 수 있습니다.",
         "en-GB": "Your own Riot ID is at the top of the in-game friends list, or under 'Riot ID' at account.riotgames.com.",

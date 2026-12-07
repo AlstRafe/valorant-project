@@ -251,6 +251,13 @@ class Riot:
             self.store.save(linked_first=None)
             self._forget()
 
+    def own_puuids(self) -> set[str]:
+        """持ち主のアカウント（連携しているもの、この PC の Riot Client で最後に見たもの）の puuid。Riot には聞かない:
+        古い戦績を消すとき（store.py の 7 日）、持ち主自身のものは残す。"""
+        saved = self.store.load()
+        found = {str(saved.get("puuid") or "").lower(), *_others(saved), str(self._client_seen or "").lower()}
+        return {puuid for puuid in found if puuid}
+
     def accounts(self) -> list[dict]:
         """持ち主が使える全アカウント。いつも同じ順（Riot Client のものが先、次に連携しているものを名前順）
         : ``[{"puuid", "name", "tag", "shard", "current": 今ページに出している, "client": この PC の Riot Client にサインインしている, "linked": cookie かアドレスつき（解除できる）

@@ -366,6 +366,7 @@ def make_app(key: str = "HDEV-test-key", mount: str = "", local=None):
         app.config["VAL_ACTIVITY"].close()
         app.config["VAL_RATINGS"].close()
         app.config["VAL_ARCHIVE"].close()
+        app.config["VAL_HENRIK"].lasts.close()
         remove()
 
     folder.cleanup = cleanup

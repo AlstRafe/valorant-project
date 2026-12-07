@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-07",
+      "kind": "better",
+      "pr": [92],
+      "ja": "検索された戦績はサーバーに残すようにしました。スマホで見たプレイヤーを PC で開いても（ほかの人が検索したプレイヤーでも）待たずに表示されます。サイトの更新や再起動のあとも同じです。最後に検索されてから 7 日経つとサーバーから消えます。持ち主のお気に入りと最近見たプレイヤーは、サインインしたどの端末でも同じ一覧になります。",
+      "ko": "검색된 전적을 서버에 남기도록 했습니다. 휴대폰에서 본 플레이어를 PC에서 열어도(다른 사람이 검색한 플레이어도) 기다리지 않고 표시됩니다. 사이트 업데이트나 재시작 후에도 마찬가지입니다. 마지막으로 검색된 지 7일이 지나면 서버에서 삭제됩니다. 소유자의 즐겨찾기와 최근 본 플레이어는 로그인한 모든 기기에서 같은 목록이 됩니다.",
+      "en-GB": "Searched players are now kept on the server. A player you looked up on your phone (or that someone else searched) opens without a wait on your PC, also after a site update or restart. They are deleted from the server 7 days after they were last searched. The owner's Favourites and Recently viewed are the same on every signed-in device.",
+      "zh-TW": "查詢過的戰績現在會保留在伺服器上。在手機上看過的玩家（或別人查詢過的玩家），在 PC 上開啟也不用等待，網站更新或重新啟動後也一樣。最後一次查詢後滿 7 天，就會從伺服器刪除。擁有者的我的最愛與最近看過的玩家，在每台已登入的裝置上都是相同的清單。"
+    },
+    {
+      "day": "2026-12-07",
       "kind": "fix",
       "pr": [91],
       "app": true,
