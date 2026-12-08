@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import os
+import re
 import sys
 import tempfile
 import threading
@@ -976,6 +977,157 @@ class TitleBarTest(unittest.TestCase):
         if sys.platform != "win32":
             self.assertFalse(desktop.title_bar(4242, True))
         self.assertFalse(desktop.title_bar(0, True), "no window")
+
+
+class RestTest(unittest.TestCase):
+    """最小化の間ウィンドウのエンジンを休ませる（desktop.rest、desktop.rest_when_minimized）。"""
+
+    class Handlers(list):  # pywebview のイベント: += でハンドラーを足す
+        def __iadd__(self, handler):
+            self.append(handler)
+            return self
+
+    class Core:
+        def __init__(self):
+            self.calls, self.MemoryUsageTargetLevel, self.IsSuspended = [], "Normal", False
+
+        def TrySuspendAsync(self):
+            self.calls.append("suspend")
+            self.IsSuspended = True
+
+        def Resume(self):
+            self.calls.append("resume")
+            self.IsSuspended = False
+
+    def form(self, state="Normal", core=True):
+        view = SimpleNamespace(Visible=True, CoreWebView2=self.Core() if core else None)
+        return SimpleNamespace(WindowState=f"FormWindowState.{state}", webview=view, InvokeRequired=False)
+
+    def test_minimised_window_stops_drawing_and_freezes(self):
+        form = self.form()
+        levels = lambda: ("Low", "Normal")  # noqa: E731
+        self.assertTrue(desktop.rest(form, True, levels))
+        core = form.webview.CoreWebView2
+        self.assertFalse(form.webview.Visible, "WebView2 told it is not seen: no drawing, page sees hidden")
+        self.assertEqual((core.calls, core.MemoryUsageTargetLevel), (["suspend"], "Low"))
+        self.assertFalse(desktop.rest(form, True, levels), "already resting: nothing more")
+        self.assertTrue(desktop.rest(form, False, levels))
+        self.assertTrue(form.webview.Visible)
+        self.assertEqual((core.calls, core.MemoryUsageTargetLevel), (["suspend", "resume"], "Normal"))
+        self.assertFalse(desktop.rest(form, False, levels), "already awake")
+
+    def test_no_engine_yet_or_old_runtime(self):
+        self.assertFalse(desktop.rest(self.form(core=False), True, lambda: None), "still opening")
+        self.assertFalse(desktop.rest(SimpleNamespace(), True, lambda: None), "not a WinForms window")
+        form = self.form()
+
+        def refuse():
+            raise RuntimeError("navigating")
+
+        form.webview.CoreWebView2.TrySuspendAsync = refuse
+        self.assertTrue(desktop.rest(form, True, lambda: None), "not frozen, but still not drawing")
+        self.assertFalse(form.webview.Visible)
+
+    def test_follows_the_window_state(self):
+        form = self.form()
+        names = ("minimized", "restored", "maximized", "shown", "loaded")
+        window = SimpleNamespace(native=form, events=SimpleNamespace(**{name: self.Handlers() for name in names}))
+        timers = []
+
+        class Timer:
+            def __init__(self, seconds, run):
+                timers.append((seconds, run))
+
+            def start(self):
+                pass
+
+        desktop.rest_when_minimized(window, lambda f, hidden: desktop.rest(f, hidden, lambda: None), Timer)
+        for name in names:
+            self.assertEqual(len(getattr(window.events, name)), 1, name)
+        window.events.shown[0]()
+        self.assertTrue(form.webview.Visible, "opened normally: awake")
+        form.WindowState = "FormWindowState.Minimized"
+        with mock.patch("builtins.print") as said:
+            window.events.minimized[0]()
+            self.assertFalse(form.webview.Visible)
+            self.assertEqual(len(timers), 1, "reports whether the page froze")
+            timers[0][1]()
+            self.assertIn("suspended: True", " ".join(str(c) for c in said.call_args_list))
+        form.WindowState = "FormWindowState.Maximized"
+        window.events.maximized[0]()
+        self.assertTrue(form.webview.Visible, "back from the taskbar to maximised")
+        window.events.loaded[0]()  # 何も変わらない
+        self.assertEqual(len(timers), 1)
+
+    def test_started_minimised_rests_once_the_page_is_there(self):
+        form = self.form("Minimized", core=False)
+        window = SimpleNamespace(
+            native=form,
+            events=SimpleNamespace(
+                **{n: self.Handlers() for n in ("minimized", "restored", "maximized", "shown", "loaded")}
+            ),
+        )
+        desktop.rest_when_minimized(
+            window, lambda f, hidden: desktop.rest(f, hidden, lambda: None), lambda *a: mock.Mock()
+        )
+        window.events.shown[0]()
+        self.assertTrue(form.webview.Visible, "no engine yet")
+        form.webview.CoreWebView2 = self.Core()
+        window.events.loaded[0]()
+        self.assertFalse(form.webview.Visible)
+
+
+class AppMotionTest(unittest.TestCase):
+    """PC アプリのウィンドウはグラフィックカードを使わない: スクロールの間ずっと描き直すもの（スクロールに結び付けた
+    動き、ぼかし）はアプリでは一度だけの動き・不透明な地に替える（app.css の body.app.reveal、app.js の reveal()）。
+    スクロールに結び付けた動きを足したら、アプリの替えにも足すこと。"""
+
+    CSS = (Path(desktop.__file__).parent / "static" / "css" / "app.css").read_text(encoding="utf-8")
+    JS = (Path(desktop.__file__).parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
+    #: アプリでもスクロールに結び付けたままのもの: 最初の区画が奥へ下がる（1 つだけで、測っても差が無い）、
+    #: 横から入る見本（.feature > .view の替えが勝つ）。
+    KEPT = {".opening-in", ".feature.split > .view"}
+
+    @staticmethod
+    def tidy(text: str) -> str:
+        return re.sub(r"\s*([(),>])\s*", r"\1", re.sub(r"\s+", " ", text)).strip()
+
+    def scroll_linked(self) -> set[str]:
+        found = set()
+        for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", self.CSS):
+            if not re.search(r"animation-timeline:\s*(view\(\)|--(?!opening))", body):
+                continue
+            depth, part, parts = 0, "", []
+            for char in self.tidy(selectors.split("*/")[-1]):
+                depth += (char == "(") - (char == ")")
+                if char == "," and depth == 0:
+                    parts.append(part)
+                    part = ""
+                else:
+                    part += char
+            found.update(p.strip() for p in [*parts, part])
+        return found
+
+    def test_every_scroll_linked_motion_plays_once_in_the_app(self):
+        linked = self.scroll_linked()
+        self.assertGreater(len(linked), 8, "the site still has its scroll motion")
+        tidy = self.tidy(self.CSS)
+        for selector in sorted(linked - {self.tidy(k) for k in self.KEPT}):
+            self.assertIn(f"body.app.reveal {selector}", tidy, selector)
+            # app.js の REVEAL が見るもの: 疑似要素はその持ち主（.flow、.flow li は .view-rows li）
+            owner = re.sub(r"( li)?::(before|after)$", "", selector)
+            self.assertTrue(owner.split(":is(")[0].split(">")[-1].strip() in self.JS or "data-page" in owner, owner)
+        self.assertIn("animation-play-state: paused", self.CSS)
+        self.assertIn("animation-play-state: running !important", self.CSS)
+
+    def test_no_blur_behind_the_header_in_the_app(self):
+        self.assertIn("backdrop-filter: blur", self.CSS, "the site keeps its glass header")
+        rule = re.search(r"body\.app \.top::before,\s*body\.app \.tabs \{([^}]*)\}", self.CSS)
+        self.assertIsNotNone(rule)
+        self.assertIn("backdrop-filter: none", rule.group(1))
+
+    def test_nothing_moves_by_itself_in_the_app(self):
+        self.assertRegex(self.CSS, r"body\.app \.live-tab \.live-dot \{\s*animation: none")
 
 
 class ServerTest(unittest.TestCase):

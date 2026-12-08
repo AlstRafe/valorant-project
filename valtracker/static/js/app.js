@@ -2044,8 +2044,51 @@
       .catch(function () {});
   }
 
+  // PC アプリ: スクロールに結び付けた動き（app.css）を、画面に入ったときに一度だけ再生するものに替える。
+  // ウィンドウはグラフィックカードを使わず、スクロールの間ずっと描き直すと CPU を使う（app.css の body.app.reveal）。
+  // 見ているのは要素が画面に入ったかどうかだけで、入ったら見るのをやめる。
+  var REVEAL = [
+    ".feature > .eyebrow",
+    ".feature > .headline",
+    ".feature > .desc",
+    ".feature > .go",
+    ".feature > .aside",
+    ".feature > .accounts",
+    ".tiles li",
+    ".me-links li",
+    'main[data-page="tools"] .tool-grid li',
+    ':is(main[data-page="tools"], main[data-page="help_page"], main[data-page="agents"], main[data-page="maps"], ' +
+      'main[data-page="weapons"], main[data-page="changes_page"]) > section:not(.hero) > h2',
+    ".feature > .view",
+    ".note-line",
+    ".view-rows li",
+    ".flow",
+  ].join(",");
+  function reveal() {
+    var body = document.body;
+    if (!body.classList.contains("app") || !window.IntersectionObserver || !window.matchMedia) return;
+    if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
+    var parts = document.querySelectorAll(REVEAL);
+    if (!parts.length) return;
+    var seen = new IntersectionObserver(
+      function (entries) {
+        entries.forEach(function (entry) {
+          if (!entry.isIntersecting) return;
+          entry.target.classList.add("shown");
+          seen.unobserve(entry.target);
+        });
+      },
+      { rootMargin: "0px 0px -6% 0px" },
+    );
+    parts.forEach(function (part) {
+      seen.observe(part);
+    });
+    body.classList.add("reveal");
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     desktopApp();
+    reveal();
     leaving();
     friendsCount();
     prefs();
