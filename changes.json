@@ -1,6 +1,16 @@
 {
   "changes": [
     {
+      "day": "2026-12-08",
+      "kind": "better",
+      "pr": [93],
+      "app": true,
+      "ja": "PC アプリを軽くしました。スクロール中の CPU 使用率がトップで半分以下、プレイヤーのページで約 3 分の 2 になりました。動きは同じで、画面に入ったときに一度だけ再生されます。最小化している間はウィンドウの描画とページを止め、メモリも減らします（試合が見つかったときの通知は届きます）。",
+      "ko": "PC 앱을 가볍게 했습니다. 스크롤 중 CPU 사용률이 첫 페이지에서 절반 이하, 플레이어 페이지에서 약 3분의 2가 되었습니다. 움직임은 그대로이며 화면에 들어올 때 한 번만 재생됩니다. 최소화한 동안에는 창의 그리기와 페이지를 멈추고 메모리도 줄입니다(매치가 잡혔을 때의 알림은 옵니다).",
+      "en-GB": "The PC app is lighter. While scrolling it now uses less than half the CPU on the home page and about two thirds on player pages. The motion is the same and plays once as things come into view. While minimised the window stops drawing, the page is paused and memory is freed (the match-found alert still comes).",
+      "zh-TW": "PC 應用程式變輕了。捲動時的 CPU 使用率在首頁降到一半以下，在玩家頁面約為三分之二。動畫不變，進入畫面時播放一次。最小化期間會停止視窗繪製與頁面並減少記憶體（找到對戰時的通知仍會送達）。"
+    },
+    {
       "day": "2026-12-07",
       "kind": "better",
       "pr": [92],

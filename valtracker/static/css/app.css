@@ -7979,6 +7979,93 @@ a.smurf:hover {
     background: var(--link);
   }
 }
+/* PC アプリ（body.app）: ウィンドウはグラフィックカードを使わない（desktop.py の --disable-gpu）ので、描き直しは
+   すべて CPU。スクロールに結び付けた動きはスクロールの間ずっと毎フレーム描き直し、ヘッダーのぼかしは下を通る
+   ページを毎フレームぼかす: トップでスクロール中に 1 コアの 53 % を使っていた（tests/ui/perf.js）。アプリでは
+   - ぼかしの代わりにほぼ不透明な地（見た目はほぼ同じ）、
+   - 同じ動き（同じキーフレーム）を、画面に入ったときに一度だけ時間で再生する（app.js の reveal()）。
+     入るまでは最初のコマで止めておき（paused + both）、再生が終われば何も描かない。
+   スクリプトが無ければ body に .reveal が付かず、サイトと同じ。 */
+body.app .top::before,
+body.app .tabs {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: color-mix(in srgb, var(--bg) 96%, transparent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  body.app.reveal .feature > :is(.eyebrow, .headline),
+  body.app.reveal .feature > :is(.desc, .go, .aside, .accounts),
+  body.app.reveal :is(.tiles, .me-links) li,
+  body.app.reveal main[data-page="tools"] .tool-grid li,
+  body.app.reveal
+    main:is(
+      [data-page="tools"],
+      [data-page="help_page"],
+      [data-page="agents"],
+      [data-page="maps"],
+      [data-page="weapons"],
+      [data-page="changes_page"]
+    )
+    > section:not(.hero)
+    > h2,
+  body.app.reveal .feature > .view,
+  body.app.reveal .note-line,
+  body.app.reveal .view-rows li,
+  body.app.reveal .flow::after,
+  body.app.reveal .flow li::before {
+    animation-timeline: auto;
+    animation-range: normal;
+    animation-duration: 0.8s;
+    animation-delay: 0s;
+    animation-timing-function: var(--settle);
+    animation-fill-mode: both;
+    animation-play-state: paused;
+  }
+  body.app.reveal .feature > :is(.desc, .go, .aside, .accounts) {
+    animation-delay: 0.12s;
+  }
+  body.app.reveal .feature > .view {
+    animation-duration: 1s;
+  }
+  /* 見本の行・タイルは少しずつ遅れて（スクロールで入ってくる順と同じに見える） */
+  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(2) {
+    animation-delay: 0.06s;
+  }
+  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(3) {
+    animation-delay: 0.12s;
+  }
+  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(4) {
+    animation-delay: 0.18s;
+  }
+  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(n + 5) {
+    animation-delay: 0.24s;
+  }
+  /* 場面の線は上から伸び、点はそのあと上から順に灯る */
+  body.app.reveal .flow::after {
+    animation-duration: 1.2s;
+    animation-timing-function: ease-in-out;
+    animation-delay: 0.2s;
+  }
+  body.app.reveal .flow li::before {
+    animation-duration: 0.3s;
+    animation-timing-function: linear;
+    animation-delay: calc(0.35s + var(--step, 0) * 0.3s);
+  }
+  body.app.reveal .flow li:nth-child(2) {
+    --step: 1;
+  }
+  body.app.reveal .flow li:nth-child(3) {
+    --step: 2;
+  }
+  body.app.reveal .flow li:nth-child(n + 4) {
+    --step: 3;
+  }
+  body.app.reveal .shown,
+  body.app.reveal .shown::after,
+  body.app.reveal .shown::before {
+    animation-play-state: running !important; /* 上の止める規則のほうが詳しい（main:is(...) など）*/
+  }
+}
 /* 過去の試合からの推定のパーティー（live.html）: 確かなものと分けて、塗らずに点線の輪。 */
 .party.guess {
   border: 2px dashed currentColor;

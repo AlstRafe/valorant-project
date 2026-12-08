@@ -561,6 +561,94 @@ def follow_look(window, put=title_bar) -> None:
     window.events.loaded += loaded
 
 
+#: 最小化を確かめて書く時刻（秒）: TrySuspendAsync は少しあとに終わる。
+REST_REPORT = 3.0
+
+
+def _on_ui(form, work):
+    """``work()`` を WinForms の UI スレッドで（pywebview のイベントはそれぞれ自分のスレッドで呼ばれる）。"""
+    if not getattr(form, "InvokeRequired", False):
+        return work()
+    from System import Func, Type  # pythonnet: pywebview がウィンドウを作るときにある
+
+    return form.Invoke(Func[Type](work))
+
+
+def _memory_levels():
+    """WebView2 に頼むメモリの使い方（低い, 普通）。古い WebView2 で無ければ None。"""
+    try:
+        from Microsoft.Web.WebView2.Core import CoreWebView2MemoryUsageTargetLevel as level
+
+        return level.Low, level.Normal
+    except Exception:  # 古い WebView2 SDK、または Windows でない
+        return None
+
+
+def rest(form, hidden: bool, levels=_memory_levels) -> bool:
+    """最小化している間（``hidden``）、ウィンドウのエンジンを休ませる。UI スレッドで呼ぶ。変えたか。
+    - 「見えていない」と伝える（コントロールの Visible -> WebView2 の IsVisible）: 描くのをやめ、ページは
+      visibilitychange で何も聞かなくなる（app.js）。
+    - ページを凍らせる（TrySuspendAsync: タイマーもスクリプトも止まる。IsVisible が偽のときだけ受け付ける）。
+    - メモリを減らすよう頼む（MemoryUsageTargetLevel.Low: 使っていないものを捨てる）。
+    戻したら Visible を真に（WebView2 はそれで動き出す）、Resume、メモリは普通に。試合成立の知らせは Python 側
+    （pc.py）で、ページが凍っていても届く。"""
+    view = getattr(form, "webview", None)
+    core = getattr(view, "CoreWebView2", None)
+    if core is None:  # まだエンジンが無い（開いている途中）: 次のイベント（loaded）でもう一度
+        return False
+    if bool(view.Visible) != hidden:
+        return False  # もうそうなっている
+    view.Visible = not hidden
+    found = levels()
+    if found is not None:
+        with contextlib.suppress(Exception):  # 古い WebView2 Runtime
+            core.MemoryUsageTargetLevel = found[0] if hidden else found[1]
+    with contextlib.suppress(Exception):  # 移動の途中など: 凍らせないだけ
+        if hidden:
+            core.TrySuspendAsync()
+        else:
+            core.Resume()
+    return True
+
+
+def rest_when_minimized(window, put=rest, later=threading.Timer) -> None:
+    """最小化したらウィンドウのエンジンを休ませ（rest）、戻したら起こす。最小化で開いたとき（Windows 起動時の
+    開始）はページを読み終わったところで休む。アプリのログに 1 行ずつ書く（休んだら、凍ったかどうかも）。"""
+
+    def sync():
+        form = getattr(window, "native", None)
+        if form is None:
+            return
+
+        def work():
+            hidden = str(form.WindowState).endswith("Minimized")
+            if not put(form, hidden):
+                return
+            print(f"{NAME}: window {'resting' if hidden else 'awake'}", flush=True)
+            if hidden:
+                timer = later(REST_REPORT, report)
+                timer.daemon = True
+                timer.start()
+
+        def report():
+            def read():
+                core = getattr(getattr(form, "webview", None), "CoreWebView2", None)
+                print(f"{NAME}: window suspended: {getattr(core, 'IsSuspended', None)}", flush=True)
+
+            with contextlib.suppress(Exception):  # ウィンドウが閉じる途中
+                _on_ui(form, read)
+
+        with contextlib.suppress(Exception):  # ウィンドウが閉じる途中
+            _on_ui(form, work)
+
+    events = window.events
+    events.minimized += sync
+    events.restored += sync
+    events.maximized += sync
+    events.shown += sync
+    events.loaded += sync
+
+
 def window_handle(shown) -> int:
     """ウィンドウのハンドル（Windows のもの）。無い間は 0（まだウィンドウが無い、または WinForms のものでない）。"""
     try:
@@ -612,6 +700,7 @@ def window(url: str, folder: Path, close_after: float = 0, minimized: bool = Fal
     )
     remember(shown, folder)
     follow_look(shown)
+    rest_when_minimized(shown)
     if made is not None:
         made(shown)
 

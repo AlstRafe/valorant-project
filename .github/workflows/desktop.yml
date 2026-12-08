@@ -132,6 +132,37 @@ jobs:
           else { Stop-Process -Id $second.Id -Force; "Opened twice: THE WINDOW WAS NOT FOUND (the second start waits in its message box)." }
           Get-Content "$env:VAL_DESKTOP_HOME\desktop.log"
           if (-not $app.WaitForExit(60000)) { Stop-Process -Id $app.Id -Force }
+      # 最小化している間（desktop.rest）: WebView2 は描かず、ページは凍り、メモリを減らす。開いたままの上の数字と比べる
+      - name: Minimised, the window rests (processor and memory)
+        shell: pwsh
+        continue-on-error: true # a runner without WebView2 or a desktop says so, and the build still counts
+        run: |
+          $env:VAL_DESKTOP_HOME = "$env:RUNNER_TEMP\vt-minimised"
+          $app = Start-Process dist\VALTracker\VALTracker.exe -ArgumentList "--minimized", "--close-after", "100" -PassThru
+          function Tree($root) {
+            $all = Get-CimInstance Win32_Process
+            $ids = @($root)
+            do {
+              $more = @($all | Where-Object {
+                $_.ProcessId -ne 0 -and $ids -contains $_.ParentProcessId -and $ids -notcontains $_.ProcessId
+              })
+              $ids += @($more | ForEach-Object ProcessId)
+            } while ($more.Count -gt 0)
+            Get-Process -Id $ids -ErrorAction SilentlyContinue
+          }
+          function Busy($processes) { ($processes | Measure-Object -Property CPU -Sum).Sum }
+          Start-Sleep -Seconds 40
+          $before = Tree $app.Id
+          $cpu = Busy $before
+          Start-Sleep -Seconds 40
+          $after = Tree $app.Id
+          $used = (Busy $after) - $cpu
+          $private = [math]::Round(($after | Measure-Object PrivateMemorySize64 -Sum).Sum / 1MB)
+          "Minimised: $($after.Count) processes, $private MB its own (private)"
+          "Processor while minimised: $([math]::Round($used, 2)) s in 40 s = $([math]::Round(100 * $used / 40, 2)) % of one core"
+          if (-not $app.WaitForExit(60000)) { Stop-Process -Id $app.Id -Force }
+          Get-Content "$env:VAL_DESKTOP_HOME\desktop.log"
+          if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "window resting" -Quiet)) { "THE MINIMISED WINDOW DID NOT REST"; exit 1 }
       # 本物の Windows での更新の最後の手順: 新しいビルドが、動いている古いものが閉じたらその場所に入り、
       # 持ち主のほかのファイルには触らず、アプリをまた開く（ここではページを確かめるだけ）
       - name: The app replaces itself (update.py)
