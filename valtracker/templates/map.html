@@ -7,15 +7,15 @@
 {% if map.image %}<img src="{{ media(map.image) }}" alt="" width="452" height="128">{% endif %}
 <h1>{{ map.name }}</h1>
 <p class="meta">{{ map.sites }}{% if map.where %} · {{ map.where }}{% endif %}</p>
-</section>
 <form class="skin-form" action="{{ url_for('map_page', uuid=map.uuid) }}" method="get">
 <label><span>{{ t('モード') }}</span>
-<select name="queue">
+<select name="queue" data-auto-submit>
 {% for item in queues %}<option value="{{ item.key }}"{% if item.key == queue %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>
 <button type="submit">{{ t('表示') }}</button>
 </form>
 <p class="meta" role="status">{{ t('直近 {days} 日・{count} 試合の集計', days=days, count=matches) }}</p>
+</section>
 
 <section aria-labelledby="side-title">
 <h2 id="side-title">{{ t('攻撃と防衛') }}</h2>

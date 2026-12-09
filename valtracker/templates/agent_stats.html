@@ -9,16 +9,16 @@
 {% include "_game_nav.html" %}
 <form class="skin-form" action="{{ url_for('agent_stats') }}" method="get">
 <label><span>{{ t('モード') }}</span>
-<select name="queue">
+<select name="queue" data-auto-submit>
 {% for item in queues %}<option value="{{ item.key }}"{% if item.key == queue %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>
 {% if queue == 'competitive' %}<label><span>{{ t('ランク') }}</span>
-<select name="band">
+<select name="band" data-auto-submit>
 <option value=""{% if not band %} selected{% endif %}>{{ t('すべて') }}</option>
 {% for item in bands %}<option value="{{ item.key }}"{% if item.key == band %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>{% endif %}
 {% if maps %}<label><span>{{ t('マップ') }}</span>
-<select name="map">
+<select name="map" data-auto-submit>
 <option value=""{% if not map %} selected{% endif %}>{{ t('すべて') }}</option>
 {% for item in maps %}<option value="{{ item.key }}"{% if item.key == map %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>{% endif %}

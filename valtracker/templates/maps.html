@@ -12,7 +12,7 @@
 {% else %}
 <form class="skin-form" action="{{ url_for('maps') }}" method="get">
 <label><span>{{ t('モード') }}</span>
-<select name="queue">
+<select name="queue" data-auto-submit>
 {% for item in queues %}<option value="{{ item.key }}"{% if item.key == queue %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>
 <button type="submit">{{ t('表示') }}</button>
