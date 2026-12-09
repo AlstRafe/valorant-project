@@ -1,6 +1,16 @@
 {
   "changes": [
     {
+      "day": "2026-12-09",
+      "kind": "better",
+      "pr": [94],
+      "app": true,
+      "ja": "プレイヤーのページを作り直しました。今のランクと RR を大きく出し、最高ランクはその下に。期間とモードは 1 本の帯にまとめてスクロールしても上に残り、まとめのすぐ下に最近の試合、細かい数字はそのあとの「詳しい数字」に。試合のページは最初に最終スコアと勝敗を出します。全ページで線で囲んだ箱をやめ、絞り込み（モードやロール）とページの切り替え（エージェント・マップ・武器など）の見た目を分けました。スマホでもヘッダーにサイト名が出ます。",
+      "ko": "플레이어 페이지를 새로 만들었습니다. 현재 랭크와 RR을 크게 보여 주고 최고 랭크는 그 아래에 둡니다. 기간과 모드는 한 줄로 모아 스크롤해도 위에 남고, 요약 바로 아래에 최근 경기, 세부 수치는 그다음 '상세 수치'에 있습니다. 경기 페이지는 맨 위에 최종 점수와 승패를 보여 줍니다. 모든 페이지에서 선으로 둘러싼 상자를 없애고, 필터(모드, 역할)와 페이지 전환(요원·맵·무기 등)의 모양을 구분했습니다. 휴대폰에서도 헤더에 사이트 이름이 나옵니다.",
+      "en-GB": "Player pages are redesigned. The current rank and RR are shown large, with peak ranks below. Period and mode sit in one bar that stays at the top while you scroll, recent matches come right after the summary, and the finer numbers follow under 'All the numbers'. Match pages now open with the final score and result. Boxes with outlines are gone on every page, and filters (mode, role) now look different from page switches (Agents, Maps, Weapons…). The site name shows in the header on phones too.",
+      "zh-TW": "重新設計了玩家頁面。目前牌位與 RR 放大顯示，最高牌位放在下方。期間與模式集中在一條列中，捲動時也會留在上方；摘要下方緊接最近對戰，細項數字放在後面的「詳細數據」。對戰頁面一開始就顯示最終比分與勝負。所有頁面都不再使用線框方塊，篩選（模式、角色）與頁面切換（特務、地圖、武器等）的樣子也做了區分。手機的頁首也會顯示網站名稱。"
+    },
+    {
       "day": "2026-12-08",
       "kind": "better",
       "pr": [93],

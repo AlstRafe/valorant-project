@@ -2,10 +2,10 @@
 {% block title %}{{ t('エージェント') }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('VALORANT の全エージェントのロールとアビリティ。') }}{% endblock %}
 {% block main %}
-{% include "_game_nav.html" %}
 <section class="hero">
 <h1>{{ t('エージェント') }}</h1>
 </section>
+{% include "_game_nav.html" %}
 {% if not every %}
 <p class="problem" role="alert">{{ t('エージェント一覧を取得できませんでした。しばらくしてからお試しください。') }}</p>
 {% else %}

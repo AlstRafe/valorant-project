@@ -1472,6 +1472,7 @@ TEXTS = {
     "ページの先頭へ": {"ko": "맨 위로", "en-GB": "Back to top", "zh-TW": "回到頂端"},
     "ヘルプ": {"ko": "도움말", "en-GB": "Help", "zh-TW": "說明"},
     "用語集": {"ko": "용어 설명", "en-GB": "Glossary", "zh-TW": "名詞解釋"},
+    "詳しい数字": {"ko": "상세 수치", "en-GB": "All the numbers", "zh-TW": "詳細數據"},
     "キル / デス / アシスト。KD はキル ÷ デス。": {
         "ko": "킬 / 데스 / 어시스트. KD는 킬 ÷ 데스.",
         "en-GB": "Kills / deaths / assists. KD is kills ÷ deaths.",
