@@ -2,7 +2,6 @@
 {% block title %}{{ agent.displayName }} · {{ site_name }}{% endblock %}
 {% block description %}{{ agent.description|plain or t('VALORANT の全エージェントのロールとアビリティ。') }}{% endblock %}
 {% block main %}
-{% include "_game_nav.html" %}
 <section class="agent-head">
 {% if agent.fullPortrait or agent.displayIcon %}<img class="portrait" src="{{ media(agent.fullPortrait or agent.displayIcon) }}" alt="" width="240" height="240">{% endif %}
 <div>
@@ -25,7 +24,7 @@
 <h2 id="num-title">{{ t('ピック率と勝率') }}</h2>
 <form class="skin-form" action="{{ url_for('agent', uuid=agent.uuid) }}" method="get">
 <label><span>{{ t('モード') }}</span>
-<select name="queue">
+<select name="queue" data-auto-submit>
 {% for item in queues %}<option value="{{ item.key }}"{% if item.key == queue %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>
 <button type="submit">{{ t('表示') }}</button>

@@ -46,7 +46,7 @@
 <h2 id="vs-title">{{ t('ほかの武器と比べる') }}</h2>
 <form class="skin-form" action="{{ url_for('weapon', uuid=weapon.uuid) }}" method="get">
 <label><span>{{ t('武器') }}</span>
-<select name="vs">
+<select name="vs" data-auto-submit>
 <option value="">{{ t('選ぶ') }}</option>
 {% for item in choices %}<option value="{{ item.uuid }}"{% if rival and item.uuid == rival.uuid %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>
