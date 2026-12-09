@@ -158,7 +158,9 @@ class OwnerTest(unittest.TestCase):
             self.assertIn('data-live-state="/live/state" aria-current="page"', text, path)
             self.assertNotIn('href="/shop" aria-current="page"', text, "no longer under the shop")
             self.assertIn(
-                '<nav class="modes" aria-label="ページ"><a href="/live"', text, "the two pages lead to each other"
+                '<nav class="modes page-tabs" aria-label="ページ"><a href="/live"',
+                text,
+                "the two pages lead to each other",
             )
             self.assertIn('<a href="/progress"', text)
         shop = self.page("/shop")

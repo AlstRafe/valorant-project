@@ -359,7 +359,7 @@ h3 {
   gap: 0.75rem;
 }
 /* 場所を作る: PC ではタブの絵を省く（文字だけで足りる。ライブの点は残す）、640px 以下ではテーマと言語のボタンを絵だけに、
-   400px 以下ではサイト名を省く（ロゴは残す）。持ち主の 6 つのタブ、4 言語で、320〜1440 px を 8〜40 px おきに測った。 */
+   330px 以下ではサイト名を省く（ロゴは残す）。持ち主の 6 つのタブ、4 言語で、320〜1440 px を 8〜40 px おきに測った。 */
 @media (min-width: 761px) {
   .bar:has(.home-link) .tabs a > svg {
     display: none;
@@ -381,7 +381,8 @@ h3 {
     white-space: nowrap;
   }
 }
-@media (max-width: 400px) {
+/* スマホではサイト一覧へのボタンは下のタブバーに移るので、サイト名はとても狭い画面でだけ省く */
+@media (max-width: 330px) {
   .bar:has(.home-link) .brand span {
     position: absolute;
     width: 1px;
@@ -8167,4 +8168,574 @@ body.app .tabs {
   .habit-tables td {
     padding-inline: 0.3rem;
   }
+}
+/* ===== プレイヤーページ（2026-12-09 作り直し） =====
+   初めて来た人が最初に見たいのは「誰で、今どのランクか」と「最近の調子」。
+   - 頭: 画面いっぱいの淡い灰の面。左に名前と操作、右に今のランクを大きく（最高ランクは小さく下に）
+   - RR の推移とアクトランクは横に並べる（広い画面）
+   - 期間・モード・ページ内リンクは 1 本の帯にまとめ、スクロールしてもヘッダーの下に残す
+   - まとめ（スコアと大きな 4 つ）→ 最近の試合 → 詳しい数字 の順
+   箱は線で囲まず、淡い灰の面（--alt）で分ける。 */
+main[data-page="player"] .profile {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 1.5rem 3rem;
+  align-items: start;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 2.5rem var(--pad) 2.25rem;
+  background: var(--alt);
+}
+main[data-page="player"] .banner {
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  overflow: visible;
+  align-items: flex-start;
+}
+main[data-page="player"] .banner .wide {
+  display: none;
+}
+main[data-page="player"] .banner .card {
+  width: 5.5rem;
+  height: 5.5rem;
+  border-radius: var(--r);
+}
+main[data-page="player"] .who h1 {
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3.1rem);
+  line-height: 1.05;
+}
+main[data-page="player"] .who .tag {
+  color: var(--soft);
+  font-weight: 600;
+}
+main[data-page="player"] .who .meta {
+  margin: 0.45rem 0 0;
+  color: var(--soft);
+}
+main[data-page="player"] .banner .fav {
+  border-color: var(--edge);
+  background: var(--bg);
+}
+main[data-page="player"] .smurf-card {
+  margin: 1.1rem 0 0;
+  border: 0;
+  background: var(--bg);
+}
+main[data-page="player"] .profile-more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.6rem;
+  margin: 1.1rem 0 0;
+}
+main[data-page="player"] .profile-more .read-at {
+  flex-basis: 100%;
+}
+main[data-page="player"] .ranks {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0;
+  margin: 0;
+  padding: 0;
+}
+main[data-page="player"] .rank {
+  padding: 0;
+  box-shadow: none;
+}
+main[data-page="player"] .rank.now {
+  grid-column: 1 / -1;
+  padding-bottom: 1.1rem;
+}
+main[data-page="player"] .rank.now .value {
+  gap: 0.8rem;
+  min-height: 5rem;
+  font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem);
+  letter-spacing: -0.02em;
+}
+main[data-page="player"] .rank.now .value img {
+  width: 4.75rem;
+  height: 4.75rem;
+}
+main[data-page="player"] .rank.now .sub:first-of-type {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+main[data-page="player"] .rank.now .rr-bar {
+  height: 0.5rem;
+  margin: 0.5rem 0 0.2rem;
+}
+main[data-page="player"] .rank.peak {
+  padding-top: 0.9rem;
+  border-top: 1px solid var(--line);
+}
+main[data-page="player"] .rank.peak .value {
+  min-height: 2.2rem;
+  font-size: 1.05rem;
+}
+main[data-page="player"] .rank.peak .value img {
+  width: 2rem;
+  height: 2rem;
+}
+@media (max-width: 56rem) {
+  main[data-page="player"] .profile {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 1.5rem;
+  }
+}
+@media (max-width: 30rem) {
+  main[data-page="player"] .banner .card {
+    width: 4rem;
+    height: 4rem;
+  }
+  main[data-page="player"] .rank.now .value img {
+    width: 3.75rem;
+    height: 3.75rem;
+  }
+}
+/* RR の推移とアクトランク: 広い画面では横に */
+.rank-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 0 2.5rem;
+  align-items: start;
+}
+.rank-row > :only-child {
+  grid-column: 1 / -1;
+}
+@media (max-width: 56rem) {
+  .rank-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+main[data-page="player"] .val-score {
+  border-top: 0;
+  border-right: 0;
+  border-bottom: 0;
+  background: var(--alt);
+}
+/* 期間・モード・ページ内リンク: 1 本の帯（ヘッダーの下に貼り付く） */
+main[data-page="player"] .controls {
+  position: sticky;
+  top: var(--nav);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 2.75rem calc(var(--pad) * -1) 0;
+  padding: 0.6rem var(--pad);
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  border-bottom: 1px solid var(--line);
+}
+main[data-page="player"] .controls .spans,
+main[data-page="player"] .controls .modes {
+  margin: 0;
+}
+main[data-page="player"] .controls .modes {
+  flex: 1 1 20rem;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 0.15rem;
+  padding: 0;
+}
+main[data-page="player"] .controls .modes a {
+  padding: 0.4rem 0.7rem;
+  border: 0;
+  background: none;
+  font-weight: 600;
+}
+main[data-page="player"] .controls .modes a[aria-current] {
+  background: var(--ink);
+  color: var(--bg);
+}
+main[data-page="player"] .controls .act-choice {
+  margin: 0;
+}
+main[data-page="player"] .jump {
+  margin: 0.9rem 0 0;
+  gap: 0.2rem;
+  font-size: 0.9rem;
+}
+main[data-page="player"] .jump a {
+  padding: 0.3rem 0.75rem;
+  background: var(--alt);
+  color: var(--ink);
+}
+@media (max-width: 760px) {
+  /* スマホ: 帯は貼り付けない（画面の高さが足りない）。期間とモードは 2 行 */
+  main[data-page="player"] .controls {
+    position: static;
+    margin-top: 2rem;
+    border-bottom: 0;
+    background: none;
+  }
+  main[data-page="player"] .controls .modes {
+    flex-basis: 100%;
+  }
+}
+/* まとめ: 広い画面ではスコアの横に大きな 4 つ */
+main[data-page="player"] .summary {
+  display: grid;
+  grid-template-columns: minmax(15rem, 0.8fr) minmax(0, 2fr);
+  gap: 0 1rem;
+  align-items: stretch;
+}
+main[data-page="player"] .summary > :not(.val-score, .numbers.big) {
+  grid-column: 1 / -1;
+}
+main[data-page="player"] .summary > .val-score,
+main[data-page="player"] .summary > .numbers.big {
+  margin: 0;
+}
+main[data-page="player"] .summary > .numbers.big:only-of-type:not(.val-score + .numbers) {
+  grid-column: 1 / -1;
+}
+main[data-page="player"] .val-score {
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1.1rem 1.25rem;
+}
+main[data-page="player"] .val-score .score-big strong {
+  font-size: 3.25rem;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+main[data-page="player"] .numbers.big {
+  gap: 1rem;
+  padding: 0;
+  align-content: center;
+}
+main[data-page="player"] .numbers.big div {
+  padding: 0.9rem 0 0;
+  box-shadow: none;
+  border-top: 2px solid var(--ink);
+}
+main[data-page="player"] .numbers.big dd {
+  font-size: clamp(1.8rem, 1.4rem + 1.2vw, 2.5rem);
+  letter-spacing: -0.02em;
+}
+@media (max-width: 56rem) {
+  main[data-page="player"] .summary {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+}
+@media (max-width: 40rem) {
+  main[data-page="player"] .numbers.big {
+    gap: 1.25rem 1rem;
+  }
+}
+/* 勝敗の帯、よく使うエージェント、画像で保存: 1 行に */
+.sum-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 2rem;
+  margin-top: 1.5rem;
+}
+.sum-foot .form-title {
+  flex-basis: 100%;
+  margin: 0 0 -0.7rem;
+}
+.sum-foot .form,
+.sum-foot .mains,
+.sum-foot .summary-tools {
+  margin: 0;
+}
+.sum-foot .summary-tools {
+  margin-left: auto;
+}
+/* 詳しい数字: 線で囲んだます目ではなく、仕様表のように上に細い線 1 本 */
+main[data-page="player"] .details .numbers {
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
+  gap: 1.25rem 1.5rem;
+  padding: 0;
+}
+main[data-page="player"] .details .numbers div {
+  padding: 0.6rem 0 0;
+  box-shadow: none;
+  border-top: 1px solid var(--line);
+}
+main[data-page="player"] .details .numbers dd {
+  font-size: 1.3rem;
+}
+@media (max-width: 40rem) {
+  main[data-page="player"] .details .numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+}
+main[data-page="player"] .details .split {
+  margin-top: 2rem;
+}
+/* 試合の行: 線の箱をやめて淡い灰の面。左の色の帯で勝ち負け */
+main[data-page="player"] .match a {
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  background: var(--alt);
+}
+main[data-page="player"] .match a:hover {
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+  background: color-mix(in srgb, var(--alt) 70%, var(--line));
+}
+main[data-page="player"] .profile {
+  margin-top: -1rem;
+}
+.rank-row > section {
+  margin-top: 2.75rem;
+}
+.rank-row h2 {
+  margin-top: 0;
+}
+.rank-row .acts-head {
+  min-height: 2.4rem;
+  margin-bottom: 1rem;
+}
+main[data-page="player"] .profile {
+  grid-template-areas: "who ranks" "more ranks";
+  grid-template-rows: auto 1fr;
+  row-gap: 0;
+}
+main[data-page="player"] .hero-who {
+  grid-area: who;
+}
+main[data-page="player"] .hero-more {
+  grid-area: more;
+}
+main[data-page="player"] .profile > .ranks {
+  grid-area: ranks;
+}
+@media (max-width: 56rem) {
+  main[data-page="player"] .profile {
+    grid-template-areas: "who" "ranks" "more";
+    grid-template-rows: none;
+    row-gap: 1.5rem;
+  }
+  main[data-page="player"] .hero-more > :first-child {
+    margin-top: 0;
+  }
+}
+@media (min-width: 761px) {
+  main[data-page="player"] .controls .modes {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+}
+/* 試合の頭（2026-12-09）: 画面いっぱいの淡い灰の面。左にマップ名・最終スコア・日時、右にマップの絵。
+   以前は絵を薄く敷いた箱で、スコアはずっと下のチームの見出しにしかなかった */
+main[data-page="match"] .match-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 1.5rem 3rem;
+  min-height: 0;
+  margin: -1rem calc(var(--pad) * -1) 0;
+  padding: 2.5rem var(--pad);
+  border: 0;
+  border-radius: 0;
+  background: var(--alt);
+}
+main[data-page="match"] .crumb + .match-head {
+  margin-top: 0;
+}
+main[data-page="match"] .match-head .map {
+  position: static;
+  order: 2;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 452 / 128;
+  opacity: 1;
+  border-radius: var(--r);
+}
+main[data-page="match"] .match-head h1 {
+  font-size: clamp(2.25rem, 1.6rem + 2.4vw, 3.5rem);
+}
+main[data-page="match"] .match-head .meta {
+  margin: 0.35rem 0 0;
+  color: var(--soft);
+}
+main[data-page="match"] .match-head .share-match {
+  position: absolute;
+  top: 1rem;
+  right: var(--pad);
+}
+.final {
+  display: flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  margin: 0.6rem 0 0.4rem;
+  font-variant-numeric: tabular-nums;
+}
+.final strong {
+  font-size: clamp(2.5rem, 2rem + 2vw, 3.75rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.final > span {
+  color: var(--soft);
+  font-size: 2rem;
+}
+.final.win strong:first-child {
+  color: var(--win);
+}
+.final.loss strong:first-child {
+  color: var(--loss);
+}
+.final small {
+  margin-left: 0.6rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.final.win small {
+  color: var(--win);
+}
+.final.loss small {
+  color: var(--loss);
+}
+@media (max-width: 48rem) {
+  main[data-page="match"] .match-head {
+    grid-template-columns: minmax(0, 1fr);
+    padding-top: 1.5rem;
+  }
+  main[data-page="match"] .match-head .map {
+    order: 0;
+  }
+  main[data-page="match"] .match-head .share-match {
+    top: auto;
+    bottom: 1.5rem;
+  }
+}
+main[data-page="match"] .crumb {
+  margin: 0;
+  padding: 0.9rem 0 0.6rem;
+}
+main[data-page="match"] .crumb:has(+ .match-head) {
+  margin: -1rem calc(var(--pad) * -1) 0;
+  padding-inline: var(--pad);
+  background: var(--alt);
+}
+main[data-page="match"] :is(.table-wrap, .chart, .eco-table, .kills-panel) {
+  border-color: transparent;
+  box-shadow: none;
+}
+main[data-page="match"] .table-wrap:has(> .eco-table) {
+  max-width: 40rem;
+}
+/* ===== 箱をやめて面で分ける（2026-12-09、全ページ） =====
+   1px の線で囲んだ白い箱が並ぶと表計算の画面のように見えた（「デザインと UI/UX が終わってる」）。
+   中身のまとまりは線ではなく淡い面（--tile）で分ける。淡い灰の区画の上では面を白（--screen）に。
+   乗せたときの青い枠（各部品の :hover）はそのまま効く。 */
+:root {
+  --tile: var(--alt);
+}
+.plate {
+  --tile: #18191c;
+}
+:is(
+  .tool-section:nth-of-type(odd),
+  .feature.band,
+  main[data-page="player"] .profile,
+  main[data-page="match"] .match-head,
+  .app-update,
+  .play-session
+) {
+  --tile: var(--screen);
+}
+:is(
+  .chart,
+  .split > section,
+  .act,
+  .mains li,
+  .map-cards li,
+  .weapons li,
+  .people-list .person,
+  .role-cards li,
+  .heat-panel,
+  .table-wrap,
+  .agent-grid a,
+  .abilities li,
+  .bundle,
+  .news a,
+  .patch-now,
+  .game,
+  .season-card,
+  .server,
+  .maps li,
+  .duel-list li,
+  .notice,
+  .compare-who a,
+  .presets li,
+  .levels li,
+  .chromas a,
+  .panel,
+  .smurf-card,
+  .val-score,
+  .glossary dl div,
+  .thresholds li
+) {
+  border-color: transparent;
+  background: var(--tile);
+  box-shadow: none;
+}
+.val-score {
+  border-left-color: var(--grade);
+}
+/* 表は面の上で: 見出しの行だけ細い線 */
+.table-wrap .board thead th {
+  background: transparent;
+}
+/* 絞り込みのチップ（モード、ロール、ストアの種類…）: 枠の無い淡い面、選んでいるものはインクの地 */
+.modes a {
+  border-color: transparent;
+  background: var(--tile);
+  color: var(--ink);
+  font-weight: 600;
+}
+.modes a:hover {
+  border-color: var(--edge);
+  color: var(--ink);
+}
+.modes a[aria-current] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+/* ゲームのデータのページを行き来するもの（エージェント・ピック率と勝率・マップ・武器）は絞り込みではなく
+   ページの切り替え: チップではなく、下に線のあるタブにして題の上に置く（どのページでも同じ場所） */
+.modes:is(.game-nav, .page-tabs) {
+  flex-wrap: nowrap;
+  gap: 1.5rem;
+  margin: 0 0 0;
+  padding: 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line);
+  scrollbar-width: none;
+}
+.modes:is(.game-nav, .page-tabs) a {
+  padding: 0.85rem 0 0.7rem;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--soft);
+  font-size: 0.95rem;
+}
+.modes:is(.game-nav, .page-tabs) a:hover {
+  color: var(--ink);
+}
+.modes:is(.game-nav, .page-tabs) a[aria-current] {
+  border-bottom-color: var(--ink);
+  background: none;
+  color: var(--ink);
+}
+.hero + .modes:is(.game-nav, .page-tabs) {
+  margin-top: 0.5rem;
+  margin-bottom: 1.5rem;
 }
