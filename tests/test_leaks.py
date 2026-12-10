@@ -135,6 +135,13 @@ class LeakTest(unittest.TestCase):
                     self.assertEqual(broken, {})
                     self.assertEqual(leaks, {})
 
+    def test_no_japanese_in_css_content(self):
+        """CSS の content の文は訳せない（「いまここ」が英語のライブのページに残った）: 文はテンプレートに置く。"""
+        css = (Path(__file__).resolve().parent.parent / "valtracker" / "static" / "css" / "app.css").read_text("utf-8")
+        css = re.sub(r"(?s)/\*.*?\*/", "", css)
+        words = [text for text in re.findall(r'content:\s*("[^"]*"|\'[^\']*\')', css) if KANJI.search(text)]
+        self.assertEqual(words, [])
+
     def test_site(self):
         self.check([])
 
