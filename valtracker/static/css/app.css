@@ -8857,3 +8857,226 @@ main[data-page="agent"] .agent-head h1 {
 .act-choice button[hidden] {
   display: none;
 }
+/* ===== 第 3 弾（2026-12-10） ===== */
+/* プレイヤーの頭: ゲームのキャリア画面と同じ縦長のカードを左に（広い画面）。名前の横の小さいカードは狭い画面だけ */
+.tall-card {
+  display: none;
+}
+@media (min-width: 56.01rem) {
+  main[data-page="player"] .profile:has(.tall-card) {
+    grid-template-columns: 8.5rem minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-areas: "card who ranks" "card more ranks";
+    column-gap: 2.25rem;
+  }
+  main[data-page="player"] .tall-card {
+    display: block;
+    grid-area: card;
+    width: 8.5rem;
+    height: auto;
+    aspect-ratio: 268 / 640;
+    border-radius: var(--r);
+    object-fit: cover;
+  }
+  main[data-page="player"] .profile:has(.tall-card) .banner .card {
+    display: none;
+  }
+  main[data-page="player"] .profile:has(.tall-card) .ranks {
+    align-self: center;
+  }
+}
+/* 期間とモード: 広い画面では 1 行に収める（2 行に折れて散らかって見えた） */
+@media (min-width: 761px) {
+  main[data-page="player"] .controls {
+    flex-wrap: nowrap;
+    gap: 0.75rem;
+  }
+  main[data-page="player"] .controls .spans a {
+    padding: 0.4rem 0.8rem;
+    font-size: 0.92rem;
+  }
+  main[data-page="player"] .controls .modes {
+    flex: 1 1 auto;
+    flex-wrap: wrap;
+    gap: 0.1rem;
+  }
+  main[data-page="player"] .controls .modes a {
+    padding: 0.35rem 0.55rem;
+    font-size: 0.86rem;
+  }
+}
+/* 畳んだ長い表（試合のラウンドごとの推移）: 1 行の見出しを押すと開く */
+details.fold > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.8rem;
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+details.fold > summary::-webkit-details-marker {
+  display: none;
+}
+details.fold > summary::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform var(--t) var(--ease);
+}
+details.fold[open] > summary::before {
+  transform: rotate(45deg);
+}
+details.fold > summary:hover {
+  background: var(--alt);
+}
+/* 試合: スコアボードがページの最初（その試合で一番見たいもの）。チームの見出しを大きく */
+main[data-page="match"] .team:first-of-type h2 {
+  margin-top: 2.75rem;
+}
+main[data-page="match"] .team h2 strong {
+  font-size: 2rem;
+}
+/* 動き（サイトだけ。PC アプリは #93 の「一度だけ」の仕組みに任せる） */
+@media (prefers-reduced-motion: no-preference) {
+  body:not(.app) main[data-page="player"] .profile > :is(.tall-card, .hero-who, .ranks, .hero-more) {
+    animation: arrive 0.9s var(--settle) both;
+  }
+  body:not(.app) main[data-page="player"] .profile > .ranks {
+    animation-delay: 0.1s;
+  }
+  body:not(.app) main[data-page="player"] .profile > .hero-more {
+    animation-delay: 0.18s;
+  }
+  body:not(.app) main[data-page="player"] .rr-bar {
+    animation: rr-fill 1.1s var(--settle) 0.3s both;
+    transform-origin: left;
+  }
+  body:not(.app) main[data-page="match"] .match-head > * {
+    animation: arrive 0.9s var(--settle) both;
+  }
+  body:not(.app) main[data-page="match"] .match-head > .map {
+    animation-delay: 0.12s;
+  }
+  @supports (animation-timeline: view()) {
+    body:not(.app) main[data-page="player"] :is(.match-list > li, .numbers.big > div, .details .numbers > div) {
+      animation: rise-small linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    body:not(.app) main[data-page="match"] .board tbody tr {
+      animation: fade linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 80%;
+    }
+  }
+}
+@keyframes rr-fill {
+  from {
+    transform: scaleX(0);
+  }
+}
+@media (min-width: 761px) {
+  main[data-page="player"] .controls .spans {
+    flex: none;
+  }
+  /* 入りきらないモードは横にスクロール。右端を薄くして続きがあることを示す */
+  main[data-page="player"] .controls .modes {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent);
+    padding-right: 2rem;
+  }
+}
+/* プレイヤーの読み込み中（player.html）: 出来上がるページの形を淡い面で先に見せる。動かさない */
+main[data-page="player"] .profile-wait {
+  margin: -1rem calc(var(--pad) * -1) 0;
+  padding: 2.5rem var(--pad) 1rem;
+  background: var(--alt);
+}
+main[data-page="player"] .profile-wait h1 {
+  font-size: clamp(2rem, 1.4rem + 2.2vw, 3.1rem);
+}
+.sk-page {
+  display: grid;
+  gap: 2.5rem;
+}
+.sk-page .sk {
+  display: block;
+  border-radius: var(--r);
+  background: var(--alt);
+}
+.sk-rank {
+  display: grid;
+  grid-template-columns: 4.75rem minmax(0, 22rem);
+  gap: 0.6rem 1rem;
+  align-items: center;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad) 2.5rem;
+  background: var(--alt);
+}
+.sk-rank .sk {
+  background: color-mix(in srgb, var(--ink) 7%, var(--alt));
+}
+.sk-icon {
+  width: 4.75rem;
+  height: 4.75rem;
+}
+.sk-line {
+  height: 2.25rem;
+}
+.sk-bar {
+  grid-column: 1 / -1;
+  max-width: 27rem;
+  height: 0.5rem;
+}
+.sk-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+}
+.sk-numbers .sk {
+  height: 5.5rem;
+}
+.sk-rows {
+  display: grid;
+  gap: 0.45rem;
+}
+.sk-rows .sk {
+  height: 4.25rem;
+}
+@media (max-width: 40rem) {
+  .sk-numbers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* プレイヤーが見つからない・読めない: 頭と同じ面に、理由と打ち直せる検索欄 */
+main[data-page="player"] .player-missing {
+  margin: -1rem calc(var(--pad) * -1) 0;
+  padding: 2.5rem var(--pad) 3rem;
+  background: var(--alt);
+}
+.player-missing .problem {
+  max-width: 40rem;
+  margin: 1rem 0 0;
+  font-size: 1.05rem;
+}
+.player-missing .search {
+  max-width: 34rem;
+}
+/* 武器とストアの品も線の箱をやめて面に（バンドルの中は白い面） */
+:is(.gun-grid a, .item) {
+  border-color: transparent;
+  background: var(--tile);
+  box-shadow: none;
+}
+.bundle .items {
+  --tile: var(--screen);
+}

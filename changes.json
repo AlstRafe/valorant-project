@@ -1,6 +1,16 @@
 {
   "changes": [
     {
+      "day": "2026-12-10",
+      "kind": "better",
+      "pr": [96],
+      "app": true,
+      "ja": "プレイヤーのページは広い画面でゲームと同じ縦長のカードを出し、期間とモードの選択を 1 行にまとめました。読み込み中は形だけの骨組みを、見つからないときはその場で検索し直せる欄を出します。試合のページはスコア表を先に、ラウンドごとの表は畳んで出します。武器とストアの品も線の箱をやめました。",
+      "ko": "플레이어 페이지는 넓은 화면에서 게임과 같은 세로로 긴 카드를 보여 주고, 기간과 모드 선택을 한 줄로 모았습니다. 불러오는 동안에는 모양만 있는 뼈대를, 찾지 못했을 때는 바로 다시 검색할 수 있는 칸을 보여 줍니다. 경기 페이지는 점수표를 먼저, 라운드별 표는 접어서 보여 줍니다. 무기와 상점 아이템도 선으로 된 상자를 없앴습니다.",
+      "en-GB": "On wide screens the player page now shows the tall player card from the game, and the period and mode choices sit on one row. While it loads you see the page's outline, and if a player isn't found you can search again right there. Match pages show the scoreboard first and fold the round-by-round table. Weapons and store items no longer sit in outlined boxes.",
+      "zh-TW": "玩家頁面在寬螢幕上會顯示與遊戲相同的直長卡片，期間與模式的選擇也整合為一行。讀取中會先顯示頁面的骨架，找不到玩家時可直接在原地重新搜尋。對戰頁面先顯示計分板，各回合的表格則摺疊起來。武器與商店物品也不再使用線框。"
+    },
+    {
       "day": "2026-12-09",
       "kind": "better",
       "pr": [95],

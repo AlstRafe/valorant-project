@@ -1113,6 +1113,8 @@ class AppMotionTest(unittest.TestCase):
         self.assertGreater(len(linked), 8, "the site still has its scroll motion")
         tidy = self.tidy(self.CSS)
         for selector in sorted(linked - {self.tidy(k) for k in self.KEPT}):
+            if selector.startswith("body:not(.app)"):
+                continue  # サイトだけの動き: アプリでは効かない
             self.assertIn(f"body.app.reveal {selector}", tidy, selector)
             # app.js の REVEAL が見るもの: 疑似要素はその持ち主（.flow、.flow li は .view-rows li）
             owner = re.sub(r"( li)?::(before|after)$", "", selector)
