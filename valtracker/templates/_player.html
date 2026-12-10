@@ -1,15 +1,23 @@
 {# プレイヤーページのうち HenrikDev が要る部分: player.html の中、またはページのスクリプト用に単独で（player_part）。 #}
 {% if not account %}
-<section class="hero">
+<section class="hero player-missing">
 <h1>{{ name }}<span class="tag">#{{ tag }}</span></h1>
 <p class="problem" role="alert">{{ problem }}</p>
 {% if settings_link %}<p><a class="button" href="{{ url_for('settings') }}">{{ t('設定') }}</a></p>{% endif %}
-<p><a href="{{ url_for('top') }}">← {{ t('検索に戻る') }}</a></p>
+{#- 見つからない・読めない: その場で打ち直せるように、検索欄を名前入りで #}
+<form class="search" action="{{ url_for('search') }}" method="get" role="search">
+<label for="q-again" class="sr">{{ t('Riot ID') }}</label>
+<input id="q-again" name="q" type="search" value="{{ name }}#{{ tag }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" required>
+<button type="submit">{{ t('検索') }}</button>
+</form>
+<p class="hint"><a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a> · <a href="{{ url_for('top') }}">{{ t('検索に戻る') }}</a></p>
 </section>
 {% else %}
 {% set act_key = window.uuid if window and not window.current else None %}
 <section class="profile" id="profile" data-name="{{ name }}" data-tag="{{ tag }}"{% if rank and rank.tier > 2 %} data-rank="{{ rank.name }}"{% if rank.icon %} data-icon="{{ media(rank.icon) }}"{% endif %}{% endif %}>
 {% set wide = media('https://media.valorant-api.com/playercards/' ~ card ~ '/wideart.png') if card else '' %}
+{#- ゲームのキャリア画面と同じ縦長のプレイヤーカード（広い画面だけ。狭い画面は名前の横の小さいカード） #}
+{% if card %}<img class="tall-card" src="{{ media('https://media.valorant-api.com/playercards/' ~ card ~ '/largeart.png') }}" alt="" width="268" height="640">{% endif %}
 <div class="hero-who">
 <div class="banner">
 {% if wide %}<img class="wide" src="{{ wide }}" alt="" width="452" height="128">{% endif %}
