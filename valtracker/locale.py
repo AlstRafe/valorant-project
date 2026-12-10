@@ -1862,6 +1862,7 @@ TEXTS = {
         "en-GB": "Follows your game: start the queue and pick your agent from here.",
         "zh-TW": "與遊戲連動，可在這裡開始排隊與選擇特務。",
     },
+    "いまここ": {"ko": "지금 여기", "en-GB": "You are here", "zh-TW": "目前位置"},
     "場面ごとの機能": {
         "ko": "게임 화면별로 할 수 있는 것",
         "en-GB": "What you can do on each screen of the game",

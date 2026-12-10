@@ -18,9 +18,9 @@
 {%- endmacro %}
 {% macro steps() -%}
 <ol class="live-steps" aria-label="{{ t('場面ごとの機能') }}">
-<li{% if phase == 'menus' %} aria-current="step"{% endif %}><strong>{{ t('メニュー') }}</strong><span>{{ t('キューの開始・キャンセル') }}</span></li>
-<li{% if phase == 'pregame' %} aria-current="step"{% endif %}><strong>{{ t('エージェント選択') }}</strong><span>{{ t('構成と勝率を見てピック・確定') }}</span></li>
-<li{% if phase == 'ingame' %} aria-current="step"{% endif %}><strong>{{ t('対戦中') }}</strong><span>{{ t('全員のエージェントとランク') }}</span></li>
+<li{% if phase == 'menus' %} aria-current="step"{% endif %}><strong>{{ t('メニュー') }}{% if phase == 'menus' %}<em class="live-here"> · {{ t('いまここ') }}</em>{% endif %}</strong><span>{{ t('キューの開始・キャンセル') }}</span></li>
+<li{% if phase == 'pregame' %} aria-current="step"{% endif %}><strong>{{ t('エージェント選択') }}{% if phase == 'pregame' %}<em class="live-here"> · {{ t('いまここ') }}</em>{% endif %}</strong><span>{{ t('構成と勝率を見てピック・確定') }}</span></li>
+<li{% if phase == 'ingame' %} aria-current="step"{% endif %}><strong>{{ t('対戦中') }}{% if phase == 'ingame' %}<em class="live-here"> · {{ t('いまここ') }}</em>{% endif %}</strong><span>{{ t('全員のエージェントとランク') }}</span></li>
 </ol>
 {%- endmacro %}
 {% macro session_box() -%}

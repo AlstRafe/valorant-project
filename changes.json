@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-10",
+      "kind": "fix",
+      "pr": [97],
+      "app": true,
+      "ja": "ライブのページの「いまここ」が、日本語以外でも日本語のまま出ていたのを直しました。",
+      "ko": "라이브 페이지의 '지금 여기'가 한국어에서도 일본어로 나오던 것을 고쳤습니다.",
+      "en-GB": "On the Live page, “You are here” was shown in Japanese in every language. Fixed.",
+      "zh-TW": "修正直播頁面的「目前位置」在其他語言也以日文顯示的問題。"
+    },
+    {
+      "day": "2026-12-10",
       "kind": "better",
       "pr": [96],
       "app": true,

@@ -287,7 +287,7 @@ class OwnerTest(unittest.TestCase):
         self.riot.phase = "menus"
         self.app.config["VAL_RIOT"].cache.put("live", None, 0)
         text = self.page("/live")
-        self.assertIn('<li aria-current="step"><strong>メニュー</strong>', text)
+        self.assertIn('<li aria-current="step"><strong>メニュー<em class="live-here"> · いまここ</em></strong>', text)
         self.assertIn('data-live-phase="menus"', text, "the tab's dot without asking again")
 
     def test_the_top_pages_box(self):

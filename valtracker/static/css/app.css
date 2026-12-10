@@ -4479,9 +4479,10 @@ body:has(main > .feature) .foot {
   border-color: var(--accent);
   box-shadow: inset 4px 0 0 var(--accent);
 }
-.live-steps li[aria-current] strong::after {
-  content: " · いまここ";
+/* 「いまここ」は文に（CSS の content は訳せない） */
+.live-here {
   color: var(--accent);
+  font-style: normal;
   font-size: 0.8rem;
 }
 /* ほかのページで: エージェント選択が始まった（app.js の liveWatch）。スマホのタブバーの上に。 */
