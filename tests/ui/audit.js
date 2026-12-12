@@ -447,6 +447,41 @@ function inspect() {
     if (img.complete && img.naturalWidth === 0 && img.getAttribute("src"))
       found.push({ kind: "picture did not load", where: path(img), text: img.getAttribute("src").slice(-60) });
   }
+  const meets = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1;
+  // ヘッダーの中身（ロゴ、タブ、ボタン）が互いに重なる（広いウィンドウの /live でタブにボタンが重なった）
+  const bar = document.querySelector(".top .bar");
+  if (bar) {
+    const parts = [...bar.querySelectorAll(":scope > *, :scope > .tabs > *")].filter(
+      (el) => !el.matches(".tabs") && shown(el) && css(el).position !== "fixed",
+    );
+    for (let i = 0; i < parts.length; i++)
+      for (let j = i + 1; j < parts.length; j++)
+        if (!parts[i].contains(parts[j]) && meets(parts[i].getBoundingClientRect(), parts[j].getBoundingClientRect()))
+          found.push({ kind: "header items overlap", where: path(parts[i]), text: words(parts[j]) });
+  }
+  // 本文の列がウィンドウより不自然に細い（body の幅と --pad の計り方がずれた: 中身が細い列に押し込まれる）
+  const main = document.querySelector("main");
+  if (main) {
+    const style = css(main);
+    const inner = main.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    if (inner < Math.min(width - 6 * rem, 65 * rem) - 2)
+      found.push({ kind: "page column squeezed", where: "main", text: `${Math.round(inner)}px of ${width}px` });
+  }
+  // /live の席: 名前と文の列が狭すぎない、ランクと重ならない、席が列からはみ出さない
+  for (const seat of document.querySelectorAll(".seat")) {
+    if (!shown(seat)) continue;
+    const text = seat.querySelector(".seat-text");
+    const ranks = seat.querySelector(".seat-ranks");
+    const box = seat.getBoundingClientRect();
+    const list = seat.parentElement.getBoundingClientRect();
+    if (box.right > list.right + 1 || box.left < list.left - 1)
+      found.push({ kind: "seat wider than its column", where: path(seat), text: words(seat) });
+    if (text && text.getBoundingClientRect().width < 10 * parseFloat(css(seat).fontSize))
+      found.push({ kind: "seat text squeezed", where: path(text), text: words(text) });
+    if (text && ranks && shown(ranks) && meets(text.getBoundingClientRect(), ranks.getBoundingClientRect()))
+      found.push({ kind: "seat ranks over the name", where: path(ranks), text: words(text) });
+  }
   return found;
 }
 

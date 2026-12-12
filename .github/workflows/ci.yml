@@ -113,7 +113,7 @@ jobs:
         run: |
           python tests/ui/serve.py 5078 --desktop > desktop.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:5078/ && break; sleep 1; done
-          node tests/ui/audit.js http://127.0.0.1:5078 --app --edge --motion --quick --langs=${{ matrix.lang }} --scale=${{ matrix.scale }} --widths=560,1180
+          node tests/ui/audit.js http://127.0.0.1:5078 --app --edge --motion --quick --langs=${{ matrix.lang }} --scale=${{ matrix.scale }} --widths=560,1180,1600
 
   # 本物のアプリのウィンドウ（WebView2）: 最小化から戻した・最大化した・幅を変えたあと、ページがウィンドウの
   # 大きさどおりに描かれているか（tests/ui/window.py）。
