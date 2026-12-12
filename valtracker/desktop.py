@@ -772,6 +772,7 @@ def _install_over(target: str, pid: int) -> int:
         if log is not None:
             log.write(f"{time.strftime('%Y-%m-%d %H:%M:%S')} {words}\n")
 
+    calm()  # 試合中の「それでも更新する」でも、入れ替えはゲームに譲る（優先度、効率モード）
     try:
         return update.install_over(Path(target), pid, log=write)
     finally:

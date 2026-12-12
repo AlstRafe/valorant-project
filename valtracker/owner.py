@@ -72,7 +72,7 @@ UPDATE_SAID = {
 UPDATE_FAILURES = {
     "notbuilt": "VALTracker.exe 版でのみ更新できます。",
     "unwritable": "アプリのフォルダーに書き込めないため更新できません。ダウンロードページから入れ直してください。",
-    "playing": "試合中は更新できません。試合後にお試しください。",
+    "playing": "試合中は更新を控えています。試合後に更新するか、「それでも更新する」を押してください。",
     "nonewer": "最新バージョンです。",
     "notready": "新しいバージョンを準備中です。数分後にお試しください。",
     "network": "ダウンロードに失敗しました。少し待ってからお試しください。",
@@ -81,6 +81,12 @@ UPDATE_FAILURES = {
 }
 #: 更新のボタン: 始めるものと、試合中にダウンロードしたビルドを入れ替えるもの。
 UPDATE_BUTTONS = {"start": "いますぐ更新", "ready": "再起動して更新"}
+#: 試合中に押すボタン（update.Updater.press(force=True)）と、誤って押さないように一度だけ聞く文とボタン。
+UPDATE_FORCE = {
+    "button": "それでも更新する",
+    "confirm": "試合中です。更新のあいだアプリが一時的に閉じます（ゲームには影響しません）。",
+    "yes": "はい、更新する",
+}
 #: コレクションのページで押してうまくいったときの文。
 EQUIP_SAID = {
     "ok": "装備しました。",
@@ -399,7 +405,15 @@ def update_state() -> dict:
     自分を入れ替えられるビルドしたアプリ）。"""
     updater = current_app.config["VAL_UPDATER"]
     if updater is None or not updater.possible:
-        return {"possible": False, "state": "idle", "busy": False, "words": "", "failed": False, "button": ""}
+        return {
+            "possible": False,
+            "state": "idle",
+            "busy": False,
+            "words": "",
+            "failed": False,
+            "button": "",
+            "force": "",
+        }
     now = updater.state()
     state = now["state"]
     if state == "failed":
@@ -409,6 +423,9 @@ def update_state() -> dict:
         words = tr(UPDATE_SAID["downloading"], percent=percent)
     else:
         words = tr(UPDATE_SAID[state]) if state in UPDATE_SAID else ""
+    # 試合で止まった・入れ替えを待っている間は「それでも更新する」も出す
+    stopped = state == "ready" or (state == "failed" and now["problem"] == "playing")
+    force = stopped and updater.playing()
     return {
         "possible": True,
         "state": state,
@@ -416,6 +433,7 @@ def update_state() -> dict:
         "words": words,
         "failed": state == "failed",
         "button": tr(UPDATE_BUTTONS["ready" if state == "ready" else "start"]),
+        "force": tr(UPDATE_FORCE["button"]) if force else "",
     }
 
 
@@ -589,7 +607,7 @@ def register(app: Flask) -> None:
         updater = current_app.config["VAL_UPDATER"]
         if current_app.config["VAL_LOCAL"] is None or updater is None:
             abort(404)
-        updater.press()
+        updater.press(force=request.form.get("force") == "1")
         if "application/json" in request.headers.get("Accept", ""):
             answer = jsonify(update_state())
             answer.headers["Cache-Control"] = "no-store"

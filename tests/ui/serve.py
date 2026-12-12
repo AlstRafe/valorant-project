@@ -13,7 +13,7 @@ PC の作りものの Riot Client（tests/test_desktop.py の FakeClient）で�
 : スクリーンショット（tests/ui/shots.py）用の、持ち主から見たページ。フィクスチャの作りものの ID を本物に差し替え、
 作りもののプレイヤーの試合はまるごとのもの（played.py: 5 対 5、いくつかのマップ）。
 どのアドレスでも ``?update=1`` で新しい PC アプリが出たことにする（--desktop ならボタンで作りもののアプリを更新する:
-ダウンロードに数秒、何も入れ替えない）。"""
+ダウンロードに数秒、何も入れ替えない）。``?update=1&playing=1``: 試合中（「それでも更新する」が出る）。"""
 
 import json
 import math
@@ -742,7 +742,7 @@ def made_up_update(app, folder: Path) -> None:
     (home / update.EXE).write_bytes(b"")
     app.config["VAL_BUILD"] = {"commit": "5c0ffee" + "0" * 33, "time": 0, "date": "2026-11-12 21:40"}
 
-    def fetch(url, target, told):
+    def fetch(url, target, told, rate=0):
         data = io.BytesIO()
         with zipfile.ZipFile(data, "w") as file:
             file.writestr(f"{update.TOP}/{update.EXE}", b"")
@@ -762,7 +762,7 @@ def made_up_update(app, folder: Path) -> None:
     app.config["VAL_UPDATER"] = update.Updater(
         app,
         home,
-        lambda: "",
+        lambda: app.config.get("VAL_MADE_UP_MOMENT", ""),
         close,
         ask=lambda site: {"commit": newest, "time": int(time.time()) - 7200},
         fetch=fetch,
@@ -844,6 +844,13 @@ def build(flags: list[str], localise: bool = False):
         newer = {"commit": "f" * 40, "date": "2026-11-13 09:00", "url": release.PAGE, "ready": True}
         if environ.get("PATH_INFO", "") not in ("/app/update", "/app/update/state"):  # 更新自身のものが持つ
             app.config["VAL_UPDATE"] = newer if "update=1" in environ.get("QUERY_STRING", "") else None
+            if "update=" in environ.get("QUERY_STRING", ""):  # ページの読み込みだけ（裏の問い合わせは変えない）
+                app.config["VAL_MADE_UP_MOMENT"] = "ingame" if "playing=1" in environ.get("QUERY_STRING", "") else ""
+                updater = app.config.get("VAL_UPDATER")
+                if "playing=1" in environ.get("QUERY_STRING", "") and updater and updater.state()["state"] == "idle":
+                    updater._set(
+                        "failed", problem="playing"
+                    )  # 試合中に一度押したところ（「それでも更新する」が見える）
         # /live?phase=menus、queue（メニュー、マッチング中）、found（試合が見つかった）、pregame、
         # ingame: 持ち主の作りもののゲームの状態（helpers.FakeRiot）。none: ゲームは閉じている。
         # /live で押したボタン（POST /live/act、そのあと /live）は押したページの phase を保つ。

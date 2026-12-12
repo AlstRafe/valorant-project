@@ -49,7 +49,7 @@
 {#- the PC app: a newer build is out. The built app replaces itself at a press of the button (update.py); the
     source, or a folder that cannot be written, is told where to download it. #}
 {% if update and updating and updating.possible %}<div class="app-update" role="status" data-update="{{ url_for('app_update_state') }}"{% if updating.busy %} data-busy{% endif %}><strong>{{ t('アップデートがあります。') }}</strong>
-<form method="post" action="{{ url_for('app_update') }}" class="update-form"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit"{% if updating.busy %} disabled{% endif %}>{{ updating.button }}</button> <a href="{{ update.url }}">{{ t('ダウンロードページ') }}</a></form>
+<form method="post" action="{{ url_for('app_update') }}" class="update-form"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><button type="submit"{% if updating.busy %} disabled{% endif %}>{{ updating.button }}</button> <button type="submit" name="force" value="1" class="quiet update-force" data-confirm="{{ t('試合中です。更新のあいだアプリが一時的に閉じます（ゲームには影響しません）。') }}" data-yes="{{ t('はい、更新する') }}"{% if not updating.force or updating.busy %} hidden{% endif %}>{{ t('それでも更新する') }}</button> <a href="{{ update.url }}">{{ t('ダウンロードページ') }}</a></form>
 <p class="update-said{% if updating.failed %} failed{% endif %}" data-update-said{% if not updating.words %} hidden{% endif %}>{{ updating.words }}</p>
 <small>{{ t('1 分ほどで終わり、アプリが再起動します。設定は引き継がれます。') }}</small>{% include "_update_notes.html" %}</div>
 {% elif update %}<p class="app-update" role="status"><strong>{{ t('アップデートがあります。') }}</strong> <a href="{{ update.url }}">{{ t('ダウンロード') }}</a> <small>{{ t('アプリを閉じてから、今のフォルダーに上書きしてください。設定は引き継がれます。') }}</small></p>{% include "_update_notes.html" %}

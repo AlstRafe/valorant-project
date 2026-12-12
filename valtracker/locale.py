@@ -3433,11 +3433,18 @@ TEXTS = {
     },
     "アップデートを確認中…": {"ko": "업데이트 확인 중…", "en-GB": "Checking for updates…", "zh-TW": "正在檢查更新…"},
     "アップデートを確認": {"ko": "업데이트 확인", "en-GB": "Check for updates", "zh-TW": "檢查更新"},
-    "試合中は更新できません。試合後にお試しください。": {
-        "ko": "경기 중에는 업데이트할 수 없습니다. 경기 후에 시도하세요.",
-        "en-GB": "No updates during a match. Try again afterwards.",
-        "zh-TW": "對戰中無法更新，請在對戰結束後再試。",
+    "試合中は更新を控えています。試合後に更新するか、「それでも更新する」を押してください。": {
+        "ko": "경기 중에는 업데이트를 미룹니다. 경기 후에 업데이트하거나 '그래도 업데이트'를 누르세요.",
+        "en-GB": "Updates wait during a match. Update afterwards, or press 'Update anyway'.",
+        "zh-TW": "對戰中暫不更新。請在對戰結束後更新，或按「仍要更新」。",
     },
+    "それでも更新する": {"ko": "그래도 업데이트", "en-GB": "Update anyway", "zh-TW": "仍要更新"},
+    "試合中です。更新のあいだアプリが一時的に閉じます（ゲームには影響しません）。": {
+        "ko": "경기 중입니다. 업데이트하는 동안 앱이 잠시 닫힙니다(게임에는 영향이 없습니다).",
+        "en-GB": "You're in a match. The app closes briefly while it updates (the game isn't affected).",
+        "zh-TW": "目前正在對戰。更新期間程式會暫時關閉（不會影響遊戲）。",
+    },
+    "はい、更新する": {"ko": "네, 업데이트", "en-GB": "Yes, update", "zh-TW": "是，更新"},
     "アプリ内からワンクリックでアップデート": {
         "ko": "앱 안에서 클릭 한 번으로 업데이트",
         "en-GB": "One-click updates from inside the app",

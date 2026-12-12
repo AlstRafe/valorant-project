@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-13",
+      "kind": "new",
+      "pr": [100],
+      "app": true,
+      "ja": "PC アプリで、試合中に更新を押して止められたときに「それでも更新する」ボタンを出すようにしました。誤って押さないよう一度だけ確認し、試合中はダウンロードと展開をゆっくり・低い優先度で行うので、ゲームの邪魔をしません。",
+      "ko": "PC 앱에서 경기 중에 업데이트를 눌러 멈췄을 때 '그래도 업데이트' 버튼을 표시합니다. 잘못 누르지 않도록 한 번만 확인하고, 경기 중에는 다운로드와 압축 해제를 천천히, 낮은 우선순위로 하므로 게임을 방해하지 않습니다.",
+      "en-GB": "In the PC app, when an update is held back because you're in a match, an 'Update anyway' button now appears. It asks once so you don't press it by mistake, and during a match it downloads and unpacks slowly at low priority, so the game isn't disturbed.",
+      "zh-TW": "PC 應用程式在對戰中按下更新而被暫停時，現在會顯示「仍要更新」按鈕。為避免誤按只會確認一次，對戰中會以較慢的速度與低優先順序下載與解壓縮，不會干擾遊戲。"
+    },
+    {
+      "day": "2026-12-13",
       "kind": "fix",
       "pr": [99],
       "ja": "広いウィンドウ（最大化や表示 125 %）でライブのページを開くと、中身とヘッダーが細い列に押し込まれ、タブにボタンが重なり、名前や戦績が何行にも折り返していたのを直しました。席の列が狭いときは、ランクを名前の下に並べます。",

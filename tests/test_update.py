@@ -103,6 +103,41 @@ class DownloadTest(unittest.TestCase):
         self.assertEqual(failed.exception.kind, "network")
 
 
+class PaceTest(unittest.TestCase):
+    def test_waits_to_stay_under_the_rate(self):
+        now, slept = [0.0], []
+        pace = update.Pace(
+            1000, sleep=lambda s: (slept.append(s), now.__setitem__(0, now[0] + s)), clock=lambda: now[0]
+        )
+        pace.step(500)
+        pace.step(500)
+        self.assertAlmostEqual(sum(slept), 1.0)
+        now[0] += 5  # 遅い回線: 待たない
+        pace.step(100)
+        self.assertAlmostEqual(sum(slept), 1.0)
+
+    def test_no_rate_never_waits(self):
+        update.Pace(0, sleep=lambda s: self.fail("slept")).step(10**9)
+
+    def test_the_download_is_paced(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        slept = []
+        update.fetch(
+            update.ASSET,
+            Path(folder.name) / "app.zip",
+            lambda *a: None,
+            lambda *a, **k: Answer(b"x" * 600_000),
+            rate=100_000,
+            sleep=slept.append,
+        )
+        self.assertGreater(sum(slept), 4)
+
+    def test_background_is_harmless_elsewhere(self):
+        with update.background() as began:
+            self.assertIsInstance(began, bool)
+
+
 class UnpackTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
@@ -260,7 +295,7 @@ class UpdaterTest(unittest.TestCase):
         (self.home / "VALTracker.exe").write_bytes(b"old exe")
         self.told, self.where = NEWER, ""
         self.zip = build_zip()
-        self.started, self.closed, self.fetched = [], [], []
+        self.started, self.closed, self.fetched, self.rates = [], [], [], []
         self.updater = self.app.config["VAL_UPDATER"] = Updater(
             self.app,
             self.home,
@@ -275,8 +310,9 @@ class UpdaterTest(unittest.TestCase):
         self.client = self.app.test_client()
         self.client.set_cookie("lang", "ja")
 
-    def fetch(self, url, target, told):
+    def fetch(self, url, target, told, rate=0):
         self.fetched.append(url)
+        self.rates.append(rate)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(self.zip)
         told(len(self.zip) // 2, len(self.zip))
@@ -286,8 +322,8 @@ class UpdaterTest(unittest.TestCase):
     def during(self):
         """ファイルが届く途中。"""
 
-    def press(self) -> dict:
-        self.updater.press()
+    def press(self, force: bool = False) -> dict:
+        self.updater.press(force=force)
         for thread in threading.enumerate():
             if thread.name == "update":
                 thread.join(10)
@@ -366,6 +402,77 @@ class UpdaterTest(unittest.TestCase):
         self.assertEqual(len(self.started), 1)
         self.assertEqual(self.closed, [True])
 
+    def test_anyway_during_a_match_updates_gently(self):
+        self.where = "ingame"
+        self.stopped("playing")
+        state = self.press(force=True)
+        self.assertEqual(state["state"], "installing")
+        self.assertEqual(self.rates, [update.GENTLE])  # 試合中はゆっくりダウンロード
+        self.assertEqual(len(self.started), 1)
+        self.assertEqual(self.closed, [True])
+
+    def test_anyway_outside_a_match_is_a_plain_update(self):
+        self.assertEqual(self.press(force=True)["state"], "installing")
+        self.assertEqual(self.rates, [0])
+
+    def test_anyway_replaces_what_was_downloaded_before_the_match(self):
+        self.during = lambda: setattr(self, "where", "ingame")
+        self.assertEqual(self.press()["state"], "ready")
+        self.assertEqual(self.press(force=True)["state"], "installing")
+        self.assertEqual(len(self.fetched), 1)
+        self.assertEqual(self.closed, [True])
+
+    def test_anyway_is_only_once_then_the_rule_is_back(self):
+        self.where = "ingame"
+        self.updater.home = None  # 1 回目は別の理由で止まる
+        self.press(force=True)
+        self.updater.home = self.home
+        self.stopped("playing")  # 次の普通の押下は試合中ならまた止まる
+
+    def anyway_page(self):
+        self.app.config["VAL_UPDATE"] = {"commit": NEW, "date": "2026-11-13 21:00", "url": "https://x", "ready": True}
+        return self.client.get("/settings").get_data(as_text=True)
+
+    def test_the_page_offers_anyway_only_while_stopped_by_a_match(self):
+        self.where = "ingame"
+        page = self.anyway_page()
+        self.assertRegex(page, r'class="quiet update-force"[^>]* hidden>それでも更新する<')
+        self.stopped("playing")
+        state = self.client.get("/app/update/state").get_json()
+        self.assertEqual(state["force"], "それでも更新する")
+        page = self.anyway_page()
+        self.assertRegex(page, r'class="quiet update-force"[^>]*"\s*>それでも更新する<')
+        self.assertIn("ゲームには影響しません", page)
+        self.where = "menus"  # 試合が終わった: 普通のボタンで足りる
+        self.assertEqual(self.client.get("/app/update/state").get_json()["force"], "")
+
+    def test_the_anyway_button_sends_force(self):
+        self.where = "ingame"
+        token = re.search(r'name="csrf" value="([^"]+)"', self.anyway_page()).group(1)
+        self.stopped("playing")
+        answer = self.client.post(
+            "/app/update", data={"csrf": token, "force": "1"}, headers={"Accept": "application/json"}
+        )
+        for thread in threading.enumerate():
+            if thread.name == "update":
+                thread.join(10)
+        self.assertEqual(answer.status_code, 200)
+        self.assertEqual(self.updater.state()["state"], "installing")
+        self.assertEqual(self.closed, [True])
+
+    def test_anyway_in_every_language(self):
+        self.where = "ingame"
+        self.stopped("playing")
+        self.anyway_page()
+        for lang, button in (("ko", "그래도 업데이트"), ("en-GB", "Update anyway"), ("zh-TW", "仍要更新")):
+            self.client.set_cookie("lang", lang)
+            state = self.client.get("/app/update/state").get_json()
+            self.assertEqual(state["force"], button)
+            self.assertNotRegex(state["words"], r"[ぁ-んァ-ン]")
+            page = self.client.get("/settings").get_data(as_text=True)
+            confirm = re.search(r'data-confirm="([^"]+)"', page).group(1)
+            self.assertNotRegex(confirm + re.search(r'data-yes="([^"]+)"', page).group(1), r"[ぁ-んァ-ン]")
+
     def test_the_pages_button(self):
         self.app.config["VAL_UPDATE"] = {"commit": NEW, "date": "2026-11-13 21:00", "url": "https://x", "ready": True}
         page = self.client.get("/settings").get_data(as_text=True)
@@ -389,8 +496,8 @@ class UpdaterTest(unittest.TestCase):
         self.stopped("playing")
         state = self.client.get("/app/update/state").get_json()
         self.assertEqual((state["failed"], state["busy"]), (True, False))
-        self.assertIn("試合中は更新できません", state["words"])
-        self.assertIn("試合中は更新できません", self.client.get("/").get_data(as_text=True))
+        self.assertIn("試合中は更新を控えています", state["words"])
+        self.assertIn("試合中は更新を控えています", self.client.get("/").get_data(as_text=True))
 
     def test_the_download_is_told_in_percent(self):
         self.updater._set("downloading", done=30, total=120)

@@ -561,6 +561,9 @@ h3 {
   opacity: 0.5;
   cursor: default;
 }
+.update-form button[hidden] {
+  display: none;
+}
 .update-said {
   margin: 0.4rem 0 0;
   font-weight: 700;

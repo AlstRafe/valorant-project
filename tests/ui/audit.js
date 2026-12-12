@@ -31,7 +31,7 @@ const scale = Number((flags.find((flag) => flag.startsWith("--scale=")) || "=1")
 const motion = flags.includes("--motion");
 const only = (flags.find((flag) => flag.startsWith("--widths=")) || "").split("=")[1];
 // PC アプリ専用のページ: フレンド、チェックアップ、設定と、そのリンク元。
-const DESKTOP_PAGES = ["/friends", "/checkup", "/settings", "/help", "/changes", "/"];
+const DESKTOP_PAGES = ["/friends", "/checkup", "/settings", "/help", "/changes", "/", "/?update=1&playing=1"];
 const WIDTHS = only ? only.split(",").map(Number) : [360, 760, 1000, 1440];
 const asked = (flags.find((flag) => flag.startsWith("--langs=")) || "").split("=")[1];
 const LANGS = asked ? asked.split(",") : quick ? ["ja", "en-GB"] : ["ja", "ko", "en-GB", "zh-TW"];
