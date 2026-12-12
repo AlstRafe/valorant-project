@@ -33,7 +33,8 @@ const only = (flags.find((flag) => flag.startsWith("--widths=")) || "").split("=
 // PC アプリ専用のページ: フレンド、チェックアップ、設定と、そのリンク元。
 const DESKTOP_PAGES = ["/friends", "/checkup", "/settings", "/help", "/changes", "/"];
 const WIDTHS = only ? only.split(",").map(Number) : [360, 760, 1000, 1440];
-const LANGS = quick ? ["ja", "en-GB"] : ["ja", "ko", "en-GB", "zh-TW"];
+const asked = (flags.find((flag) => flag.startsWith("--langs=")) || "").split("=")[1];
+const LANGS = asked ? asked.split(",") : quick ? ["ja", "en-GB"] : ["ja", "ko", "en-GB", "zh-TW"];
 const THEMES = live || quick ? ["light"] : ["light", "dark"];
 // 各言語の訪問者をいつもの時計で（サーバーのページは訪問者自身の時計で時間を数える）。
 const ZONES = { "ja": "Asia/Tokyo", "ko": "Asia/Seoul", "en-GB": "Europe/London", "zh-TW": "Asia/Taipei" };

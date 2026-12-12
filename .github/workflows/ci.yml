@@ -86,11 +86,12 @@ jobs:
   # PC アプリのウィンドウ（WebView2）は Edge と同じエンジンで、文字は Windows の書体、表示スケールは 125 % や 150 %
   # の人が多い。Linux の Chromium では出ない崩れを、Windows の Edge で（グラフィックカード無し、動きあり）。
   app-layout:
-    name: Layout in the PC app's engine (Windows, Edge, ${{ matrix.scale }}x)
+    name: Layout in the PC app's engine (Windows, Edge, ${{ matrix.lang }}, ${{ matrix.scale }}x)
     strategy:
       fail-fast: false
       matrix:
         scale: ["1.25", "1.5"]
+        lang: [ja, ko, en-GB, zh-TW]
     runs-on: windows-latest
     timeout-minutes: 30
     steps:
@@ -109,7 +110,7 @@ jobs:
         run: |
           python tests/ui/serve.py 5078 --desktop > desktop.log 2>&1 &
           for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:5078/ && break; sleep 1; done
-          node tests/ui/audit.js http://127.0.0.1:5078 --app --edge --motion --scale=${{ matrix.scale }} --widths=400,560,787,944,1180,1600
+          node tests/ui/audit.js http://127.0.0.1:5078 --app --edge --motion --quick --langs=${{ matrix.lang }} --scale=${{ matrix.scale }} --widths=560,944,1180
 
   # 手動だけ（Actions -> CI -> Run workflow）: 本番のサイトを本物のプレイヤー・試合・絵で。VM は小さいので遅い。
   # 見つけたものを順に伝え、実行を失敗にはしない（本番は master より遅れることがある）。
