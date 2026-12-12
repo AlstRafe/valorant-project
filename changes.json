@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-13",
+      "kind": "fix",
+      "pr": [99],
+      "ja": "広いウィンドウ（最大化や表示 125 %）でライブのページを開くと、中身とヘッダーが細い列に押し込まれ、タブにボタンが重なり、名前や戦績が何行にも折り返していたのを直しました。席の列が狭いときは、ランクを名前の下に並べます。",
+      "ko": "넓은 창(최대화나 배율 125 %)에서 라이브 페이지를 열면 내용과 헤더가 좁은 열에 몰려 탭에 버튼이 겹치고, 이름과 전적이 여러 줄로 접히던 문제를 고쳤습니다. 자리 열이 좁을 때는 랭크를 이름 아래에 놓습니다.",
+      "en-GB": "On a wide window (maximised, or display scale 125 %), the Live page squeezed its content and header into a narrow column: buttons covered the tabs, and names and records wrapped onto many lines. Fixed. When a seat column is narrow, ranks now go under the name.",
+      "zh-TW": "修正在寬視窗（最大化或顯示比例 125 %）開啟直播頁面時，內容與頁首被擠進窄欄、按鈕蓋住分頁、名稱與戰績折成好幾行的問題。座位欄較窄時，牌位改排在名稱下方。"
+    },
+    {
       "day": "2026-12-12",
       "kind": "fix",
       "pr": [98],

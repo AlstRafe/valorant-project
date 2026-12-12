@@ -4233,8 +4233,12 @@ body:has(main > .feature) .foot {
   align-items: start;
   gap: 0.6rem;
 }
-/* 狭いウィンドウ: 3 つのランクは名前の下に。名前は場所を保つ */
-@media (max-width: 560px) {
+/* 狭い席（スマホ、PC アプリの 2 列のエージェント選択・試合）: 3 つのランクは名前の下に。名前は場所を保つ。
+   ウィンドウではなく席の列の幅で決める（2 列だと広いウィンドウでも列は狭い） */
+.seats {
+  container-type: inline-size;
+}
+@container (max-width: 31rem) {
   .seat:has(.rank-label) {
     flex-wrap: wrap;
   }
@@ -4610,8 +4614,12 @@ body:has(main > .feature) .foot {
   }
   /* エージェント選択と試合（.live-wide）: ページをウィンドウが許す限り広くし、プレイヤーのアクトを 1 行に、
      行を詰める: 10 人全員が PC アプリのウィンドウの下端より上に */
+  /* 列の幅（--wide）を広げ、余白（--pad）をそれで計り直す: body に max-width を付けると、広いウィンドウ
+     （1376px より広い: 最大化、表示 125 %）で body が左に寄ったまま --pad（100vw から計る）だけが増え、
+     中身とヘッダーが細い列に押し込まれた（ヘッダーのタブにボタンが重なり、ピックが味方の上に被った） */
   body:has(.live-wide) {
-    max-width: 86rem;
+    --wide: 86rem;
+    --pad: max(var(--gutter), (100vw - var(--wide)) / 2);
   }
   .live-wide .modes {
     margin-top: 0.8rem;
