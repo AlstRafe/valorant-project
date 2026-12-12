@@ -16,6 +16,7 @@ from valtracker.owner import (
     LIVE_SAID,
     UPDATE_BUTTONS,
     UPDATE_FAILURES,
+    UPDATE_FORCE,
     UPDATE_SAID,
 )
 from valtracker.skinlib import LEVEL_ITEMS
@@ -63,7 +64,7 @@ def used_texts() -> set[str]:
     found.update(EQUIP_SAID.values())
     found.update(EQUIP_FAILURES.values())
     found.update(words for words, _ in LIVE_SAID.values())
-    found.update((*UPDATE_SAID.values(), *UPDATE_FAILURES.values(), *UPDATE_BUTTONS.values()))
+    found.update((*UPDATE_SAID.values(), *UPDATE_FAILURES.values(), *UPDATE_BUTTONS.values(), *UPDATE_FORCE.values()))
     found.update(checkup.TEXTS)  # PC アプリのチェックアップと、フレンドの居場所（friends.WORDS）
     found.add("{state}（{map}）")
     for words in (weapons.CATEGORY_NAMES, weapons.WALLS, weapons.ALTS, weapons.FEATURES, weapons.MODES):

@@ -1494,15 +1494,37 @@
 
   // PC アプリの自動更新（update.py）: ボタンは裏で送り、お知らせに進み具合を出す。進んでいる間は毎秒聞き、
   // アプリが閉じて新しいビルドとして開くまで。スクリプト無しではボタンがフォームを送り、設定ページで伝える。
+  // 試合中に止まったら「それでも更新する」: 誤って押さないよう、1 回目は文を出してボタンを「はい」に変えるだけ。
   function updating() {
     var box = document.querySelector("[data-update]");
     if (!box || !window.fetch) return;
     var form = box.querySelector("form");
     var button = form ? form.querySelector("button") : null;
     var said = box.querySelector("[data-update-said]");
+    var force = form ? form.querySelector(".update-force") : null;
+    var label = force ? force.textContent : "";
+    var armed = false;
     var timer = null;
+    var disarm = null;
+    function arm(on) {
+      armed = on;
+      clearTimeout(disarm);
+      if (!force) return;
+      force.textContent = on ? force.getAttribute("data-yes") : label;
+      if (on) {
+        if (said) {
+          said.textContent = force.getAttribute("data-confirm");
+          said.hidden = false;
+          said.classList.remove("failed");
+        }
+        disarm = setTimeout(function () {
+          arm(false);
+        }, 10000);
+      }
+    }
     function show(found) {
       if (!found) return;
+      arm(false);
       if (said) {
         said.textContent = found.words || "";
         said.hidden = !found.words;
@@ -1512,6 +1534,7 @@
         button.disabled = !!found.busy;
         if (found.button) button.textContent = found.button;
       }
+      if (force) force.hidden = !found.force || !!found.busy;
       clearTimeout(timer);
       if (found.busy) timer = setTimeout(ask, 1000);
     }
@@ -1533,10 +1556,19 @@
     if (form)
       form.addEventListener("submit", function (event) {
         event.preventDefault();
+        var forced = !!force && event.submitter === force;
+        if (forced && !armed) {
+          arm(true);
+          return;
+        }
+        arm(false);
         if (button) button.disabled = true;
+        if (force) force.hidden = true;
+        var body = new FormData(form);
+        if (forced) body.set("force", "1");
         fetch(form.action, {
           method: "POST",
-          body: new FormData(form),
+          body: body,
           headers: { Accept: "application/json" },
           credentials: "same-origin",
         })
@@ -1547,6 +1579,7 @@
           })
           .catch(function () {
             if (button) button.disabled = false;
+            if (force && forced) force.hidden = false;
           });
       });
     if (box.hasAttribute("data-busy")) ask();

@@ -17,7 +17,10 @@
 
 VALORANT の邪魔はしない: 勝手にはダウンロードしない（持ち主がボタンを押したときだけ）。
 エージェント選択と試合の間もしない（ダウンロードはゲームの回線を使う）。その場合、
-新しいビルドへの入れ替えは持ち主がもう一度押したときだけ。"""
+新しいビルドへの入れ替えは持ち主がもう一度押したときだけ。
+試合中でも持ち主が「それでも更新する」を押したら（press(force=True)）更新する。そのときも、
+ダウンロードと展開は GENTLE バイト/秒まで、更新のスレッドは Windows のバックグラウンドモード（低い CPU・
+ディスク・メモリ優先度）で動く。ゲームのプロセスには何もしない。"""
 
 from __future__ import annotations
 
@@ -51,6 +54,43 @@ FOLDER, INSTALL, UPDATED = "update", "--install-over", "--updated"
 WAIT_FOR_APP, WAIT_FOR_FILE = 60.0, 20.0
 #: 何もダウンロード・入れ替えしないゲームの状態（localclient.moment）。
 PLAYING = ("found", "pregame", "ingame")
+#: 試合中に押されたときのダウンロード・展開の速さの上限（バイト/秒）: zip 40 MB で 10 秒ほど。
+GENTLE = 4 * 1024 * 1024
+
+
+class Pace:
+    """``rate`` バイト/秒を超えないように待つ（0 なら待たない）。"""
+
+    def __init__(self, rate: int = 0, sleep=time.sleep, clock=time.monotonic):
+        self.rate, self.sleep, self.clock = rate, sleep, clock
+        self.start, self.done = clock(), 0
+
+    def step(self, size: int) -> None:
+        if not self.rate:
+            return
+        self.done += size
+        ahead = self.done / self.rate - (self.clock() - self.start)
+        if ahead > 0:
+            self.sleep(ahead)
+
+
+@contextlib.contextmanager
+def background():
+    """このスレッドを Windows のバックグラウンドモードにする（CPU・ディスク・メモリの優先度が最も低い）。
+    ほかの OS や、できなかったときは何もしない。"""
+    if sys.platform != "win32":
+        yield False
+        return
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.GetCurrentThread.restype = ctypes.c_void_p
+    kernel.SetThreadPriority.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    me = kernel.GetCurrentThread()
+    began = bool(kernel.SetThreadPriority(me, 0x00010000))  # THREAD_MODE_BACKGROUND_BEGIN
+    try:
+        yield began
+    finally:
+        if began:
+            kernel.SetThreadPriority(me, 0x00020000)  # THREAD_MODE_BACKGROUND_END
 
 
 class UpdateError(Exception):
@@ -70,8 +110,9 @@ def ask_site(site: str) -> object:
     return _latest(site)
 
 
-def fetch(url: str, target: Path, told, opener=urllib.request.urlopen) -> None:
-    """``url`` を ``target`` にダウンロードする（https、GitHub から）。進み具合を ``told(done, total)`` で伝える。"""
+def fetch(url: str, target: Path, told, opener=urllib.request.urlopen, rate: int = 0, sleep=time.sleep) -> None:
+    """``url`` を ``target`` にダウンロードする（https、GitHub から）。進み具合を ``told(done, total)`` で伝える。
+    ``rate``: 速さの上限（バイト/秒、0 なら無し）。"""
     if not url.startswith("https://"):
         raise UpdateError("network", "not https")
     request = urllib.request.Request(url, headers={"User-Agent": "VALTracker-desktop"})
@@ -84,7 +125,7 @@ def fetch(url: str, target: Path, told, opener=urllib.request.urlopen) -> None:
             total = int(answer.headers.get("Content-Length") or 0)
             if total > MAX_ZIP:
                 raise UpdateError("badfile", "too large")
-            done = 0
+            done, pace = 0, Pace(rate, sleep)
             target.parent.mkdir(parents=True, exist_ok=True)
             with target.open("wb") as file:
                 while True:
@@ -96,15 +137,16 @@ def fetch(url: str, target: Path, told, opener=urllib.request.urlopen) -> None:
                         raise UpdateError("badfile", "too large")
                     file.write(part)
                     told(done, total)
+                    pace.step(len(part))
             if total and done != total:
                 raise UpdateError("network", "cut off")
     except (OSError, ValueError, http.client.HTTPException) as error:
         raise UpdateError("network", type(error).__name__) from error
 
 
-def unpack(archive: Path, folder: Path, commit: str) -> Path:
+def unpack(archive: Path, folder: Path, commit: str, rate: int = 0, sleep=time.sleep) -> Path:
     """zip を確かめて ``folder`` に展開する: 新しいアプリのフォルダー（``folder``/VALTracker）。アプリでない、
-    外に出るパスがある、ビルド ``commit`` でないなら UpdateError（badfile）。"""
+    外に出るパスがある、ビルド ``commit`` でないなら UpdateError（badfile）。``rate``: 展開の速さの上限（バイト/秒）。"""
     try:
         with zipfile.ZipFile(archive) as file:
             names = [info.filename.replace("\\", "/") for info in file.infolist()]
@@ -122,7 +164,10 @@ def unpack(archive: Path, folder: Path, commit: str) -> Path:
                 raise UpdateError("notready" if stamp else "badfile", "another build")
             shutil.rmtree(folder, ignore_errors=True)
             folder.mkdir(parents=True, exist_ok=True)
-            file.extractall(folder)
+            pace = Pace(rate, sleep)
+            for info in file.infolist():
+                file.extract(info, folder)
+                pace.step(info.file_size)
     except (zipfile.BadZipFile, OSError, KeyError) as error:
         raise UpdateError("badfile", type(error).__name__) from error
     return folder / TOP
@@ -168,6 +213,8 @@ class Updater:
         #: state: idle、downloading、checking、ready（ダウンロード済み、試合が終わるのを待っている）、installing、failed
         self._state: dict = _fresh("idle")
         self._new: Path | None = None
+        #: 持ち主が「それでも更新する」を押した（試合中でも続ける）。
+        self._force = False
 
     @property
     def possible(self) -> bool:
@@ -194,14 +241,15 @@ class Updater:
         self.app.config["VAL_UPDATE"] = found if found and found["ready"] else None
         return found
 
-    def press(self) -> dict:
+    def press(self, force: bool = False) -> dict:
         """持ち主のボタン: ダウンロードを始めるか、（試合中にダウンロードしたものなら）新しいビルドに入れ替える。
-        その後の状態を返す。"""
+        ``force``: 「それでも更新する」: 試合中でも続ける。その後の状態を返す。"""
         with self._lock:
             now = self._state["state"]
             busy = now in ("downloading", "checking", "installing")
             if not busy:
                 self._state = _fresh("checking")
+                self._force = force
         if not busy:
             target = self._install if now == "ready" and self._new is not None else self._run
             threading.Thread(target=self._guarded, args=(target,), name="update", daemon=True).start()
@@ -209,22 +257,30 @@ class Updater:
 
     def _guarded(self, step) -> None:
         try:
-            step()
+            with background():
+                step()
         except UpdateError as error:
             self._set("failed", problem=error.kind, detail=error.detail)
         except Exception as error:  # 何が止めても知らせて、アプリは続ける
             self._set("failed", problem="network", detail=type(error).__name__)
 
-    def _playing(self) -> bool:
+    def playing(self) -> bool:
+        """いまエージェント選択か試合中か。"""
         return self.moment() in PLAYING
+
+    def _stops(self) -> bool:
+        """試合中で、持ち主は「それでも」を押していない。"""
+        return not self._force and self.playing()
 
     def _run(self) -> None:
         if self.home is None:
             raise UpdateError("notbuilt")
         if not writable(self.home):
             raise UpdateError("unwritable")
-        if self._playing():
+        if self._stops():
             raise UpdateError("playing")
+        # 「それでも更新する」で試合中: ゲームの回線とディスクを取りすぎないようにゆっくり
+        rate = GENTLE if self.playing() else 0
         found = self.look()
         if not found:
             raise UpdateError("nonewer")
@@ -233,9 +289,9 @@ class Updater:
         shutil.rmtree(self.folder, ignore_errors=True)
         archive = self.folder / "VALTracker-windows.zip"
         self._set("downloading")
-        self.fetch(ASSET, archive, lambda done, total: self._set("downloading", done=done, total=total))
+        self.fetch(ASSET, archive, lambda done, total: self._set("downloading", done=done, total=total), rate=rate)
         self._set("checking")
-        self._new = unpack(archive, self.folder / "new", found["commit"])
+        self._new = unpack(archive, self.folder / "new", found["commit"], rate=GENTLE if self.playing() else 0)
         with contextlib.suppress(OSError):
             archive.unlink()
         self._install()
@@ -243,7 +299,7 @@ class Updater:
     def _install(self) -> None:
         if self.home is None or self._new is None or not (self._new / EXE).is_file():
             raise UpdateError("badfile", "nothing downloaded")
-        if self._playing():
+        if self._stops():
             self._set("ready")  # その間に試合が始まった: 持ち主がもう一度押したら入れ替える
             return
         self._set("installing")
@@ -348,7 +404,8 @@ def install_over(target: Path, pid: int, source: Path | None = None, start=_star
         log("update: not the app's folder; nothing replaced")
         return 1
     try:
-        names = replace(source, target)
+        with background():  # 試合中の更新でもゲームのディスクを取りすぎない
+            names = replace(source, target)
         log(f"update: replaced {', '.join(names)}")
         # VAL_UPDATE_THEN: そのあと開くアプリに渡す追加の引数（ビルド自身のテスト: --check）
         start([str(target / EXE), UPDATED, *os.environ.get("VAL_UPDATE_THEN", "").split()])
