@@ -34,17 +34,14 @@ MEASURE = (
 def client(form) -> tuple[int, int, int, int, bool]:
     """ウィンドウの中（物理 px）と、その中の WebView2 コントロールの大きさ、コントロールが見えているか。"""
 
-    def read():
-        view = form.webview
-        return (
-            form.ClientSize.Width,
-            form.ClientSize.Height,
-            view.Width,
-            view.Height,
-            bool(view.Visible),
-        )
+    found = []
 
-    return desktop._on_ui(form, read)
+    def read():  # desktop._on_ui の Invoke は .NET の値しか返せない: Python の値はここに置く
+        view = form.webview
+        found.extend((form.ClientSize.Width, form.ClientSize.Height, view.Width, view.Height, bool(view.Visible)))
+
+    desktop._on_ui(form, read)
+    return tuple(found)
 
 
 def check(window, name: str, folder: Path, failed: list[str]) -> None:
