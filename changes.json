@@ -1,6 +1,16 @@
 {
   "changes": [
     {
+      "day": "2026-12-12",
+      "kind": "fix",
+      "pr": [98],
+      "app": true,
+      "ja": "PC アプリで、トップの見本や文が薄いまま・横にずれたまま止まり、画面が崩れて見えることがあったのを直しました。韓国語のゲームのデータのタブも押しやすくしました。",
+      "ko": "PC 앱에서 첫 화면의 예시와 글이 흐린 채로, 옆으로 밀린 채로 멈춰 화면이 깨져 보이던 문제를 고쳤습니다. 한국어의 게임 데이터 탭도 누르기 쉽게 했습니다.",
+      "en-GB": "In the PC app, examples and text on the home page could stay faded or shifted sideways, so the page looked broken. Fixed. The game data tabs in Korean are also easier to press.",
+      "zh-TW": "修正 PC 應用程式中，首頁的範例與文字會維持淡色或往旁邊偏移而停住、使畫面看起來跑版的問題。韓文的遊戲資料分頁也更容易點按。"
+    },
+    {
       "day": "2026-12-10",
       "kind": "fix",
       "pr": [97],

@@ -1084,18 +1084,28 @@ class AppMotionTest(unittest.TestCase):
 
     CSS = (Path(desktop.__file__).parent / "static" / "css" / "app.css").read_text(encoding="utf-8")
     JS = (Path(desktop.__file__).parent / "static" / "js" / "app.js").read_text(encoding="utf-8")
-    #: アプリでもスクロールに結び付けたままのもの: 最初の区画が奥へ下がる（1 つだけで、測っても差が無い）、
-    #: 横から入る見本（.feature > .view の替えが勝つ）。
-    KEPT = {".opening-in", ".feature.split > .view"}
+    #: サイトだけのスクロールの動きを囲むもの（アプリの body には届かない）。
+    SITE_ONLY = "@scope (body:not(.app)) {"
 
     @staticmethod
     def tidy(text: str) -> str:
         return re.sub(r"\s*([(),>])\s*", r"\1", re.sub(r"\s+", " ", text)).strip()
 
-    def scroll_linked(self) -> set[str]:
+    @classmethod
+    def split(cls) -> tuple[str, str]:
+        """(サイトだけの囲みの中, その外)。"""
+        start = cls.CSS.index(cls.SITE_ONLY)
+        depth, at = 0, start
+        for at in range(start + len(cls.SITE_ONLY) - 1, len(cls.CSS)):
+            depth += (cls.CSS[at] == "{") - (cls.CSS[at] == "}")
+            if depth == 0:
+                break
+        return cls.CSS[start : at + 1], cls.CSS[:start] + cls.CSS[at + 1 :]
+
+    def scroll_linked(self, css: str) -> set[str]:
         found = set()
-        for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", self.CSS):
-            if not re.search(r"animation-timeline:\s*(view\(\)|--(?!opening))", body):
+        for selectors, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+            if not re.search(r"animation-timeline:\s*(view\(\)|--)", body):
                 continue
             depth, part, parts = 0, "", []
             for char in self.tidy(selectors.split("*/")[-1]):
@@ -1108,19 +1118,30 @@ class AppMotionTest(unittest.TestCase):
             found.update(p.strip() for p in [*parts, part])
         return found
 
-    def test_every_scroll_linked_motion_plays_once_in_the_app(self):
-        linked = self.scroll_linked()
-        self.assertGreater(len(linked), 8, "the site still has its scroll motion")
-        tidy = self.tidy(self.CSS)
-        for selector in sorted(linked - {self.tidy(k) for k in self.KEPT}):
-            if selector.startswith("body:not(.app)"):
-                continue  # サイトだけの動き: アプリでは効かない
+    def test_no_scroll_linked_motion_in_the_app(self):
+        """Edge（WebView2）では、スクロールの時間軸の規則とアプリの時間の再生を同じ要素に重ねると再生がやり直され続け、
+        トップの見本が薄く右にずれたまま止まっていた（2026-12-12）。アプリにはスクロールの動きを一切届けない。"""
+        inside, outside = self.split()
+        self.assertGreater(len(self.scroll_linked(inside)), 8, "the site still has its scroll motion")
+        for selector in sorted(self.scroll_linked(outside)):
+            self.assertTrue(selector.startswith("body:not(.app)"), selector)
+        self.assertNotIn("body.app", inside)
+
+    def test_every_scroll_motion_plays_once_in_the_app(self):
+        """サイトのスクロールの動きそれぞれに、アプリの一度だけの再生（body.app.reveal、app.js の REVEAL）がある。"""
+        inside, outside = self.split()
+        tidy = self.tidy(outside)
+        for selector in sorted(self.scroll_linked(inside)):
+            if selector in {".opening-in", ".flow", ".flow li"}:
+                continue  # 最初の区画が奥へ下がる（アプリでは動かさない）、時間軸を名付けるだけのもの
+            if ":nth-child(" in selector:
+                continue  # 並びの遅れ・向き: アプリでは nth-child の遅れ
             self.assertIn(f"body.app.reveal {selector}", tidy, selector)
-            # app.js の REVEAL が見るもの: 疑似要素はその持ち主（.flow、.flow li は .view-rows li）
+            # app.js の REVEAL が見るもの: 疑似要素はその持ち主（.flow）
             owner = re.sub(r"( li)?::(before|after)$", "", selector)
             self.assertTrue(owner.split(":is(")[0].split(">")[-1].strip() in self.JS or "data-page" in owner, owner)
-        self.assertIn("animation-play-state: paused", self.CSS)
-        self.assertIn("animation-play-state: running !important", self.CSS)
+        self.assertIn("both paused", outside)
+        self.assertIn("animation-play-state: running !important", outside)
 
     def test_no_blur_behind_the_header_in_the_app(self):
         self.assertIn("backdrop-filter: blur", self.CSS, "the site keeps its glass header")

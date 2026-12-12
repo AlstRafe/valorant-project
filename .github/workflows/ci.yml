@@ -83,6 +83,61 @@ jobs:
           for i in $(seq 30); do curl -sf -o /dev/null http://127.0.0.1:5078/ && break; sleep 1; done
           node tests/ui/audit.js http://127.0.0.1:5078 --quick --desktop
 
+  # PC アプリのウィンドウ（WebView2）は Edge と同じエンジンで、文字は Windows の書体、表示スケールは 125 % や 150 %
+  # の人が多い。Linux の Chromium では出ない崩れを、Windows の Edge で（グラフィックカード無し、動きあり）。
+  app-layout:
+    name: Layout in the PC app's engine (Windows, Edge, ${{ matrix.lang }}, ${{ matrix.scale }}x)
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { lang: ja, scale: "1.5" }
+          - { lang: ko, scale: "1.5" }
+          - { lang: en-GB, scale: "1.25" }
+          - { lang: zh-TW, scale: "1.25" }
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Look for broken layout in the PC app's pages
+        shell: bash
+        run: |
+          python tests/ui/serve.py 5078 --desktop > desktop.log 2>&1 &
+          for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:5078/ && break; sleep 1; done
+          node tests/ui/audit.js http://127.0.0.1:5078 --app --edge --motion --quick --langs=${{ matrix.lang }} --scale=${{ matrix.scale }} --widths=560,1180
+
+  # 本物のアプリのウィンドウ（WebView2）: 最小化から戻した・最大化した・幅を変えたあと、ページがウィンドウの
+  # 大きさどおりに描かれているか（tests/ui/window.py）。
+  app-window:
+    name: The app's window after minimise, maximise and resize (${{ matrix.start }})
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [normal, minimized]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt -r requirements-desktop.txt pillow==12.2.0
+      - run: python tests/ui/window.py window-check ${{ matrix.start == 'minimized' && '--minimized' || '' }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: window-${{ matrix.start }}
+          path: window-check
+
   # 手動だけ（Actions -> CI -> Run workflow）: 本番のサイトを本物のプレイヤー・試合・絵で。VM は小さいので遅い。
   # 見つけたものを順に伝え、実行を失敗にはしない（本番は master より遅れることがある）。
   live-layout:

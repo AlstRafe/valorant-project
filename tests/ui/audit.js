@@ -19,10 +19,22 @@ const [base, ...flags] = process.argv.slice(2);
 const live = flags.includes("--live");
 const quick = flags.includes("--quick");
 const desktop = flags.includes("--desktop");
+// --app: PC アプリのサーバー（serve.py --desktop）で、サイトと同じ全ページを（アプリのヘッダー、body.app の見た目で）。
+const app = flags.includes("--app");
+// --edge: Microsoft Edge（PC アプリのウィンドウ WebView2 と同じエンジン）を、アプリと同じくグラフィックカード無しで。
+// Windows で動かせば文字も PC と同じ書体（Yu Gothic UI、Malgun Gothic、Microsoft JhengHei）。
+const edge = flags.includes("--edge");
+// --scale=1.5: Windows の表示スケール（125 %、150 %）。
+const scale = Number((flags.find((flag) => flag.startsWith("--scale=")) || "=1").split("=")[1]);
+// --motion: 動きを止めずに（アプリと同じ）、ページを下までスクロールしてから測る。動きが途中で止まって
+// 薄いまま・ずれたままのものも探す。
+const motion = flags.includes("--motion");
+const only = (flags.find((flag) => flag.startsWith("--widths=")) || "").split("=")[1];
 // PC アプリ専用のページ: フレンド、チェックアップ、設定と、そのリンク元。
 const DESKTOP_PAGES = ["/friends", "/checkup", "/settings", "/help", "/changes", "/"];
-const WIDTHS = [360, 760, 1000, 1440];
-const LANGS = quick ? ["ja", "en-GB"] : ["ja", "ko", "en-GB", "zh-TW"];
+const WIDTHS = only ? only.split(",").map(Number) : [360, 760, 1000, 1440];
+const asked = (flags.find((flag) => flag.startsWith("--langs=")) || "").split("=")[1];
+const LANGS = asked ? asked.split(",") : quick ? ["ja", "en-GB"] : ["ja", "ko", "en-GB", "zh-TW"];
 const THEMES = live || quick ? ["light"] : ["light", "dark"];
 // 各言語の訪問者をいつもの時計で（サーバーのページは訪問者自身の時計で時間を数える）。
 const ZONES = { "ja": "Asia/Tokyo", "ko": "Asia/Seoul", "en-GB": "Europe/London", "zh-TW": "Asia/Taipei" };
@@ -438,8 +450,43 @@ function inspect() {
   return found;
 }
 
+// --motion: ページを下までスクロールして戻り、動きが終わるのを待つ。そのあと、画面に入ったのに
+// 最後まで動いていない（止まった・途中の）動きの要素。アプリでは入ったときに一度だけ再生する（app.js の reveal()）。
+async function stuckMotion() {
+  const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+  const end = document.documentElement.scrollHeight;
+  for (let y = 0; y <= end; y += Math.max(200, innerHeight / 2)) {
+    scrollTo(0, y);
+    await sleep(80);
+  }
+  scrollTo(0, end);
+  await sleep(1800);
+  const found = new Set();
+  for (const running of document.getAnimations()) {
+    const target = running.effect && running.effect.target;
+    if (!target || !target.isConnected || running.effect.getComputedTiming().iterations === Infinity) continue;
+    const box = target.getBoundingClientRect();
+    if (!box.width || !box.height || getComputedStyle(target).visibility === "hidden") continue;
+    if (box.top > innerHeight) continue; // まだ画面に入っていない（ページの最後より下）
+    const progress = running.effect.getComputedTiming().progress;
+    const scrolled = running.timeline && !(running.timeline instanceof DocumentTimeline);
+    if (
+      running.playState === "paused" ||
+      (!scrolled && running.playState === "running") ||
+      (scrolled && progress !== null && progress < 0.99 && box.bottom > 0 && box.bottom < innerHeight * 0.7)
+    ) {
+      let name = target.tagName.toLowerCase();
+      if (target.classList.length) name += "." + [...target.classList].slice(0, 2).join(".");
+      found.add(`${name}${running.effect.pseudoElement || ""} ${running.animationName || ""} ${running.playState}`);
+    }
+  }
+  scrollTo(0, 0);
+  await sleep(1800);
+  return [...found];
+}
+
 async function main() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(edge ? { channel: "msedge", args: ["--disable-gpu"] } : {});
   const problems = new Map(); // "kind | page | where" -> {text, seen: "lang width theme" の Set}
   const add = (kind, page, where, text, at) => {
     const key = `${kind} | ${page} | ${where}`;
@@ -450,7 +497,7 @@ async function main() {
     }
     problems.get(key).seen.add(at);
   };
-  let pages = desktop ? DESKTOP_PAGES : live ? PAGES : PAGES.concat(MADE_UP);
+  let pages = app ? PAGES.concat(MADE_UP) : desktop ? DESKTOP_PAGES : live ? PAGES : PAGES.concat(MADE_UP);
   for (const theme of THEMES) {
     for (const lang of LANGS) {
       for (const width of WIDTHS) {
@@ -458,7 +505,8 @@ async function main() {
           viewport: { width, height: 800 },
           colorScheme: theme,
           // 動き終わった見た目を測る（開いたときの本文のフェードの途中だと文字が薄く見える）
-          reducedMotion: "reduce",
+          reducedMotion: motion ? "no-preference" : "reduce",
+          deviceScaleFactor: scale,
           locale: lang,
           timezoneId: ZONES[lang],
         });
@@ -479,9 +527,13 @@ async function main() {
           // PC アプリのページは Riot Client の次のイベントを待つ（/live/next は 25 秒開いたまま）
           // : ネットが静かになるのを待たず、読み込んだら見る
           await page
-            .goto(base + where, { waitUntil: desktop ? "load" : "networkidle", timeout: 60000 })
+            .goto(base + where, { waitUntil: desktop || app ? "load" : "networkidle", timeout: 60000 })
             .catch((error) => errors.push(String(error).slice(0, 120)));
-          await page.waitForTimeout(desktop ? 700 : live ? 400 : 200);
+          await page.waitForTimeout(desktop || app ? 700 : live ? 400 : 200);
+          if (motion) {
+            const stuck = await page.evaluate(stuckMotion).catch((error) => [String(error).slice(0, 120)]);
+            for (const item of stuck) add("motion stuck", where, item, "", `${lang} ${width} ${theme}`);
+          }
           if (where.endsWith("#smurf-open"))
             await page
               .click("button.smurf", { timeout: 5000 })
@@ -514,7 +566,7 @@ async function main() {
       }
     }
   }
-  if (!live && !desktop) await livePage(browser);
+  if (!live && !desktop && !app) await livePage(browser);
   await browser.close();
   for (const [kind, where, what, text] of early) add(kind, where, what, text, "once");
   console.log("\n--- all problems, and everywhere they show ---");
