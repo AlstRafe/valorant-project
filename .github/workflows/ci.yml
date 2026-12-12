@@ -112,6 +112,29 @@ jobs:
           for i in $(seq 60); do curl -sf -o /dev/null http://127.0.0.1:5078/ && break; sleep 1; done
           node tests/ui/audit.js http://127.0.0.1:5078 --app --edge --motion --quick --langs=${{ matrix.lang }} --scale=${{ matrix.scale }} --widths=560,944,1180
 
+  # 本物のアプリのウィンドウ（WebView2）: 最小化から戻した・最大化した・幅を変えたあと、ページがウィンドウの
+  # 大きさどおりに描かれているか（tests/ui/window.py）。
+  app-window:
+    name: The app's window after minimise, maximise and resize (${{ matrix.start }})
+    strategy:
+      fail-fast: false
+      matrix:
+        start: [normal, minimized]
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt -r requirements-desktop.txt pillow==12.2.0
+      - run: python tests/ui/window.py window-check ${{ matrix.start == 'minimized' && '--minimized' || '' }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: window-${{ matrix.start }}
+          path: window-check
+
   # 手動だけ（Actions -> CI -> Run workflow）: 本番のサイトを本物のプレイヤー・試合・絵で。VM は小さいので遅い。
   # 見つけたものを順に伝え、実行を失敗にはしない（本番は master より遅れることがある）。
   live-layout:
