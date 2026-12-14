@@ -608,7 +608,7 @@ class Activity:
 
     # -- ページに出すもの -------------------------------------------------------------------------------
 
-    def _select(self, query: str, params: tuple):
+    def _select(self, query: str, params: tuple | dict):
         """読むだけの問い合わせの行を 1 行ずつ（読めなければそこまで: 数字はおまけ）。大きな集計の読みは
         1 つずつ、書き込みとは別の接続で（_reading）。最後まで読むこと。"""
         with self._reading:
@@ -809,12 +809,12 @@ class Activity:
             key = (place or "", str(named or ""))
             found["games"][key] = found["games"].get(key, 0) + to_int(games)
         for place, comp, games, wins in self._select(
-            f"SELECT '*', comp, SUM(games), SUM(wins) FROM comp_days WHERE queue = ?1 AND day >= ?2 GROUP BY comp"
+            f"SELECT '*', comp, SUM(games), SUM(wins) FROM comp_days WHERE queue = :queue AND day >= :day GROUP BY comp"
             f" HAVING SUM(games) >= {COMPS_MIN}"
-            f" UNION ALL SELECT map, comp, SUM(games), SUM(wins) FROM comp_days WHERE queue = ?1 AND day >= ?2"
+            f" UNION ALL SELECT map, comp, SUM(games), SUM(wins) FROM comp_days WHERE queue = :queue AND day >= :day"
             f" GROUP BY map, comp HAVING SUM(games) >= {COMPS_MIN}"
-            " UNION ALL SELECT map, NULL, SUM(games), 0 FROM comp_days WHERE queue = ?1 AND day >= ?2 GROUP BY map",
-            (queue, day),
+            " UNION ALL SELECT map, NULL, SUM(games), 0 FROM comp_days WHERE queue = :queue AND day >= :day GROUP BY map",
+            {"queue": queue, "day": day},
         ):
             self._count_comp(found, place, comp, to_int(games), to_int(wins))
         return found

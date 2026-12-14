@@ -1,0 +1,31 @@
+{#- PC アプリのホームの動く部分（owner.home_part）: Riot クライアントとゲームの今、直前の試合、今回のセッション、
+    VALORANT にいるフレンド。app.js の appHome がホームの .home-now に入れ、見えている間は読み直す。 #}
+{% set client = friends is not none %}
+<section class="home-state" aria-labelledby="state-title">
+<h2 id="state-title" class="sr">{{ t('ゲームの状態') }}</h2>
+<ul class="home-lights">
+<li><span class="dot {{ 'on' if client else 'off' }}" aria-hidden="true"></span>{{ t('Riot クライアント') }}: <strong>{{ t('サインイン中') if client else t('未起動') }}</strong></li>
+<li><span class="dot {{ 'on' if running else 'off' }}" aria-hidden="true"></span>VALORANT: <strong>{% if state and state.phase %}{{ state.words }}{% elif running %}{{ t('起動中') }}{% elif found and running is none %}{{ t('不明') }}{% else %}{{ t('未起動') }}{% endif %}</strong></li>
+</ul>
+{% if state and state.phase %}<p><a class="button" href="{{ url_for('live') }}">{{ t('ライブで選ぶ') if state.phase in ('found', 'pregame') else t('ライブを開く') }}</a></p>{% endif %}
+{% if not client %}<p class="note">{{ t('Riot クライアントを起動してサインインすると、ここに自動で出ます。パスワードの入力は要りません。') }}</p>
+{% elif problem %}<p class="note">{{ problem }} <a href="{{ url_for('checkup') }}">{{ t('診断を開く') }}</a></p>{% endif %}
+</section>
+{% if last_result %}{% include "_last_result.html" %}
+{% elif last_match %}<p class="last-match"><a class="button quiet" href="{{ last_match }}">{{ t('直前の試合を見る') }}</a> <small>{{ t('試合終了の数分後から見られます。') }}</small></p>{% endif %}
+{% include "_session.html" %}
+{% if client %}
+<section class="home-friends" aria-labelledby="home-friends-title">
+<h2 id="home-friends-title"><a href="{{ url_for('friends') }}">{{ t('フレンド') }}</a> <small>VALORANT {{ t('{count} 人', count=friends.playing|length) }} · {{ t('その他のオンライン {count} 人', count=friends.online|length) }}</small></h2>
+{% if friends.playing %}<ul class="home-friend-list">
+{% for row in friends.playing[:shown] %}<li><a href="{{ url_for('player', name=row.name, tag=row.tag) }}"><strong>{{ row.name }}<span class="tag">#{{ row.tag }}</span></strong>{% if row.mine %} <span class="badge">{{ t('同じパーティー') }}</span>{% endif %}</a>
+{%- set parts = [t(row.words)] -%}
+{%- if row.queue %}{% set _ = parts.append(row.queue) %}{% endif -%}
+{%- if row.map %}{% set _ = parts.append(row.map) %}{% endif -%}
+{%- if row.score %}{% set _ = parts.append(row.score) %}{% endif %}
+<small class="friend-where"><span class="dot at-{{ row.where }}" aria-hidden="true"></span>{{ parts|join(' · ') }}{% if row.open %} · {{ t('パーティー参加可') }}{% endif %}</small></li>
+{% endfor %}</ul>
+{% if friends.playing|length > shown %}<p><a href="{{ url_for('friends') }}">{{ t('ほか {count} 人', count=friends.playing|length - shown) }}</a></p>{% endif %}
+{% else %}<p class="empty">{{ t('VALORANT をプレイ中のフレンドはいません。') }}</p>{% endif %}
+</section>
+{% endif %}

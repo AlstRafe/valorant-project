@@ -1,6 +1,16 @@
 {
   "changes": [
     {
+      "day": "2026-12-14",
+      "kind": "new",
+      "pr": [102],
+      "app": true,
+      "ja": "PC アプリを開くと、宣伝のページではなく自分のホームが出るようにしました。自分の Riot ID と検索、Riot クライアントとゲームの今、直前の試合、今回のセッション、VALORANT にいるフレンドが 1 画面で見られます。Ctrl+K でページ・プレイヤー・Riot ID をどこからでも探せ、Ctrl+1〜6 で上のタブ、Ctrl+, で設定に移れます。インターネットが切れたときは上に表示し、つながると読み直します。設定からデータのフォルダーを開けます。",
+      "ko": "PC 앱을 열면 소개 페이지 대신 나만의 홈이 나옵니다. 내 Riot ID와 검색, Riot 클라이언트와 게임의 현재 상태, 직전 경기, 이번 세션, VALORANT 중인 친구를 한 화면에서 볼 수 있습니다. Ctrl+K로 어디서든 페이지·플레이어·Riot ID를 찾고, Ctrl+1~6으로 상단 탭, Ctrl+,로 설정으로 이동합니다. 인터넷이 끊기면 위에 표시하고, 연결되면 다시 불러옵니다. 설정에서 데이터 폴더를 열 수 있습니다.",
+      "en-GB": "The PC app now opens on your own home instead of the introduction page: your Riot ID and search, the Riot Client and the game right now, your last match, this session, and friends in VALORANT, on one screen. Press Ctrl+K anywhere to find a page, a player or a Riot ID, Ctrl+1–6 for the tabs at the top and Ctrl+, for Settings. When you go offline a bar says so, and the page reloads once you're back. Settings can open the data folder.",
+      "zh-TW": "PC 應用程式開啟時，現在會顯示你自己的首頁，而不是介紹頁面：你的 Riot ID 與搜尋、Riot 用戶端與遊戲的目前狀態、上一場對戰、這次的連續遊玩，以及正在玩 VALORANT 的好友，都在同一個畫面。在任何地方按 Ctrl+K 即可尋找頁面、玩家或 Riot ID，Ctrl+1～6 切換上方分頁，Ctrl+, 開啟設定。網路中斷時會在上方顯示，恢復連線後自動重新載入。可從設定開啟資料資料夾。"
+    },
+    {
       "day": "2026-12-13",
       "kind": "new",
       "pr": [100],

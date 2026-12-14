@@ -73,6 +73,7 @@ def create_app(
     app.config["VAL_CALM"] = []
     app.config["VAL_ALERT"] = None
     app.config["VAL_AUTOSTART"] = None
+    app.config["VAL_OPEN"] = None  # PC アプリ: フォルダーをエクスプローラーで開く（Windows の os.startfile）
     # PC アプリの自動更新（update.py）と、更新した直後か（1 回だけ知らせる）
     app.config["VAL_UPDATER"] = None
     app.config["VAL_UPDATED"] = False

@@ -1799,6 +1799,7 @@
       document.querySelectorAll("[data-live-text]").forEach(function (words) {
         if (state.words) words.textContent = state.words;
       });
+      document.dispatchEvent(new CustomEvent("val:live", { detail: state })); // PC アプリのホーム（appHome）
       note(state);
     }
 
@@ -1889,12 +1890,18 @@
         else location.reload();
       });
     });
+    // Ctrl+1〜: ヘッダーのタブの順、Ctrl+,: 設定（Windows のアプリと同じ）
+    var tabs = document.querySelectorAll(".tabs > a[href]");
+    var settings = document.querySelector("a.app-settings");
     document.addEventListener("keydown", function (e) {
+      var ctrl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
+      var number = ctrl && /^[1-9]$/.test(e.key) ? tabs[Number(e.key) - 1] : null;
       if (e.altKey && e.key === "ArrowLeft") history.back();
       else if (e.altKey && e.key === "ArrowRight") history.forward();
-      else if (e.key === "F5" || ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "r" || e.key === "R"))) {
-        location.reload();
-      } else return;
+      else if (e.key === "F5" || (ctrl && (e.key === "r" || e.key === "R"))) location.reload();
+      else if (number) location.assign(number.href);
+      else if (ctrl && e.key === "," && settings) location.assign(settings.href);
+      else return;
       e.preventDefault();
     });
     savePrefs();
@@ -2020,12 +2027,10 @@
       document.body.classList.remove("typing");
     });
     // "/" でページの検索ボックスへ（GitHub や YouTube と同じ）。もう入力中なら何もしない。
-    // 検索ボックスの無いページからは検索ページのものへ。PC アプリにはアドレスバーが無いので、そこでは Ctrl+K も同じ。
+    // 検索ボックスの無いページからは検索ページのものへ。PC アプリの Ctrl+K はコマンドパレット（palette）。
     document.addEventListener("keydown", function (e) {
       var slash = e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey;
-      var inApp = document.body.classList.contains("app");
-      var palette = inApp && e.ctrlKey && !e.altKey && (e.key === "k" || e.key === "K");
-      if (!(slash || palette) || (slash && e.target.closest("input, textarea, select"))) return;
+      if (!slash || e.target.closest("input, textarea, select")) return;
       var box = document.querySelector("form.search input:not([type=hidden])");
       var brand = document.querySelector("a.brand");
       if (!box && !brand) return;
@@ -2041,7 +2046,6 @@
     if (asked) asked.focus();
   }
 
-  // PC アプリのトップページ: 今 VALORANT にいるフレンドとオンラインのフレンドの数をフレンドのカードに。
   // ページの中へのリンク（戦績の「本垢 91%」→ #smurf など）の先がたたんだ <details> なら開く。
   // 戦績の部分はあとから差し込まれるので、押したときに探す。
   function openTarget(hash) {
@@ -2061,20 +2065,252 @@
     openTarget(location.hash);
   }
 
-  function friendsCount() {
-    var words = document.querySelector("[data-friends]");
-    if (!words) return;
-    fetch(words.dataset.friends, { credentials: "same-origin" })
-      .then(function (answer) {
-        return answer.ok ? answer.json() : null;
-      })
-      .then(function (found) {
-        if (!found || !found.open) return;
-        // 今 VALORANT にいるフレンド。いなければオンラインのフレンド
-        var said = found.playing ? words.dataset.playing : words.dataset.online;
-        words.textContent = said.replace("{count}", found.playing || found.online);
-      })
-      .catch(function () {});
+  // PC アプリのホーム（app_home.html）: ゲームとフレンドの今（/home/part）を描いたあとに読み、見えている間は
+  // ゲームの状態が変わったとき（ヘッダーのライブタブが聞いたもの: val:live）と HOME_EVERY ごとに読み直す。
+  // 変わったところだけ差し込む（morph）: 絵は取り直さない。隠れているか最小化されたウィンドウは何も聞かない。
+  var HOME_EVERY = 30000;
+  function appHome() {
+    var box = document.querySelector("[data-home]");
+    if (!box || !window.fetch) return;
+    var address = box.getAttribute("data-home");
+    var timer = null;
+    var asking = false;
+    var phase = null;
+    function ask() {
+      clearTimeout(timer);
+      if (asking || document.visibilityState !== "visible") return;
+      asking = true;
+      fetch(address, { headers: { Accept: "text/html" }, credentials: "same-origin", cache: "no-store" })
+        .then(function (answer) {
+          if (!answer.ok) throw new Error(String(answer.status));
+          return answer.text();
+        })
+        .then(function (html) {
+          var fresh = document.createElement("template");
+          fresh.innerHTML = html; // こちらのサーバーの部分。テンプレートでエスケープ済み
+          if (box.hasAttribute("aria-busy")) {
+            box.replaceChildren(fresh.content);
+            box.removeAttribute("aria-busy");
+          } else morph(box, fresh.content);
+          times();
+        })
+        .catch(function () {
+          box.removeAttribute("aria-busy");
+        })
+        .then(function () {
+          asking = false;
+          timer = setTimeout(ask, HOME_EVERY);
+        });
+    }
+    document.addEventListener("val:live", function (e) {
+      var now = e.detail.phase || "";
+      if (phase !== null && now !== phase) ask();
+      phase = now;
+    });
+    document.addEventListener("visibilitychange", function () {
+      if (document.visibilityState === "visible") ask();
+    });
+    ask();
+  }
+
+  // PC アプリのコマンドパレット（Ctrl+K）: ページ（base.html の <template id="palette">）、このアプリで保存した
+  // お気に入りと最近見たプレイヤー、打った Riot ID の検索、いくつかの操作を 1 つの欄から。
+  // ↑↓ で選び Enter で開く、Esc か外を押して閉じる。初めて開くまで何も作らない。
+  var PALETTE_MAX = 40;
+  function palette() {
+    var source = document.getElementById("palette");
+    if (!source || !window.HTMLDialogElement) return;
+    var words = (source.getAttribute("data-words") || "").split("|");
+    var heads = { page: words[3], person: words[4], act: words[5] };
+    var dialog = null;
+    var input = null;
+    var list = null;
+    var pages = [];
+    var shown = [];
+    var active = 0;
+
+    function folded(text) {
+      return text.toLocaleLowerCase().normalize("NFKC").replace(/\s+/g, "");
+    }
+
+    // kind: page・person・search（href へ移動）、act（操作の名前）
+    function entry(kind, target, label, more) {
+      return { kind: kind, target: target, label: label, more: more, key: folded(label + more) };
+    }
+
+    function people() {
+      var seen = {};
+      var base = source.getAttribute("data-base");
+      return read(FAVORITES)
+        .concat(read(RECENT))
+        .filter(function (p) {
+          var id = (p.name + "#" + p.tag).toLowerCase();
+          if (seen[id]) return false;
+          seen[id] = true;
+          return true;
+        })
+        .map(function (p) {
+          var href = base + encodeURIComponent(p.name) + "/" + encodeURIComponent(p.tag);
+          return entry("person", href, p.name, "#" + p.tag);
+        });
+    }
+
+    function draw() {
+      var asked = folded(input.value);
+      var typed = input.value.trim();
+      shown = people()
+        .concat(pages)
+        .filter(function (item) {
+          return !asked || item.key.indexOf(asked) !== -1;
+        })
+        .slice(0, PALETTE_MAX);
+      if (/[#＃]./.test(typed)) {
+        var href = source.getAttribute("data-search") + "?q=" + encodeURIComponent(typed);
+        shown.unshift(entry("search", href, (words[2] || "{id}").replace("{id}", typed), ""));
+      }
+      var rows = [];
+      var last = "";
+      shown.forEach(function (item, index) {
+        if (heads[item.kind] && item.kind !== last) {
+          var head = document.createElement("li");
+          head.className = "palette-head";
+          head.setAttribute("role", "presentation");
+          head.textContent = heads[item.kind];
+          rows.push(head);
+        }
+        last = item.kind;
+        var row = document.createElement("li");
+        row.id = "palette-" + index;
+        row.setAttribute("role", "option");
+        row.setAttribute("data-i", String(index));
+        var label = document.createElement("b");
+        label.textContent = item.label;
+        row.appendChild(label);
+        if (item.more) {
+          var more = document.createElement("small");
+          more.textContent = item.more;
+          row.appendChild(more);
+        }
+        rows.push(row);
+      });
+      if (!shown.length) {
+        var none = document.createElement("li");
+        none.className = "palette-none";
+        none.setAttribute("role", "presentation");
+        none.textContent = words[1] || "";
+        rows.push(none);
+      }
+      list.replaceChildren.apply(list, rows);
+      mark();
+    }
+
+    function mark() {
+      var was = list.querySelector("[aria-selected]");
+      if (was) was.removeAttribute("aria-selected");
+      var row = document.getElementById("palette-" + active);
+      if (!row) return input.removeAttribute("aria-activedescendant");
+      row.setAttribute("aria-selected", "true");
+      input.setAttribute("aria-activedescendant", row.id);
+      row.scrollIntoView({ block: "nearest" });
+    }
+
+    function go(item) {
+      dialog.close();
+      if (item.kind !== "act") return location.assign(item.target);
+      if (item.target === "reload") location.reload();
+      else if (item.target === "theme") {
+        var theme = document.querySelector("button.theme");
+        if (theme) theme.click();
+      }
+    }
+
+    function build() {
+      source.content.querySelectorAll("a, button").forEach(function (element) {
+        var label = element.querySelector("b").textContent;
+        var more = element.querySelector("small").textContent;
+        var kind = element.tagName === "A" ? "page" : "act";
+        pages.push(entry(kind, kind === "page" ? element.href : element.getAttribute("data-act"), label, more));
+      });
+      dialog = document.createElement("dialog");
+      dialog.className = "palette";
+      dialog.setAttribute("aria-label", words[0] || "");
+      input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = words[0] || "";
+      input.autocomplete = "off";
+      input.spellcheck = false;
+      input.setAttribute("role", "combobox");
+      input.setAttribute("aria-controls", "palette-list");
+      input.setAttribute("aria-expanded", "true");
+      list = document.createElement("ul");
+      list.id = "palette-list";
+      list.setAttribute("role", "listbox");
+      var hint = document.createElement("p");
+      hint.className = "palette-hint";
+      hint.textContent = words[6] || "";
+      dialog.append(input, list, hint);
+      document.body.appendChild(dialog);
+      input.addEventListener("input", function () {
+        active = 0;
+        draw();
+      });
+      input.addEventListener("keydown", function (e) {
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          if (shown.length) active = (active + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length;
+          mark();
+        } else if (e.key === "Enter") {
+          if (shown[active]) go(shown[active]);
+        } else return;
+        e.preventDefault();
+      });
+      list.addEventListener("click", function (e) {
+        var row = e.target.closest("li[data-i]");
+        if (row) go(shown[Number(row.getAttribute("data-i"))]);
+      });
+      list.addEventListener("mousemove", function (e) {
+        var row = e.target.closest("li[data-i]");
+        if (!row || Number(row.getAttribute("data-i")) === active) return;
+        active = Number(row.getAttribute("data-i"));
+        mark();
+      });
+      dialog.addEventListener("click", function (e) {
+        if (e.target === dialog) dialog.close(); // 外（背景）を押した
+      });
+    }
+
+    function open() {
+      if (!dialog) build();
+      if (dialog.open) return dialog.close();
+      input.value = "";
+      active = 0;
+      draw();
+      dialog.showModal();
+      input.focus();
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || (e.key !== "k" && e.key !== "K")) return;
+      e.preventDefault();
+      open();
+    });
+    document.querySelectorAll("[data-palette]").forEach(function (button) {
+      button.addEventListener("click", open);
+    });
+  }
+
+  // PC アプリ: インターネットが切れたら上に 1 行（ページは前のまま）。戻ったら消して読み直す。
+  function offline() {
+    var bar = document.querySelector(".app-offline");
+    if (!bar) return;
+    function show() {
+      bar.hidden = navigator.onLine !== false;
+    }
+    addEventListener("offline", show);
+    addEventListener("online", function () {
+      bar.hidden = true;
+      location.reload();
+    });
+    show();
   }
 
   // PC アプリ: スクロールに結び付けた動き（app.css）を、画面に入ったときに一度だけ再生するものに替える。
@@ -2121,9 +2357,11 @@
 
   document.addEventListener("DOMContentLoaded", function () {
     desktopApp();
+    palette();
+    offline();
+    appHome();
     reveal();
     leaving();
-    friendsCount();
     prefs();
     part();
     chosen();
