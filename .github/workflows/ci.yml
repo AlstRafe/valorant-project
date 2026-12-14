@@ -70,9 +70,9 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      # Chromium と必要なフォント（日本語・韓国語・中国語も）。文字の幅が PC と同じになる。
       # packages.microsoft.com の apt 源は使わないのに、止まると apt-get update ごと落ちる（2026-12-14 403）
       - run: sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list
+      # Chromium と必要なフォント（日本語・韓国語・中国語も）。文字の幅が PC と同じになる。
       - run: npx playwright install --with-deps chromium
       - name: Look for broken layout (the tests' made-up answers)
         run: |
