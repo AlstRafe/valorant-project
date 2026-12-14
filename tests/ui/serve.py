@@ -34,6 +34,7 @@ os.environ["VAL_HENRIK_KEY"] = ""
 import helpers
 import played
 from helpers import make_app
+from waitress import serve
 
 from valtracker import release
 
@@ -775,7 +776,10 @@ def main() -> None:
     flags = [arg for arg in sys.argv[1:] if arg.startswith("--")]
     numbers = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
     port = int(numbers[0]) if numbers else 5077
-    build(flags).run("127.0.0.1", port, threaded=True)
+    # Flask の開発サーバーは要求ごとに接続を閉じ、Windows の runner は TIME_WAIT で使える口を使い切る
+    # （ERR_NO_BUFFER_SPACE）: 本番・PC アプリと同じ waitress で接続を使い回す（/live/next の長い待ちの分も糸を多めに）
+    print(f" * http://127.0.0.1:{port}/", flush=True)
+    serve(build(flags), host="127.0.0.1", port=port, threads=24, channel_timeout=60)
 
 
 def build(flags: list[str], localise: bool = False):
