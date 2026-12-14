@@ -121,6 +121,8 @@ class LeakTest(unittest.TestCase):
     def check(self, flags: list[str], failing: bool = False) -> None:
         app = serve.build(flags, localise=True)
         self.addCleanup(app._test_folder.cleanup)
+        if hasattr(app, "_client_folder"):  # PC アプリの作りものの Riot Client のフォルダーも
+            self.addCleanup(app._client_folder.cleanup)
         if failing:  # HenrikDev と Riot が答えない: エラーの文もページの言語で、500 にはならない
             fetch = app.config["VAL_CONTENT"].fetch
             fetch.henrik_status, fetch.riot_web_status = 503, 503

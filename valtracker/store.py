@@ -26,8 +26,10 @@ KEEP_DAYS = 7
 KEEP_SECONDS = KEEP_DAYS * 24 * 3600
 #: ディスクの上限（バイト、圧縮後）: 小さな VM のディスクを埋めない。
 MAX_BYTES = 300 * 1024 * 1024
-#: 期限切れを消す間隔。
-SWEEP_SECONDS = 3600
+#: 期限切れを消す間隔（7 日を数時間ずれて消しても困らない）と、起動から最初に消すまで: 消すのはアーカイブの表を
+#: まるごと見て CPU 数秒、その間は試合ページの書き込みが待つ。起動直後は物差しや集計の読み込みと重なっていた（2026-12-14）
+SWEEP_SECONDS = 6 * 3600
+SWEEP_FIRST = 20 * 60
 #: 「使った」印をディスクに書き直すのは、前の印からこれだけ経ったときだけ（1 ページで何十回も書かない）。
 TOUCH_SECONDS = 600
 #: 裏の書き込みの待ち行列: いっぱいなら今回の分はメモリにだけ置く（次に読んだときにまた書く）。
@@ -78,6 +80,7 @@ class Kept:
                 try:
                     db.execute("PRAGMA auto_vacuum = INCREMENTAL")  # 新しいファイルだけに効く: 消した分を返せる
                     db.execute("PRAGMA journal_mode = WAL")
+                    db.execute("PRAGMA synchronous = NORMAL")  # WAL では壊れない。書くたびの fsync をやめる
                     db.executescript(
                         """
                         CREATE TABLE IF NOT EXISTS kept (
@@ -219,7 +222,8 @@ class Kept:
             except sqlite3.Error as error:
                 print(f"VAL Tracker: 古い答えを消せませんでした: {error!r}", flush=True)
                 return 0
-        self._touched = {key: at for key, at in self._touched.items() if at >= self.clock() - KEEP_SECONDS}
+        # list(): ページのスレッドが同時に足しても「dictionary changed size during iteration」にしない（2026-12-14 の VM）
+        self._touched = {key: at for key, at in list(self._touched.items()) if at >= self.clock() - KEEP_SECONDS}
         return gone
 
     def stats(self) -> dict:
@@ -313,7 +317,7 @@ class Sweeper:
             self._thread.start()
 
     def _run(self) -> None:
-        time.sleep(60)  # 起動直後はページを先に
+        time.sleep(SWEEP_FIRST)  # 起動直後はページと集計を先に
         while True:
             try:
                 self.once()

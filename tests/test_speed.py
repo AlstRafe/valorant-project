@@ -210,6 +210,20 @@ class PlayerPageTest(unittest.TestCase):
         self.assertIn('class="wait"', text)
         self.assertNotIn("data-stale=", text)
 
+    def test_a_crawler_gets_the_shell_and_costs_nothing(self):
+        self.assertEqual(self.client.get("/p/Tester/JP1/part").status_code, 200)
+        calls = len(self.fetch.asked)
+        with (
+            mock.patch.object(Henrik, "player_state") as state,
+            mock.patch.object(self.app.config["VAL_ARCHIVE"], "searched") as searched,
+        ):
+            answer = self.client.get("/p/Tester/JP1", environ_base={"homepage.client": "crawler"})
+        self.assertEqual(answer.status_code, 200)
+        self.assertIn('class="wait"', answer.get_data(as_text=True))
+        state.assert_not_called()
+        searched.assert_not_called()
+        self.assertEqual(len(self.fetch.asked), calls, "no HenrikDev call for a crawler")
+
 
 class NetTest(unittest.TestCase):
     def test_answer_is_a_pair_with_headers(self):

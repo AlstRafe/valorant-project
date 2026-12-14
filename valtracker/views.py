@@ -1398,6 +1398,20 @@ def register(app: Flask) -> None:
         if not split_riot_id(f"{name}#{tag}"):
             abort(404)
         henrik, mode, fresh = current_app.config["VAL_HENRIK"], _mode(), bool(request.args.get("fresh"))
+        if request.environ.get("homepage.client") == "crawler":
+            # クローラー（Home Page が User-Agent から決める）: 殻だけ。HenrikDev も通算の保存期間の延長もしない
+            # （3 分で選手ページ 50 件中 42 件がクローラー、1 件最大 32 秒。2026-12-14）
+            return render_template(
+                "player.html",
+                name=name,
+                tag=tag,
+                mode=mode,
+                fresh=False,
+                span=_span(),
+                page=_page(),
+                act_asked=_act(),
+                loading=True,
+            )
         state = "" if fresh else henrik.player_state(name, tag, mode)
         full = bool(request.args.get("full"))
         if full or not henrik.key() or state == "kept":  # すぐ答える

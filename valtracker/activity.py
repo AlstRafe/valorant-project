@@ -66,8 +66,9 @@ LINES_ENOUGH = 200
 #: 物差しの各数値に残す点の数（並べた値を等間隔に間引く）。順位はこれで 0.1% ほどの粗さ: 14 日の成績は
 #: 50 万件を超え、全部を Python に読むと 1 回 200 MB 近くになり VM（RAM 1 GB）がスワップで止まった（2026-11-29）。
 STICK_POINTS = 1001
-#: 物差しを読み直す間隔（秒）。新しい成績が入っても、それより早くは読み直さない（読むのに VM で数十秒かかる）。
-STICK_SECONDS = 600
+#: 物差しを読み直す間隔（秒）。新しい成績が入っても、それより早くは読み直さない: 14 日分（50 万件）の並びは
+#: 数時間では動かないが、読み直しは VM で CPU 12 秒と表のまるごとの読み（10 分ごとで CPU の 2%。2026-12-14）
+STICK_SECONDS = 3 * 3600
 #: ランク分布（とその中のプレイヤーの位置）を出すのにリージョンで必要なコンペティティブの成績数。
 RANKS_ENOUGH = 100
 #: コレクター: 次のプレイヤーまでの秒数（0: 止める）と、選べる最近のプレイヤーの数。
@@ -317,6 +318,7 @@ class Activity:
         #: 物差しを裏で読んでいるスレッド（テストが待つ）
         self._sticks_reader: threading.Thread | None = None
         self._pruned = 0.0
+        self._pruning = threading.Lock()
         #: 最近の試合で見たプレイヤー（コレクター用）: (region, puuid, tier)。メモリだけ
         self.candidates: list[tuple[str, str, int]] = []
         #: 集計と物差しをディスクに残す: 再起動（更新のたび）のあと、最初の訪問者が集計の作り直し（VM で /maps
@@ -377,6 +379,9 @@ class Activity:
             self._db = sqlite3.connect(self.path, check_same_thread=False)
             # WAL: 大きな集計を読んでいる間も試合を書ける（読む側と書く側が互いを待たない）
             self._db.execute("PRAGMA journal_mode=WAL")
+            # WAL なら NORMAL でも壊れない（電源が落ちたときに最後の数件が消えるだけ）: 試合を書くたびの fsync を
+            # やめる（VM のディスクは遅く、IO 待ちが 10% あった。2026-12-14）
+            self._db.execute("PRAGMA synchronous=NORMAL")
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS matches (
@@ -479,13 +484,34 @@ class Activity:
                 db.executemany("INSERT OR IGNORE INTO sides VALUES (?, ?, ?, ?, ?, ?, ?, ?)", sides)
                 sided = db.total_changes != counted
                 db.executemany("INSERT OR IGNORE INTO lines VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", lines)
-                self._prune(db)
+                if not self.behind:
+                    self._prune(db)
                 db.commit()
         except (sqlite3.Error, OverflowError):  # OverflowError: SQLite の整数に入らない数（壊れた答え）
             return 0  # 数字はおまけ: ディスクがいっぱい・ロック中でもページを壊さない
         if new or sided:
             self._version += 1
+        if self.behind:
+            self._prune_later()
         return new
+
+    def _prune_later(self) -> None:
+        """サイト: 古い行を消すのは裏で（試合ページを開いた人の要求の中で 1 秒以上かかっていた。2026-12-14）。"""
+        if self.clock() - self._pruned < 3600 or not self._pruning.acquire(blocking=False):
+            return
+
+        def prune() -> None:
+            try:
+                with self._lock:
+                    db = self._connect()
+                    self._prune(db)
+                    db.commit()
+            except sqlite3.Error as error:
+                print(f"VAL Tracker: 古い試合の数字を消せませんでした: {error!r}", flush=True)
+            finally:
+                self._pruning.release()
+
+        threading.Thread(target=prune, name="prune", daemon=True).start()
 
     def _remember(self, matches: list) -> None:
         for match in matches or []:

@@ -6,6 +6,7 @@ import base64
 import json
 import re
 import tempfile
+import unittest
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
@@ -371,4 +372,6 @@ def make_app(key: str = "HDEV-test-key", mount: str = "", local=None):
 
     folder.cleanup = cleanup
     app._test_folder = folder  # アプリと一緒に消す
+    # 消し忘れたテストの分も、そのテストのモジュールが終わったら閉じる（閉じていない SQLite の ResourceWarning を出さない）
+    unittest.addModuleCleanup(cleanup)
     return app, fetch, Path(folder.name)
