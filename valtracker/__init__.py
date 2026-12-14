@@ -130,7 +130,7 @@ def create_app(
     def _collect():
         if not app.testing:
             henrik.lasts.behind = True  # 答えのディスクへの書き込みは裏で（ページは待たない）
-            sweeper.start()  # 1 回だけ: 最後に検索されてから 7 日経ったものを 1 時間ごとに消す
+            sweeper.start()  # 1 回だけ: 最後に検索されてから 7 日経ったものを 6 時間ごとに消す
             # サイト: 古くなった集計は裏で作り直す（ページは前の数字ですぐ答える）
             activity.behind = local is None
             # 期限切れの HenrikDev の答えはすぐ出して裏で読み直す（henrik.STALE）、最後の答えをディスクに残す

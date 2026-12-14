@@ -89,6 +89,9 @@ class Archive:
         if self._db is None:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             self._db = sqlite3.connect(self.path, check_same_thread=False)
+            # WAL + NORMAL: 試合を残すたびの fsync（削除ジャーナルでは 1 回に数回）をやめる（2026-12-14）
+            self._db.execute("PRAGMA journal_mode=WAL")
+            self._db.execute("PRAGMA synchronous=NORMAL")
             self._db.executescript(
                 """
                 CREATE TABLE IF NOT EXISTS matches (
