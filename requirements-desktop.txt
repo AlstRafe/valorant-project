@@ -1,5 +1,5 @@
 # PC アプリ（python -m valtracker.desktop、VALTracker.exe）
 # 用に requirements.txt に足すもの: ウィンドウ（pywebview 経由の WebView2）と Riot Client のイベント（websocket）。
 # VM のサイトには要らない。
-pywebview>=6.2,<7
-websocket-client>=1.9,<2
+pywebview>=6.2.1,<7
+websocket-client>=1.9.2,<2

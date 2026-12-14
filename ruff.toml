@@ -1,7 +1,7 @@
 # Python style for Home Page and News Site (the same file in both repositories).
 # Format: ruff format .   Check: ruff check .   (uvx ruff ... without installing; VS Code: the Ruff extension)
 line-length = 120
-target-version = "py311"
+target-version = "py315"
 
 [format]
 line-ending = "lf"

@@ -102,7 +102,7 @@ SERVERS_SECONDS = 300
 def _unix(value) -> int:
     try:
         return int(datetime.fromisoformat(str(value)).timestamp())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return 0
 
 
@@ -481,7 +481,7 @@ class Activity:
                 db.executemany("INSERT OR IGNORE INTO lines VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", lines)
                 self._prune(db)
                 db.commit()
-        except (sqlite3.Error, OverflowError):  # OverflowError: SQLite の整数に入らない数（壊れた答え）
+        except sqlite3.Error, OverflowError:  # OverflowError: SQLite の整数に入らない数（壊れた答え）
             return 0  # 数字はおまけ: ディスクがいっぱい・ロック中でもページを壊さない
         if new or sided:
             self._version += 1

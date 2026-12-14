@@ -89,7 +89,7 @@ def read(folder: Path | None) -> list[dict]:
             return kept[1]
     try:
         data = json.loads(file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         data = {}
     found = lines(data)
     with _lock:

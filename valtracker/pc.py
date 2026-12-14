@@ -243,5 +243,5 @@ def windows() -> Windows | None:
         return None
     try:
         return Windows()
-    except (OSError, AttributeError):
+    except OSError, AttributeError:
         return None

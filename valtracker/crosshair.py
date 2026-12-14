@@ -124,14 +124,14 @@ def colour(settings: dict) -> str:
 def _float(value, default: float = 0.0) -> float:
     try:
         return max(0.0, min(1.0, float(value)))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
 
 
 def _size(value, low: int = 0, high: int = 40) -> float:
     try:
         return max(low, min(high, float(value)))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return low
 
 

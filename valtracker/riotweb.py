@@ -96,7 +96,7 @@ class RiotWeb:
                 raise RiotWebError(f"HTTP {status}" if status else f"no answer within {net.TIMEOUT:g} s")
             try:
                 data = body.decode("utf-8") if page else json.loads(body.decode("utf-8"))
-            except (ValueError, UnicodeDecodeError):
+            except ValueError, UnicodeDecodeError:
                 raise RiotWebError(f"an answer that is not JSON ({len(body):,} bytes)") from None
             if not isinstance(data, str if page else dict):
                 raise RiotWebError("an answer of another shape")

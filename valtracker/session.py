@@ -30,7 +30,7 @@ def summary(changes: dict, now: float) -> dict | None:
             continue
         try:
             at, change, tier, rr = (int(item.get(key) or 0) for key in ("at", "change", "tier", "rr"))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         if at > 0 and tier > 2:
             rows.append({"id": str(match_id), "change": change, "tier": tier, "rr": rr, "at": at})

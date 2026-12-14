@@ -93,7 +93,7 @@ def real_ids(fetch) -> None:
         status, body = fetch(f"https://valorant-api.com/v1/{kind}{'&' if '?' in kind else '?'}language=en-US", {})
         try:
             data = json.loads(body)["data"]
-        except (ValueError, KeyError, TypeError):
+        except ValueError, KeyError, TypeError:
             data = None
         if status != 200 or not isinstance(data, list):
             raise SystemExit(f"--real: valorant-api.com did not answer {kind} (HTTP {status})")

@@ -32,7 +32,7 @@ def plan(item) -> dict | None:
         return None
     try:
         numbers = tuple(float(item[key]) for key in NUMBERS)
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return None
     if not numbers[0] or not numbers[1] or not all(math.isfinite(number) for number in numbers):
         return None
@@ -41,7 +41,7 @@ def plan(item) -> dict | None:
         where = callout.get("location") if isinstance(callout, dict) else None
         try:
             x, y = float(where["x"]), float(where["y"])
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             continue
         if not (abs(x) <= SPOT_LIMIT and abs(y) <= SPOT_LIMIT):  # nan・inf・壊れた遠さ: 距離の計算で落ちる
             continue

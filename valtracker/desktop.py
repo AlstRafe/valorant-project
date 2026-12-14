@@ -381,7 +381,7 @@ def light_windows() -> bool:
             winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"
         ) as key:
             return bool(winreg.QueryValueEx(key, "AppsUseLightTheme")[0])
-    except (ImportError, OSError):
+    except ImportError, OSError:
         return False
 
 
@@ -426,7 +426,7 @@ def look_for_updates(app, stop: threading.Event, read=_latest, notes=None) -> No
             try:
                 told = read(app.config["VAL_PUBLIC"])
                 found = release.newer(build, told, time.time())
-            except (OSError, ValueError, http.client.HTTPException):
+            except OSError, ValueError, http.client.HTTPException:
                 # HTTPException も: 途中で切れた答えでこのスレッドが止まると、もう二度と確かめない
                 wait = LOOK_AGAIN  # ネット無し、またはサイトが落ちている: 30 分後に
                 continue
@@ -436,7 +436,7 @@ def look_for_updates(app, stop: threading.Event, read=_latest, notes=None) -> No
             if found:
                 try:
                     found["notes"] = release.since(build, told, notes(app.config["VAL_PUBLIC"]))
-                except (OSError, ValueError, http.client.HTTPException):
+                except OSError, ValueError, http.client.HTTPException:
                     found["notes"] = []  # リリースノートが読めなくても、新しいビルドは知らせる
             app.config["VAL_UPDATE"] = found
             app.config["VAL_UPDATE_LOOKED"] = time.time()
@@ -453,7 +453,7 @@ def placed(folder: Path, screens: list[tuple[int, int, int, int]]) -> dict:
     位置は左上が今の ``screens``（x, y, 幅, 高さ）のどれかにあるときだけ、最大化していたか。"""
     try:
         saved = json.loads((folder / PLACE).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         saved = {}
     if not isinstance(saved, dict):
         saved = {}
@@ -540,7 +540,7 @@ def title_bar(handle: int, dark: bool) -> bool:
         took = put(20, int(dark))  # DWMWA_USE_IMMERSIVE_DARK_MODE
         put(38, 2 if dark else 1)  # DWMWA_SYSTEMBACKDROP_TYPE（pywebview が Windows 自身の見た目で設定するもの）
         return took
-    except (OSError, AttributeError):
+    except OSError, AttributeError:
         return False
 
 

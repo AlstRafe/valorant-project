@@ -47,7 +47,7 @@ def source(folder: Path = ROOT) -> dict | None:
             timeout=20,
             check=True,
         )
-    except (OSError, subprocess.SubprocessError):
+    except OSError, subprocess.SubprocessError:
         return None
     return parse(done.stdout)
 
@@ -78,7 +78,7 @@ def read_build(file: Path) -> dict | None:
     """ビルドしたアプリのスタンプ（valtracker/BUILD）: {"commit", "time", "date"}。ソースから動かしているなら None。"""
     try:
         found = parse(file.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return None
     return found | {"date": day(found["time"])} if found else None
 

@@ -4,13 +4,13 @@
   "description": "Tools for the scripts and styles in valtracker/static (Prettier, ESLint) and the layout check tests/ui/audit.js (Playwright). The app itself is Python: requirements.txt.",
   "scripts": {
     "format": "prettier --write .",
-    "lint": "prettier --check . && eslint ."
+    "lint": "prettier --check . && eslint --max-warnings 0 ."
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
-    "eslint": "10.14.0",
-    "globals": "17.14.0",
-    "playwright": "1.63.0",
-    "prettier": "3.9.10"
+    "eslint": "10.17.0",
+    "globals": "17.15.0",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3"
   }
 }

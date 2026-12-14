@@ -390,7 +390,7 @@ def _sensitivity(args) -> dict:
         sens = float(args.get("sens", "") or 0)
         dpi = int(float(args.get("dpi", "") or 0))
         new_dpi = int(float(args.get("new_dpi", "") or 0))
-    except (ValueError, OverflowError):
+    except ValueError, OverflowError:
         sens, dpi, new_dpi = 0, 0, 0
         values["problem"] = tr("数値を入力してください。")
     values |= {"sens": args.get("sens", ""), "dpi": args.get("dpi", ""), "new_dpi": args.get("new_dpi", "")}
