@@ -1021,7 +1021,7 @@ class Riot:
             raise RiotError("busy" if status == 429 else "down", f"names {status or 'no answer'}")
         try:
             answer = json.loads(body.decode("utf-8"))
-        except (ValueError, UnicodeDecodeError, AttributeError):
+        except ValueError, UnicodeDecodeError, AttributeError:
             answer = []
         for item in as_list(answer):
             subject = str(item.get("Subject") or "").lower() if isinstance(item, dict) else ""
@@ -1423,7 +1423,7 @@ def wearing(loadout: dict) -> tuple:
 def _json(body: bytes) -> dict:
     try:
         value = json.loads(body.decode("utf-8"))
-    except (ValueError, UnicodeDecodeError, AttributeError):
+    except ValueError, UnicodeDecodeError, AttributeError:
         return {}
     return as_dict(value)
 

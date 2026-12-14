@@ -273,13 +273,13 @@ class Henrik:
                 saved = pickle.load(file)  # noqa: S301 - このサーバー自身が instance/ に書いたもの
         except FileNotFoundError:
             return
-        except (OSError, pickle.PickleError, EOFError, AttributeError, ImportError, IndexError, ValueError, TypeError):
+        except OSError, pickle.PickleError, EOFError, AttributeError, ImportError, IndexError, ValueError, TypeError:
             saved = []
         now = time.time()
         for item in saved if isinstance(saved, list) else []:
             try:
                 key, data, at = item
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 continue
             if isinstance(key, tuple) and key and key[0] in PERSIST and now - float(at) < LAST_KEEP:
                 self.lasts.put(key, (data, float(at)), LAST_KEEP)
@@ -643,7 +643,7 @@ class Henrik:
             raise HenrikError("down", f"HTTP {status}" if status else "no answer within 10 s")
         try:
             data = json.loads(body.decode("utf-8")).get("data")
-        except (ValueError, AttributeError, UnicodeDecodeError):
+        except ValueError, AttributeError, UnicodeDecodeError:
             raise HenrikError("down", f"an answer that is not JSON ({len(body):,} bytes)") from None
         if data is None:
             raise HenrikError("notfound")
@@ -745,7 +745,7 @@ def _slim_rr(data) -> dict:
                 "elo": int(item.get("elo") or 0),
                 "at": _moment(item.get("date_raw") or item.get("date")),
             }
-        except (TypeError, ValueError, OverflowError):  # OverflowError: JSON の Infinity
+        except TypeError, ValueError, OverflowError:  # OverflowError: JSON の Infinity
             continue
     return found
 
@@ -758,7 +758,7 @@ def _moment(value) -> int:
     else:
         try:
             number = int(datetime.fromisoformat(str(value)).timestamp())
-        except (ValueError, OverflowError, OSError):  # 範囲外の年（Windows の timestamp() は OSError）
+        except ValueError, OverflowError, OSError:  # 範囲外の年（Windows の timestamp() は OSError）
             return 0
     return number if 0 <= number <= LAST_MOMENT else 0
 

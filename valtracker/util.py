@@ -17,11 +17,11 @@ def to_int(value, default: int = 0) -> int:
     """整数に。"12"・12.7・"12.7" も読む（小数は切り捨て）。読めないもの（None・""・"abc"・nan）は ``default``。"""
     try:
         return int(value)
-    except (TypeError, ValueError, OverflowError):
+    except TypeError, ValueError, OverflowError:
         pass
     try:
         return int(float(value))
-    except (TypeError, ValueError, OverflowError):
+    except TypeError, ValueError, OverflowError:
         return default
 
 
@@ -29,7 +29,7 @@ def to_float(value, default: float = 0.0) -> float:
     """小数に。読めないもの（nan・inf も: そのあとの int() や round() で落ちる）は ``default``。"""
     try:
         number = float(value)
-    except (TypeError, ValueError, OverflowError):
+    except TypeError, ValueError, OverflowError:
         return default
     return number if math.isfinite(number) else default
 
@@ -54,6 +54,6 @@ def token_claims(token: str) -> dict:
     try:
         middle = token.split(".")[1]
         value = json.loads(base64.urlsafe_b64decode(middle + "=" * (-len(middle) % 4)))
-    except (IndexError, ValueError):
+    except IndexError, ValueError:
         return {}
     return value if isinstance(value, dict) else {}

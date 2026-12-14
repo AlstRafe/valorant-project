@@ -113,9 +113,9 @@ def ask(door: tuple[int, str], path: str) -> tuple[int, object]:
         body = answer.read(4 * 1024 * 1024)
         try:
             return answer.status, json.loads(body.decode("utf-8")) if body else None
-        except (ValueError, UnicodeDecodeError):
+        except ValueError, UnicodeDecodeError:
             return answer.status, None
-    except (OSError, http.client.HTTPException):
+    except OSError, http.client.HTTPException:
         return 0, None
     finally:
         connection.close()
@@ -172,7 +172,7 @@ def decode_private(value) -> dict:
     for decode in (lambda: base64.b64decode(text + "=" * (-len(text) % 4)), text.encode):
         try:
             found = json.loads(decode())
-        except (ValueError, UnicodeDecodeError):
+        except ValueError, UnicodeDecodeError:
             continue
         if isinstance(found, dict):
             return found

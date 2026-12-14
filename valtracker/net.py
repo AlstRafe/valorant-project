@@ -139,7 +139,7 @@ def _pooled(url: str, asked: dict) -> Answer | None:
             else:
                 _give(host, connection)
             return Answer(answer.status, _unpack(body, got.get("content-encoding", ""))[:MAX_BYTES], got)
-        except (OSError, http.client.HTTPException, ValueError, zlib.error):
+        except OSError, http.client.HTTPException, ValueError, zlib.error:
             connection.close()
             if reused:  # 置いておいた接続をあちらが切っていた: 新しい接続でもう 1 回
                 continue
@@ -158,10 +158,10 @@ def _plain(url: str, asked: dict) -> Answer:
         got = {name.lower(): value for name, value in (error.headers.items() if error.headers else [])}
         try:
             body = _unpack(error.read(64 * 1024), got.get("content-encoding", ""))
-        except (OSError, zlib.error, EOFError):
+        except OSError, zlib.error, EOFError:
             body = b""
         return Answer(error.code, body, got)
-    except (OSError, ValueError, http.client.HTTPException, zlib.error, EOFError):
+    except OSError, ValueError, http.client.HTTPException, zlib.error, EOFError:
         # HTTPException: 途中で切れた答え（IncompleteRead）や壊れた答え（BadStatusLine）。OSError ではない
         return Answer(0, b"")
 
@@ -191,5 +191,5 @@ def send(method: str, url: str, headers: dict | None = None, body: bytes | None 
         except OSError:
             content = b""
         return error.code, list(error.headers.items()) if error.headers else [], content
-    except (OSError, ValueError, http.client.HTTPException):
+    except OSError, ValueError, http.client.HTTPException:
         return 0, [], b""

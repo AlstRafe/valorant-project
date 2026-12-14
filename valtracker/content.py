@@ -114,7 +114,7 @@ class Content:
         status, body = self.fetch(BASE + KINDS[kind].format(lang=code), {"Accept": "application/json"})
         try:
             data = json.loads(body.decode("utf-8")).get("data") if status == 200 else None
-        except (ValueError, AttributeError, UnicodeDecodeError):
+        except ValueError, AttributeError, UnicodeDecodeError:
             data = None
         if isinstance(data, dict):  # /version: 1 項目
             data = [data]
@@ -136,7 +136,7 @@ class Content:
             value = json.loads(self._file(kind, code).read_text(encoding="utf-8"))
             fresh = value.get("shape", 1) == SHAPES.get(kind, 1)
             return (float(value["saved"]) if fresh else 0.0), list(value["data"])
-        except (OSError, ValueError, KeyError, TypeError, AttributeError):  # AttributeError: 辞書でない JSON
+        except OSError, ValueError, KeyError, TypeError, AttributeError:  # AttributeError: 辞書でない JSON
             return None
 
     def _write(self, kind: str, code: str, now: float, data: list) -> None:

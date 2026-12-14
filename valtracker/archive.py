@@ -55,7 +55,7 @@ def _pack(value) -> bytes:
 def _unpack(blob) -> dict:
     try:
         value = json.loads(zlib.decompress(blob).decode("utf-8"))
-    except (zlib.error, ValueError, UnicodeDecodeError, TypeError):
+    except zlib.error, ValueError, UnicodeDecodeError, TypeError:
         return {}
     return as_dict(value)
 
@@ -167,7 +167,7 @@ class Archive:
                 for row in rows:
                     self._known[row[0]] = max(rank, self._known.get(row[0], -1))
             return new
-        except (sqlite3.Error, OverflowError):  # OverflowError: SQLite の整数に入らない数（壊れた答え）
+        except sqlite3.Error, OverflowError:  # OverflowError: SQLite の整数に入らない数（壊れた答え）
             return 0
 
     def keep_thin(self, puuid: str, lines: list) -> None:
@@ -204,7 +204,7 @@ class Archive:
                 db = self._connect()
                 db.executemany(query, rows)
                 db.commit()
-        except (sqlite3.Error, OverflowError):
+        except sqlite3.Error, OverflowError:
             pass
 
     def _read(self, query: str, values: tuple = ()) -> list:
