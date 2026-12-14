@@ -565,7 +565,7 @@ class PagesTest(unittest.TestCase):
         site, _, _ = make_app()
         self.addCleanup(site._test_folder.cleanup)
         client = site.test_client()
-        for path in ("/friends", "/checkup", "/friends/count"):
+        for path in ("/friends", "/checkup", "/home/part"):
             self.assertEqual(client.get(path).status_code, 404)
         self.assertNotIn("/friends", client.get("/live").get_data(as_text=True))
         tools = client.get("/tools").get_data(as_text=True)
@@ -578,20 +578,60 @@ class PagesTest(unittest.TestCase):
         self.assertIn('href="/checkup"', text)
         self.assertIn("<strong>診断</strong><small>動作チェックとレポート</small>", text)
 
-    def test_the_top_page_counts_the_friends_who_are_on(self):
+    def test_the_top_page_is_the_owners_home(self):
         text = self.client.get("/").get_data(as_text=True)
-        self.assertIn('data-friends="/friends/count"', text, "asked once the page is drawn")
-        self.assertIn('data-playing="{count} 人がプレイ中" data-online="オンライン {count} 人"', text)
+        self.assertIn('class="app-home"', text)
+        self.assertIn('data-home="/home/part"', text, "the game and the friends, asked once the page is drawn")
+        self.assertIn('<a href="/settings"><strong>設定</strong>', text)
+        self.assertNotIn('id="stats"', text, "none of the site's sections about what it can do")
+        site, _, _ = make_app()
+        self.addCleanup(site._test_folder.cleanup)
+        page = site.test_client().get("/").get_data(as_text=True)
+        self.assertNotIn("app-home", page, "the site keeps its own top page")
+        self.assertIn('id="stats"', page)
+
+    def test_the_homes_moving_part(self):
         self.api.friends.append({"puuid": OTHER, "game_name": "Gone", "game_tag": "JP3"})
         self.api.presences[1] = playing(FRIEND, sessionLoopState="INGAME", queueId="competitive", matchMap=ASCENT)
-        answer = self.client.get("/friends/count")
+        answer = self.client.get("/home/part")
+        text = answer.get_data(as_text=True)
         self.assertEqual(answer.headers["Cache-Control"], "no-store")
-        counted = answer.get_json()
-        self.assertTrue(counted["open"])
-        self.assertEqual(counted["playing"], 1, "the friend in a match; the one who is off is not counted")
-        self.assertGreaterEqual(counted["online"], counted["playing"])
+        self.assertIn("Riot クライアント: <strong>サインイン中</strong>", text)
+        self.assertIn('<a href="/p/Tomo/JP2"><strong>Tomo<span class="tag">#JP2</span></strong>', text)
+        self.assertIn("対戦中 · コンペティティブ", text)
+        self.assertNotIn("Gone", text, "only friends in VALORANT")
         self.lockfile.unlink()
-        self.assertEqual(self.client.get("/friends/count").get_json(), {"open": False})
+        text = self.client.get("/home/part").get_data(as_text=True)
+        self.assertIn("Riot クライアント: <strong>未起動</strong>", text)
+        self.assertIn("パスワードの入力は要りません", text)
+        self.assertNotIn("home-friends", text)
+
+    def test_the_site_has_no_home_part(self):
+        site, _, _ = make_app()
+        self.addCleanup(site._test_folder.cleanup)
+        self.assertEqual(site.test_client().get("/home/part").status_code, 404)
+
+    def test_the_palette_lists_the_pages_and_the_site_has_none(self):
+        text = self.client.get("/live").get_data(as_text=True)
+        palette = text[text.index('<template id="palette"') : text.index("</template>", text.index('id="palette"'))]
+        self.assertIn('<a href="/checkup"><b>診断</b><small>動作チェックとレポート</small></a>', palette)
+        self.assertIn('data-act="theme"', palette)
+        self.assertIn('aria-keyshortcuts="Control+K"', text)
+        site, _, _ = make_app()
+        self.addCleanup(site._test_folder.cleanup)
+        self.assertNotIn('id="palette"', site.test_client().get("/").get_data(as_text=True))
+
+    def test_the_settings_open_the_data_folder(self):
+        self.assertNotIn('value="open"', self.client.get("/settings").get_data(as_text=True), "only the built app")
+        opened = []
+        self.app.config["VAL_OPEN"] = opened.append
+        self.client.post("/settings", data={"csrf": self.token("/settings"), "do": "open"})
+        self.assertEqual(opened, [self.app.instance_path])
+        self.app.config["VAL_OPEN"] = mock.Mock(side_effect=OSError("no explorer"))
+        text = self.client.post("/settings", data={"csrf": self.token("/settings"), "do": "open"}).get_data(
+            as_text=True
+        )
+        self.assertIn("フォルダーを開けませんでした。", text)
 
     def test_the_checkup_reads_the_client_and_asks_no_server_until_asked(self):
         before = len(self.app.riot.asked)

@@ -1368,6 +1368,9 @@ def _no_key() -> bool:
 def register(app: Flask) -> None:
     @app.get("/")
     def top():
+        # PC アプリの持ち主: 宣伝のページではなく、自分のアカウント・ゲームの状態・フレンドのホーム（app_home.html）
+        if current_app.config["VAL_LOCAL"] is not None and security.is_owner():
+            return render_template("app_home.html", me=_me(), no_key=_no_key())
         return render_template("home.html", query="", problem="", me=_me(), no_key=_no_key())
 
     @app.get("/search")
@@ -1624,6 +1627,12 @@ def register(app: Flask) -> None:
                         saved = tr("新しいバージョンを準備中です。数分後にもう一度確認してください。")
                     else:
                         saved = tr("最新バージョンです。")
+            elif do == "open" and current_app.config["VAL_OPEN"] is not None:
+                # PC アプリ: データのフォルダー（設定・ログ・保存した試合）をエクスプローラーで
+                try:
+                    current_app.config["VAL_OPEN"](current_app.instance_path)
+                except OSError:
+                    riot_problem = tr("フォルダーを開けませんでした。")
             elif do in ("app", "alert_test") and current_app.config["VAL_LOCAL"] is not None:
                 # PC アプリ自身の選択（pc.py）: マッチ成立の通知、Windows 起動時の開始
                 store.save(**{key: request.form.get(key) == "on" for key in pc.DEFAULTS})

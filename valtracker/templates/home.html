@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{#- トップページ: 全サイト共通の「製品ページ」（Home Page の docs/CONVENTIONS.md）。最初の区画はサイト名と何が
+{#- トップページ（サイト。PC アプリの持ち主には app_home.html）: 全サイト共通の「製品ページ」（Home Page の docs/CONVENTIONS.md）。最初の区画はサイト名と何が
     できるかの文、検索、このブラウザーのお気に入り・最近見たプレイヤー。そのあと 1 区画に 1 つのこと: 持ち主の
     アカウント、プレイヤーの戦績（パソコン幅では画面の見本が右）、PC アプリ（黒い面）、ゲームのデータ、ほかの機能。
     見出しは機能の名前だけ（標語にしない、2026-11-27）。区画は背景の色で分ける。動きは app.css の最後。 #}
@@ -49,7 +49,6 @@
 {% if me.linked and me.name %}<li><a href="{{ url_for('player', name=me.name, tag=me.tag) }}"><strong>{{ t('戦績') }}</strong><small>{{ me.name }}#{{ me.tag }}</small></a></li>{% endif %}
 <li><a href="{{ url_for('live') }}"><strong>{{ t('ライブ') }}</strong><small data-live-text>{{ t('キュー開始・エージェント選択') }}</small></a></li>
 <li><a href="{{ url_for('progress') }}"><strong>{{ t('進行状況') }}</strong><small>{{ t('バトルパス・ミッション') }}</small></a></li>
-{% if desktop %}<li><a href="{{ url_for('friends') }}"><strong>{{ t('フレンド') }}</strong><small data-friends="{{ url_for('friends_count') }}" data-playing="{{ t('{count} 人がプレイ中') }}" data-online="{{ t('オンライン {count} 人') }}">{{ t('オンライン状況') }}</small></a></li>{% endif %}
 <li><a href="{{ url_for('collection') }}"><strong>{{ t('所持品') }}</strong><small>{{ t('スキン・カードの装備') }}</small></a></li>
 </ul>
 {% if not me.linked %}<p class="note">{{ t('Riot アカウントを連携すると、戦績・ライブ・所持品が使えます。') }} <a href="{{ url_for('settings') }}#riot">{{ t('連携する') }}</a></p>{% endif %}
@@ -74,9 +73,9 @@
 </section>
 
 <section class="feature plate" id="app" aria-labelledby="app-title">
-<h2 class="headline" id="app-title">{{ t('ライブ') if desktop else t('PC アプリ') }}</h2>
-<p class="desc">{% if desktop %}{{ t('ゲームと連動して、キュー開始とエージェント選択ができます。')|phrases }}{% else %}{{ t('Windows 用アプリです。VALORANT をプレイする PC で使うと、サイトにはない機能が使えます。')|phrases }}{% endif %}</p>
-<p class="go">{% if desktop %}<a class="open" href="{{ url_for('live') }}">{{ t('ライブ') }}</a>{{ chev(url_for('help_page') ~ '#app', t('できること')) }}{% else %}<a class="open" href="{{ url_for('help_page') }}#app">{{ t('できること') }}</a>{% endif %}</p>
+<h2 class="headline" id="app-title">{{ t('PC アプリ') }}</h2>
+<p class="desc">{{ t('Windows 用アプリです。VALORANT をプレイする PC で使うと、サイトにはない機能が使えます。')|phrases }}</p>
+<p class="go"><a class="open" href="{{ url_for('help_page') }}#app">{{ t('できること') }}</a></p>
 <div class="view">
 <div class="view-bar"><b>{{ t('ライブ') }}</b><span>{{ t('ゲームの場面ごとに') }}</span></div>
 <ol class="view-rows flow">

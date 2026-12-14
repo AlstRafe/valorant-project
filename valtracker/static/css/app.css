@@ -453,14 +453,15 @@ h3 {
   width: 2.25rem;
   min-height: 2.25rem;
   padding: 0;
-  border: 1px solid var(--edge);
+  border: 0;
   border-radius: var(--r);
   background: transparent;
   color: var(--ink);
   cursor: pointer;
 }
 .app-nav button:hover:not(:disabled),
-.app-settings:hover {
+.app-settings:hover,
+.app-find:hover {
   background: var(--alt);
 }
 .app-nav button:disabled {
@@ -472,8 +473,39 @@ h3 {
   flex: none;
 }
 .app-settings[aria-current] {
-  border-color: var(--link);
   color: var(--link);
+  box-shadow: inset 0 -2px 0 var(--link);
+}
+/* コマンドパレットを開くボタン: 虫めがねと Ctrl K（ボタンの文は title） */
+.app-find {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  margin-right: 0.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r);
+  background: transparent;
+  color: var(--soft);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.app-find svg {
+  width: 1rem;
+  height: 1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.app-find kbd {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
 }
 .app-nav svg,
 .app-settings svg {
@@ -528,6 +560,269 @@ h3 {
   .app-settings {
     display: none;
   }
+}
+@media (max-width: 1100px) {
+  .app-find kbd {
+    display: none;
+  }
+}
+
+/* コマンドパレット（Ctrl+K、app.js の palette）: 画面の上寄りに 1 枚、背景は暗く。 */
+.palette {
+  width: min(36rem, calc(100vw - 2rem));
+  max-height: min(32rem, calc(100vh - 6rem));
+  margin: 12vh auto auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--screen);
+  color: var(--ink);
+}
+.palette[open] {
+  display: flex;
+  flex-direction: column;
+}
+.palette::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+.palette input {
+  flex: none;
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0 1rem;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 1.05rem;
+}
+.palette input:focus {
+  outline: none;
+}
+.palette ul {
+  flex: 1 1 auto;
+  margin: 0;
+  padding: 0.35rem 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.palette [role="option"] {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  cursor: pointer;
+}
+.palette [role="option"] b {
+  flex: none;
+  font-weight: 600;
+}
+.palette [role="option"] small {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.palette [aria-selected="true"] {
+  background: var(--alt);
+  box-shadow: inset 3px 0 0 var(--link);
+}
+.palette-head {
+  padding: 0.6rem 1rem 0.2rem;
+  color: var(--soft);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.palette-none {
+  padding: 1rem;
+  color: var(--soft);
+}
+.palette-hint {
+  flex: none;
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.75rem;
+}
+/* インターネットが切れた（app.js の offline）: 画面の上に 1 行 */
+.app-offline {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  margin: 0;
+  padding: 0.45rem var(--pad);
+  background: var(--val);
+  color: #fff;
+  font-size: 0.875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* PC アプリのホーム（app_home.html）: 自分の Riot ID と検索、ゲームとフレンドの今（.home-now）、よく使うページ。
+   区画は背景で分ける。 */
+.app-home {
+  padding: clamp(2rem, 1rem + 3vw, 3.5rem) 0 2rem;
+}
+.app-home h1 {
+  margin: 0 0 0.75rem;
+  font-size: clamp(2rem, 1.4rem + 2.4vw, 3.25rem);
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.app-home h1 .tag {
+  margin-left: 0.15em;
+  color: var(--soft);
+  font-size: 0.5em;
+  font-weight: 400;
+}
+.app-home .search {
+  max-width: 34rem;
+  margin-top: 1.5rem;
+}
+.app-home .mine {
+  max-width: 52rem;
+  margin-top: 2rem;
+}
+.home-now {
+  display: grid;
+  gap: 2rem;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 2rem var(--pad) 2.5rem;
+  background: var(--alt);
+}
+.home-now[aria-busy] {
+  gap: 0.75rem;
+}
+.home-now .sk-line {
+  max-width: 28rem;
+  margin: 0;
+  border-radius: var(--r);
+  background: color-mix(in srgb, var(--ink) 7%, var(--alt));
+}
+.home-now .sk-line.short {
+  max-width: 16rem;
+  height: 1.25rem;
+}
+.home-now > * {
+  margin: 0;
+}
+.home-now h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.15rem;
+}
+.home-now h2 small {
+  margin-left: 0.4rem;
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+.home-now h2 a {
+  color: inherit;
+}
+.home-state > * + * {
+  margin: 0.9rem 0 0;
+}
+.home-lights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-lights li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.home-lights .dot {
+  flex: none;
+  width: 0.7rem;
+  height: 0.7rem;
+  border-radius: 50%;
+  background: var(--draw);
+}
+.home-lights .dot.on {
+  background: var(--win);
+}
+.home-now .play-session {
+  margin: 0;
+  padding: 0;
+  background: none;
+}
+.home-friend-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 0.25rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.home-friend-list li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.home-friend-list a {
+  color: var(--ink);
+  text-decoration: none;
+}
+.home-friend-list a:hover strong {
+  text-decoration: underline;
+}
+.home-friend-list small {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.home-go {
+  padding: 2.5rem 0 1rem;
+}
+.home-go .me-links {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+  margin-top: 0;
+}
+.home-friend-list .badge {
+  position: static;
+  vertical-align: 0.1em;
+}
+.home-keys {
+  margin-top: 1rem;
+}
+/* 設定のキーボードの一覧 */
+.keys-title {
+  margin: 1.75rem 0 0.6rem;
+  font-size: 1rem;
+}
+.keys {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.45rem 1.5rem;
+  margin: 0;
+}
+.keys dt,
+.keys dd {
+  margin: 0;
+}
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0.05em 0.4em;
+  border: 1px solid var(--line);
+  border-bottom-width: 2px;
+  border-radius: var(--r);
+  background: var(--screen);
+  font: 600 0.8rem var(--sans);
+  text-align: center;
 }
 /* リリースに新しい PC アプリがある（desktop.py が時々見る）。 */
 .app-update {

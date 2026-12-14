@@ -838,6 +838,7 @@ def build(flags: list[str], localise: bool = False):
             app.context_processor(lambda: {"data_folder": r"C:\Users\Owner\AppData\Local\VAL Tracker"})
     inner = app.wsgi_app
     next_live: list[str] = []
+    lockfile = local.lockfile if local is not None else None
 
     def wsgi(environ, start):
         if "visitor=1" in environ.get("HTTP_COOKIE", ""):
@@ -876,6 +877,15 @@ def build(flags: list[str], localise: bool = False):
                 if phase == "queue"
                 else "0001-01-01T00:00:00Z"
             )
+            app.config["VAL_RIOT"].cache.put("live", None, 0)
+        # PC アプリのホーム: /?client=closed（Riot Client が閉じている）、/?phase=...（/live と同じゲームの状態）。
+        # 動く部分（/home/part）はホームのアドレスのとおりに
+        if local is not None and environ.get("PATH_INFO") in ("/", "/home/part"):
+            asked = environ.get("QUERY_STRING", "") if environ.get("PATH_INFO") == "/" else ""
+            asked = asked or environ.get("HTTP_REFERER", "").partition("?")[2]
+            local.lockfile = lockfile.with_name("closed") if "client=closed" in asked else lockfile
+            phase = next((part[6:] for part in asked.split("&") if part.startswith("phase=")), "")
+            app.riot.phase = phase if phase in ("menus", "pregame", "ingame") else ""
             app.config["VAL_RIOT"].cache.put("live", None, 0)
         # /collection?...&loadout=none: Riot がロードアウトを出さない（装備が読めない）
         if environ.get("PATH_INFO", "").startswith("/collection"):

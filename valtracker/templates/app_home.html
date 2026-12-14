@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{#- PC アプリの持ち主のトップページ（views.top）: サイトの宣伝の区画ではなく、開いた瞬間に要るものだけ。
+    自分の Riot ID と検索、ゲームとフレンドの今（_app_home.html。描いたあとに app.js の appHome が読み、見えている間は
+    ゲームの変化ごとに読み直す）、よく使うページ。 #}
+{% block title %}{{ site_name }}{% endblock %}
+{% block main %}
+<section class="app-home" aria-labelledby="home-title">
+<h1 id="home-title">{% if me and me.linked and me.name %}{{ me.name }}<span class="tag">#{{ me.tag }}</span>{% else %}{{ site_name }}{% endif %}</h1>
+{% include "_accounts.html" %}
+{% if no_key %}<p class="app-update first-key"><strong>{{ t('HenrikDev の API キーが未設定です。') }}</strong> {{ t('プレイヤー検索に必要です（無料）。ライブ・ストア・所持品はキーなしで使えます。') }} <a href="{{ url_for('settings') }}">{{ t('キーを設定') }}</a></p>
+{% endif %}<form class="search" action="{{ url_for('search') }}" method="get" role="search">
+<label for="q" class="sr">{{ t('Riot ID') }}</label>
+<input id="q" name="q" type="search" placeholder="{{ t('名前#タグ') }}" list="known" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" required>
+<button type="submit">{{ t('検索') }}</button>
+<datalist id="known"></datalist>
+</form>
+<div class="mine">
+<section class="people" aria-labelledby="fav-title">
+<h2 id="fav-title">{{ t('お気に入り') }}</h2>
+<ul class="people-list" id="favorites" data-base="{{ request.script_root }}/p/" data-empty="{{ t('プレイヤーページの ☆ で追加できます。') }}"></ul>
+</section>
+<section class="people" aria-labelledby="recent-title">
+<h2 id="recent-title">{{ t('最近見たプレイヤー') }}</h2>
+<ul class="people-list" id="recent" data-base="{{ request.script_root }}/p/" data-empty="{{ t('まだありません。') }}"></ul>
+</section>
+</div>
+</section>
+<div class="home-now" data-home="{{ url_for('home_part') }}" aria-busy="true">
+<p class="sk-line" aria-hidden="true"></p><p class="sk-line short" aria-hidden="true"></p>
+</div>
+<section class="home-go" aria-labelledby="go-title">
+<h2 id="go-title" class="sr">{{ t('ページ') }}</h2>
+<ul class="me-links">
+{% if me and me.linked and me.name %}<li><a href="{{ url_for('player', name=me.name, tag=me.tag) }}"><strong>{{ t('戦績') }}</strong><small>{{ me.name }}#{{ me.tag }}</small></a></li>{% endif %}
+<li><a href="{{ url_for('live') }}"><strong>{{ t('ライブ') }}</strong><small>{{ t('キュー開始・エージェント選択') }}</small></a></li>
+<li><a href="{{ url_for('friends') }}"><strong>{{ t('フレンド') }}</strong><small>{{ t('オンライン状況') }}</small></a></li>
+<li><a href="{{ url_for('shop') }}"><strong>{{ t('ストア') }}</strong><small>{{ t('今日のスキン') }}</small></a></li>
+<li><a href="{{ url_for('progress') }}"><strong>{{ t('進行状況') }}</strong><small>{{ t('バトルパス・ミッション') }}</small></a></li>
+<li><a href="{{ url_for('collection') }}"><strong>{{ t('所持品') }}</strong><small>{{ t('スキン・カードの装備') }}</small></a></li>
+<li><a href="{{ url_for('tools') }}"><strong>{{ t('ツール') }}</strong><small>{{ t('クロスヘア・感度・経済') }}</small></a></li>
+<li><a href="{{ url_for('settings') }}"><strong>{{ t('設定') }}</strong><small>{{ t('通知・起動・アップデート') }}</small></a></li>
+</ul>
+<p class="hint home-keys">{{ t('Ctrl+K でどこからでもページとプレイヤーを探せます。') }}</p>
+</section>
+<template id="person"><li><a class="person"><img class="prank" alt="" width="24" height="24" hidden><span class="pname"></span><span class="ptag"></span></a></li></template>
+{% endblock %}

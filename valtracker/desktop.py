@@ -55,8 +55,8 @@ BROWSER_ARGUMENTS = "--disable-gpu --disable-features=ElasticOverscroll"
 SIZE, SMALLEST = (1180, 860), (400, 560)
 #: 画面でウィンドウの下に空けておく場所: Windows のタスクバー。
 TASKBAR = 48
-#: ウィンドウが最初に開くページ。
-FIRST_PAGE = "/live"
+#: ウィンドウが最初に開くページ: 持ち主のホーム（app_home.html）。試合が見つかればライブへ自分で移る（app.js）。
+FIRST_PAGE = "/"
 #: サーバーのスレッド: ページ、その絵、クライアントの次のイベントを待つページ。
 THREADS = 8
 #: アプリが動いている間持つもの: 2 回目の起動はこれを見つけ、2 つ起動せずにそう伝える。
@@ -722,6 +722,7 @@ def check(base: str) -> int:
         ("/live", 200, None),
         ("/live/state", 200, None),
         ("/live/next?after=-1", 200, None),
+        ("/home/part", 200, None),
         ("/settings", 200, None),
         ("/friends", 200, None),
         ("/checkup", 200, None),
@@ -821,6 +822,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     local.listen(alert)
     app.config["VAL_AUTOSTART"] = pc.Autostart.here()
+    # 設定の「フォルダーを開く」: Windows のエクスプローラーで（持ち主が押したときだけ）
+    app.config["VAL_OPEN"] = getattr(os, "startfile", None)
     # 持ち主がボタンを押したら自動更新（update.py）
     stopping = threading.Event()
 

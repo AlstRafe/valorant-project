@@ -188,6 +188,7 @@ class ArchiveKnownTest(unittest.TestCase):
 class PlayerPageTest(unittest.TestCase):
     def setUp(self):
         self.app, self.fetch, self.folder = make_app()
+        self.addCleanup(self.app._test_folder.cleanup)
         self.client = self.app.test_client()
         self.henrik = self.app.config["VAL_HENRIK"]
 

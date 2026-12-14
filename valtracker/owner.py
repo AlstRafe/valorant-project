@@ -49,6 +49,8 @@ LAST_PLAYED_EVERY = 120
 RESULT_EVERY, RESULT_TRIES = 12.0, 8
 #: 「今回のセッション」（_session）のために持ち主の RR の記録を聞き直す間隔。
 SESSION_EVERY = 120
+#: PC アプリのホームに名前を出す、VALORANT にいるフレンドの数（残りはフレンドのページで）。
+HOME_FRIENDS = 6
 IDENTITY = {"cards": "PlayerCardID", "titles": "PlayerTitleID"}
 #: /live のボタンを押した後の文: （文, うまくいったか）。
 LIVE_SAID = {
@@ -562,22 +564,45 @@ def register(app: Flask) -> None:
 
         return render_template("friends.html", closed=False, **friends_page.rows(found, look, time.time(), when))
 
-    @app.get("/friends/count")
-    def friends_count():
-        """PC アプリだけ: VALORANT にいるフレンドとオンラインのフレンドの数（トップページのカード用。
-        描いたあとにページが聞く。フレンドページと同じローカルの読み込み 2 回で、数秒持つ）。"""
+    @app.get("/home/part")
+    def home_part():
+        """PC アプリだけ: ホーム（app_home.html）の動く部分。ページが描いたあとに聞き、見えている間は
+        ゲームの変化（/live/next）と HOME_EVERY 秒ごとに聞き直す。Riot Client の状態とフレンドはローカルの読み込み、
+        今回のセッションと直前の試合は /live と同じ間隔でだけ Riot に聞く（_session、_last_result）。"""
         security.owner_only()
         local = current_app.config["VAL_LOCAL"]
         if local is None:
             abort(404)
-        found = local.friends()
-        answer = {"open": False}
-        if found is not None:
-            look = {"tiers": {}, "maps": {}, "queue_name": lambda queue: ""}
-            rows = friends_page.rows(found, look, time.time(), lambda moment: {"iso": "", "text": ""})
-            playing = len(rows["playing"])
-            answer = {"open": True, "playing": playing, "online": playing + len(rows["online"])}
-        response = jsonify(answer)
+        riot, content = current_app.config["VAL_RIOT"], current_app.config["VAL_CONTENT"]
+        try:
+            found = riot.live()
+        except RiotError as error:
+            found, problem = None, error.kind
+        else:
+            problem = ""
+        phase = found.get("phase") if found else ""
+        playing = phase in ("pregame", "ingame")
+        last = _last_match(found) if found else ""
+        friends = local.friends()
+        rows = None
+        if friends is not None:
+            look = {"tiers": content.tiers(g.lang), "maps": content.map_index(g.lang), "queue_name": queue_name}
+            rows = friends_page.rows(friends, look, time.time(), lambda moment: {"iso": "", "text": ""})
+        response = current_app.make_response(
+            render_template(
+                "_app_home.html",
+                found=found is not None,
+                problem=riot_failure(problem) if problem else "",
+                state=live_page.state(found, content, g.lang) if found else None,
+                running=found.get("running") if found else None,
+                playing=playing,
+                play_session=_session() if found and not playing else None,
+                last_match=_match_link(last),
+                last_result=_last_result(last) if last and not playing else None,
+                friends=rows,
+                shown=HOME_FRIENDS,
+            )
+        )
         response.headers["Cache-Control"] = "no-store"
         return response
 
