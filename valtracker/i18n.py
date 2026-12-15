@@ -21,7 +21,7 @@ from valtracker.locale import TEXTS
 LANGS = ("ja", "ko", "en-GB", "zh-TW")
 DEFAULT = "ja"
 #: 各言語の自称（メニュー用）。
-NAMES = {"ja": "日本語", "ko": "한국어", "en-GB": "English (UK)", "zh-TW": "中文（台灣）"}
+NAMES = {"ja": "日本語", "ko": "한국어", "en-GB": "English", "zh-TW": "中文"}
 #: og:locale
 LOCALES = {"ja": "ja_JP", "ko": "ko_KR", "en-GB": "en_GB", "zh-TW": "zh_TW"}
 #: valorant-api.com の名前の言語（英語はアメリカ英語だけ）。

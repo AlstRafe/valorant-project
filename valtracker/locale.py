@@ -547,15 +547,15 @@ TEXTS = {
         "en-GB": "Convert from other games; cm per 360°",
         "zh-TW": "其他遊戲換算與 360° 距離",
     },
-    "中国大陸版（无畏契约）は戦績が公開されていないため検索できません。クロスヘアと感度変換は使えます。": {
-        "ko": "중국 본토판(无畏契约)은 전적이 공개되지 않아 검색할 수 없습니다. 조준선과 감도 변환은 쓸 수 있습니다.",
-        "en-GB": "Mainland China accounts (无畏契约) can't be looked up: their match data isn't public. Crosshairs and the sensitivity converter still work.",
-        "zh-TW": "中國大陸版（无畏契约）的戰績未公開，無法查詢。準星與靈敏度換算仍可使用。",
+    "中国大陸版（無畏契約）は戦績が公開されていないため検索できません。クロスヘアと感度変換は使えます。": {
+        "ko": "중국 본토판은 전적이 공개되지 않아 검색할 수 없습니다. 조준선과 감도 변환은 쓸 수 있습니다.",
+        "en-GB": "Mainland China accounts can't be looked up: their match data isn't public. Crosshairs and the sensitivity converter still work.",
+        "zh-TW": "中國大陸版（無畏契約）的戰績未公開，無法查詢。準星與靈敏度換算仍可使用。",
     },
-    "中国大陸版（无畏契约）について": {
-        "ko": "중국 본토판(无畏契约) 안내",
-        "en-GB": "About the mainland China version (无畏契约)",
-        "zh-TW": "關於中國大陸版（无畏契约）",
+    "中国大陸版（無畏契約）について": {
+        "ko": "중국 본토판 안내",
+        "en-GB": "About the mainland China version",
+        "zh-TW": "關於中國大陸版（無畏契約）",
     },
     "サーバー別の混雑する時間帯と待ち時間の推定。": {
         "ko": "서버별 혼잡 시간대와 대기 시간 추정.",
@@ -1592,10 +1592,10 @@ TEXTS = {
         "en-GB": "Accounts that haven't played for a long time may show no matches.",
         "zh-TW": "長時間未遊玩的帳號可能不會顯示對戰。",
     },
-    "中国大陸版（无畏契约）のアカウントは検索できません。": {
-        "ko": "중국 본토판(无畏契约) 계정은 검색할 수 없습니다.",
-        "en-GB": "Mainland China accounts (无畏契约) can't be looked up.",
-        "zh-TW": "無法查詢中國大陸版（无畏契约）的帳號。",
+    "中国大陸版（無畏契約）のアカウントは検索できません。": {
+        "ko": "중국 본토판 계정은 검색할 수 없습니다.",
+        "en-GB": "Mainland China accounts can't be looked up.",
+        "zh-TW": "無法查詢中國大陸版（無畏契約）的帳號。",
     },
     "試合結果の反映には数分かかることがあります。": {
         "ko": "경기 결과가 반영되기까지 몇 분 걸릴 수 있습니다.",
@@ -3137,7 +3137,7 @@ TEXTS = {
     "エージェント {agents}・マップ {maps}": {
         "ko": "요원 {agents}·맵 {maps}",
         "en-GB": "{agents} agents, {maps} maps",
-        "zh-TW": "特務 {agents}・地圖 {maps}",
+        "zh-TW": "特務 {agents} · 地圖 {maps}",
     },
     "オフライン": {
         "ko": "오프라인",

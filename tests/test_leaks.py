@@ -19,12 +19,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent / "ui"))
 import helpers  # noqa: E402
 import serve  # noqa: E402
 
-#: 日本語の印: ko と en-GB ではかなと漢字、zh-TW ではかなだけ（漢字は中国語にもある）。
+#: 日本語の印: ko と en-GB ではかなと漢字、zh-TW ではかなと中黒「・」（漢字は中国語にもある）。
 KANJI = re.compile(r"[ぁ-んァ-ヶー一-龯々]+")
-KANA = re.compile(r"[ぁ-んァ-ヶ]+")
-#: どの言語でも日本語で出してよいもの: 言語メニューの「日本語」、中国大陸版の名前、作りもののプレイヤーとフレンドの名前
-#: （名前は訳さない）。
-ALLOWED = {"日本語", "中文", "台灣", "无畏契约"}
+KANA = re.compile(r"[ぁ-んァ-ヶ・]+")
+#: 繁体字（Big5）に無い漢字: 簡体字や日本の新字体。zh-TW の画面に出たら混ざっている。
+HAN = re.compile(r"[\u3400-\u9fff]")
+#: どの言語でも日本語で出してよいもの: 言語メニューの「日本語」「中文」。
+ALLOWED = {"日本語", "中文"}
 #: 作りもののプレイヤーとフレンドの名前とメモ（名前は訳さない）: 探す前に文から除く。
 NAMES = (serve.LONGEST[0], "ながいなまえのプレイヤーさん", "初心者です", "ねこまる", "高校の友だち")
 #: 見る属性（画面に出る、または読み上げられる）。
@@ -44,6 +45,14 @@ def shape(path: str) -> str:
     route = re.sub(r"/[0-9a-f-]{20,}", "/<id>", address.path)
     route = re.sub(r"^/p/[^/]+/[^/]+", "/p/<name>", route)
     return route + "?" + ",".join(sorted(key for key, _ in parse_qsl(address.query)))
+
+
+def in_big5(char: str) -> bool:
+    try:
+        char.encode("cp950")
+    except UnicodeEncodeError:
+        return False
+    return True
 
 
 def shown_text(body: str) -> str:
@@ -99,6 +108,10 @@ def crawl(app, lang: str, visitor: bool) -> tuple[dict, dict]:
         for word in marks.findall(text):
             if word not in ALLOWED:
                 leaks.setdefault(word, path)
+        if lang == "zh-TW":
+            for char in HAN.findall(text):
+                if not in_big5(char):
+                    leaks.setdefault(char, path)
         for link in re.findall(r'(?:href|action)="(/[^"#]*)', body):
             link = html.unescape(link)
             if not link.startswith("//") and not SKIP.search(link):
