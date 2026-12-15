@@ -1190,3 +1190,47 @@ class ServerTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AnotherApp(unittest.TestCase):
+    """Home Page の Hangar（全サイト入り）が同じシェルで動く: adopt で名前・データ・更新の取り先が変わる。"""
+
+    def test_adopt(self):
+        from valtracker import pc, update
+
+        me = desktop.Identity(
+            name="Hangar",
+            mutex="Local\\Hangar.Desktop",
+            home_env="HANGAR_HOME",
+            first_page="/",
+            site="https://example.org",
+            asset="https://github.com/o/r/releases/download/app/Hangar-windows.zip",
+            top="Hangar",
+            exe="Hangar.exe",
+            page="https://github.com/o/r/releases/tag/app",
+            run_name="Hangar",
+            agent="Hangar-desktop",
+            mount="/val",
+            val_folder="val",
+            compose=lambda folder, val: val,
+            checks=(("/val/", 200, None),),
+        )
+        names = ("NAME", "MUTEX", "HOME_ENV", "FIRST_PAGE", "SITE", "CHECKS", "IDENTITY")
+        with contextlib.ExitStack() as stack:
+            for name in names:
+                stack.enter_context(mock.patch.object(desktop, name, getattr(desktop, name)))
+            for module, name in ((update, "ASSET"), (update, "TOP"), (update, "EXE"), (update, "AGENT")):
+                stack.enter_context(mock.patch.object(module, name, getattr(module, name)))
+            stack.enter_context(mock.patch.object(release, "PAGE", release.PAGE))
+            stack.enter_context(mock.patch.object(pc, "RUN_NAME", pc.RUN_NAME))
+            desktop.adopt(me)
+            self.assertEqual((desktop.NAME, desktop.MUTEX, desktop.CHECKS), ("Hangar", me.mutex, me.checks))
+            self.assertEqual(
+                (update.TOP, update.EXE, update.AGENT, release.PAGE), ("Hangar", "Hangar.exe", me.agent, me.page)
+            )
+            self.assertEqual(pc.RUN_NAME, "Hangar")
+            with tempfile.TemporaryDirectory() as folder, mock.patch.dict(os.environ, {"HANGAR_HOME": folder}):
+                self.assertEqual(desktop.data_folder(), Path(folder))
+            self.assertTrue(desktop.is_app_window("Hangar", "WindowsForms10.Window"))
+        self.assertEqual(desktop.NAME, "VAL Tracker")
+        self.assertIsNone(desktop.IDENTITY)

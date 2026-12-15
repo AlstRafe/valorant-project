@@ -46,6 +46,8 @@ ASSET = "https://github.com/AlstRafe/valorant-project/releases/download/desktop/
 HOSTS = ("github.com", "githubusercontent.com")
 #: zip の中のフォルダー 1 つ、その中のアプリ、スタンプ。
 TOP, EXE, STAMP = "VALTracker", "VALTracker.exe", "_internal/valtracker/BUILD"
+#: アプリがサイトと GitHub に名乗る名前。
+AGENT = "VALTracker-desktop"
 #: これより大きいものは受け取らない（zip は 40 MB ほど、展開して 100 MB ほど）。
 MAX_ZIP, MAX_UNPACKED = 400 * 1024 * 1024, 1024 * 1024 * 1024
 #: 更新が使うデータフォルダーの部分と、新しいコピーを起動する引数。
@@ -115,7 +117,7 @@ def fetch(url: str, target: Path, told, opener=urllib.request.urlopen, rate: int
     ``rate``: 速さの上限（バイト/秒、0 なら無し）。"""
     if not url.startswith("https://"):
         raise UpdateError("network", "not https")
-    request = urllib.request.Request(url, headers={"User-Agent": "VALTracker-desktop"})
+    request = urllib.request.Request(url, headers={"User-Agent": AGENT})
     try:
         with opener(request, timeout=30) as answer:  # https（上で確かめた）
             came_from = urlsplit(answer.geturl())
@@ -287,7 +289,7 @@ class Updater:
         if not found["ready"]:
             raise UpdateError("notready")
         shutil.rmtree(self.folder, ignore_errors=True)
-        archive = self.folder / "VALTracker-windows.zip"
+        archive = self.folder / ASSET.rsplit("/", 1)[-1]
         self._set("downloading")
         self.fetch(ASSET, archive, lambda done, total: self._set("downloading", done=done, total=total), rate=rate)
         self._set("checking")
