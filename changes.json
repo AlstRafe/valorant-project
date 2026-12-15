@@ -6,8 +6,8 @@
       "pr": [106],
       "app": true,
       "ja": "言語メニューの言語名から括弧書きを外しました（English・中文）。",
-      "ko": "언어 메뉴의 언어 이름에서 괄호 부분을 없앴습니다(English, 中文).",
-      "en-GB": "The language menu now names the languages without brackets: English and 中文.",
+      "ko": "언어 메뉴의 영어와 중국어 이름에서 괄호 부분을 없앴습니다.",
+      "en-GB": "The language menu no longer puts brackets after the English and Chinese names.",
       "zh-TW": "語言選單的語言名稱不再加括號：English、中文。"
     },
     {
