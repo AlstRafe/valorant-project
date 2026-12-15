@@ -3420,6 +3420,17 @@ TEXTS = {
         "en-GB": "Couldn't check for updates. Try again in a moment.",
         "zh-TW": "無法檢查更新，請稍後再試。",
     },
+    "VAL Tracker は、全サイトが入った PC アプリ「Hangar」に入りました。": {
+        "ko": "VAL Tracker는 모든 사이트가 들어 있는 PC 앱 ‘Hangar’에 들어갔습니다.",
+        "en-GB": "VAL Tracker is now part of “Hangar”, the PC app with every site.",
+        "zh-TW": "VAL Tracker 已加入包含所有網站的 PC 應用程式「Hangar」。",
+    },
+    "Hangar を入手": {"ko": "Hangar 받기", "en-GB": "Get Hangar", "zh-TW": "取得 Hangar"},
+    "Hangar を初めて開くと、このアプリの設定とアカウントを引き継ぎます。": {
+        "ko": "Hangar를 처음 열면 이 앱의 설정과 계정을 이어받습니다.",
+        "en-GB": "The first time Hangar opens, it takes over this app's settings and accounts.",
+        "zh-TW": "第一次開啟 Hangar 時，會沿用這個應用程式的設定與帳號。",
+    },
     "アップデートしました。": {"ko": "업데이트했습니다.", "en-GB": "Updated.", "zh-TW": "已更新。"},
     "新しいバージョンを準備中です。数分後にお試しください。": {
         "ko": "새 버전을 준비 중입니다. 몇 분 뒤 다시 시도하세요.",

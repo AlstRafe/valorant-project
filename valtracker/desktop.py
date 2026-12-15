@@ -41,6 +41,8 @@ import time
 import urllib.error
 import urllib.request
 import webbrowser
+from collections.abc import Callable
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from valtracker import NAME, create_app, i18n, pc, release, update
@@ -91,11 +93,69 @@ CHANGES_BYTES = 512 * 1024
 #: サイトに聞く時刻: 起動 1 分後（ウィンドウが開いている途中ではない）、そのあと 6 時間ごと。聞けなかったとき、
 #: 最新ビルドがまだ作っている途中のときは 30 分後。
 LOOK_FIRST, LOOK_EVERY, LOOK_AGAIN = 60.0, 6 * 3600.0, 1800.0
+#: データフォルダーを別の場所にする環境変数（テスト、ビルドの確かめ）。
+HOME_ENV = "VAL_DESKTOP_HOME"
+#: 最新ビルドとリリースノートを聞くサイト（"" ならアプリの VAL_PUBLIC、つまり VAL Tracker 自身）。
+SITE = ""
+#: ビルドの --check で確かめるページ（パス、期待するステータス、Host）。
+CHECKS: tuple = (
+    ("/", 200, None),
+    ("/live", 200, None),
+    ("/live/state", 200, None),
+    ("/live/next?after=-1", 200, None),
+    ("/home/part", 200, None),
+    ("/settings", 200, None),
+    ("/friends", 200, None),
+    ("/checkup", 200, None),
+    ("/tools", 200, None),
+    ("/", 403, "rebound.example"),
+)
+
+
+@dataclass(frozen=True)
+class Identity:
+    """このシェル（ウィンドウ、優先度、1 つだけの起動、更新）で動く別のアプリ: Home Page の Hangar（全サイト入り）。
+    VAL Tracker 自身は既定のまま（adopt を呼ばない）。
+
+    ``compose(folder, val)``: VAL Tracker の Flask アプリ（``mount`` に置いたもの）を受け取り、ウィンドウに出す
+    WSGI アプリ（``wsgi_app`` 属性を持つもの）を返す。``val_folder``: データフォルダーの中の VAL Tracker の場所。"""
+
+    name: str
+    mutex: str
+    home_env: str
+    first_page: str
+    site: str
+    asset: str
+    top: str
+    exe: str
+    page: str
+    run_name: str
+    agent: str
+    mount: str
+    val_folder: str
+    compose: Callable
+    checks: tuple = field(default=())
+
+
+def adopt(me: Identity) -> None:
+    """``me`` としてふるまう（main の前に 1 回）。ウィンドウのタイトル、メッセージボックス、ログ、データフォルダー、
+    1 つだけ起動の印、Windows 起動時の登録名、更新の取り先とリンクが変わる。"""
+    global NAME, MUTEX, HOME_ENV, FIRST_PAGE, SITE, CHECKS, IDENTITY
+    NAME, MUTEX, HOME_ENV, FIRST_PAGE, SITE = me.name, me.mutex, me.home_env, me.first_page, me.site
+    CHECKS = me.checks or CHECKS
+    IDENTITY = me
+    update.ASSET, update.TOP, update.EXE, update.AGENT = me.asset, me.top, me.exe, me.agent
+    release.PAGE = me.page
+    pc.RUN_NAME = me.run_name
+
+
+#: adopt() で決まった別のアプリ（VAL Tracker 自身なら None）。
+IDENTITY: Identity | None = None
 
 
 def data_folder() -> Path:
     r"""設定、保存した一覧、絵: %LOCALAPPDATA%\VAL Tracker（VAL_DESKTOP_HOME で別の場所を指定できる）。"""
-    named = os.environ.get("VAL_DESKTOP_HOME")
+    named = os.environ.get(HOME_ENV)
     if named:
         return Path(named)
     home = os.environ.get("LOCALAPPDATA")
@@ -395,7 +455,7 @@ def _latest(site: str) -> object:
     """サイトが答える最新ビルド（release.py）。"""
     if not site.startswith("https://"):
         raise ValueError("not a site to ask")
-    request = urllib.request.Request(site + LATEST, headers={"User-Agent": "VALTracker-desktop"})
+    request = urllib.request.Request(site + LATEST, headers={"User-Agent": update.AGENT})
     with urllib.request.urlopen(request, timeout=15) as answer:  # https（上で確かめた）
         return json.loads(answer.read(4096))
 
@@ -404,7 +464,7 @@ def _changes(site: str) -> object:
     """サイトのリリースノート（/changes.json）。"""
     if not site.startswith("https://"):
         raise ValueError("not a site to ask")
-    request = urllib.request.Request(site + CHANGES, headers={"User-Agent": "VALTracker-desktop"})
+    request = urllib.request.Request(site + CHANGES, headers={"User-Agent": update.AGENT})
     with urllib.request.urlopen(request, timeout=15) as answer:  # https（上で確かめた）
         return json.loads(answer.read(CHANGES_BYTES))
 
@@ -424,7 +484,7 @@ def look_for_updates(app, stop: threading.Event, read=_latest, notes=None) -> No
         while not stop.wait(wait):
             wait = LOOK_EVERY
             try:
-                told = read(app.config["VAL_PUBLIC"])
+                told = read(SITE or app.config["VAL_PUBLIC"])
                 found = release.newer(build, told, time.time())
             except OSError, ValueError, http.client.HTTPException:
                 # HTTPException も: 途中で切れた答えでこのスレッドが止まると、もう二度と確かめない
@@ -435,7 +495,7 @@ def look_for_updates(app, stop: threading.Event, read=_latest, notes=None) -> No
                 continue
             if found:
                 try:
-                    found["notes"] = release.since(build, told, notes(app.config["VAL_PUBLIC"]))
+                    found["notes"] = release.since(build, told, notes(SITE or app.config["VAL_PUBLIC"]))
                 except OSError, ValueError, http.client.HTTPException:
                     found["notes"] = []  # リリースノートが読めなくても、新しいビルドは知らせる
             app.config["VAL_UPDATE"] = found
@@ -717,18 +777,7 @@ def check(base: str) -> int:
     """ビルドのテスト（--check）: ページが答え、外のアドレスは断る。全部よければ 0。"""
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
     failed = 0
-    for path, wanted, host in (
-        ("/", 200, None),
-        ("/live", 200, None),
-        ("/live/state", 200, None),
-        ("/live/next?after=-1", 200, None),
-        ("/home/part", 200, None),
-        ("/settings", 200, None),
-        ("/friends", 200, None),
-        ("/checkup", 200, None),
-        ("/tools", 200, None),
-        ("/", 403, "rebound.example"),
-    ):
+    for path, wanted, host in CHECKS:
         request = urllib.request.Request(base + path, headers={"Host": host} if host else {})
         started = time.perf_counter()
         try:
@@ -812,7 +861,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{NAME}: {unmarked} of the app's files were marked as come from the internet: unmarked", flush=True)
     os.environ.setdefault("VAL_COLLECT_SECONDS", "0")  # 混む時間のコレクター: サイトの仕事で、PC の仕事ではない
     local = LocalClient()
-    app = create_app(instance=folder, local=local)
+    if IDENTITY is None:
+        app = served = create_app(instance=folder, local=local)
+    else:  # 全サイト入りのアプリ: VAL Tracker はその中の 1 サイト（自分のマウントと、データフォルダーの中の場所）
+        app = create_app(mount=IDENTITY.mount, instance=folder / IDENTITY.val_folder, local=local)
+        served = IDENTITY.compose(folder, app)
     app.config["VAL_BUILD"] = read_build()
     app.config["VAL_CALM"] = calmed
     # ほかのプログラムが前面にあるときの試合成立: タスクバーのボタンが光る（pc.py）
@@ -838,7 +891,7 @@ def main(argv: list[str] | None = None) -> int:
 
     app.config["VAL_UPDATER"] = update.Updater(app, home, where, close)
     app.config["VAL_UPDATED"] = bool(args.updated)
-    server, base = serve(app, args.port)
+    server, base = serve(served, args.port)
     local.start()
     if not args.check:
         look_for_updates(app, stopping)
