@@ -1,6 +1,16 @@
 {
   "changes": [
     {
+      "day": "2026-12-15",
+      "kind": "new",
+      "pr": [107],
+      "app": true,
+      "ja": "VAL Tracker の PC アプリのホームと設定に、全サイトが入った PC アプリ「Hangar」への案内を出しました。Hangar を初めて開くと、このアプリの設定とアカウントを引き継ぎます。",
+      "ko": "VAL Tracker PC 앱의 홈과 설정에 모든 사이트가 들어 있는 PC 앱 ‘Hangar’ 안내를 넣었습니다. Hangar를 처음 열면 이 앱의 설정과 계정을 이어받습니다.",
+      "en-GB": "The VAL Tracker PC app's home and settings now point to “Hangar”, the PC app with every site. The first time Hangar opens, it takes over this app's settings and accounts.",
+      "zh-TW": "VAL Tracker PC 應用程式的首頁與設定加入了前往包含所有網站的 PC 應用程式「Hangar」的說明。第一次開啟 Hangar 時，會沿用這個應用程式的設定與帳號。"
+    },
+    {
       "day": "2026-12-14",
       "kind": "new",
       "pr": [102],
