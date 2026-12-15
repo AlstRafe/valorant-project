@@ -23,6 +23,8 @@ from valtracker.paths import ROOT
 PATHS = ("valtracker", "desktop", "requirements*.txt", ".github/workflows/desktop.yml")
 #: 最新ビルドのダウンロード先（持ち主はブラウザーで GitHub にサインインしている）。
 PAGE = "https://github.com/AlstRafe/valorant-project/releases/tag/desktop"
+#: 全サイト入りの PC アプリ（Home Page の Hangar）のダウンロードページ。VAL Tracker の単独のアプリから案内する。
+HANGAR = "https://haruxera.duckdns.org/app"
 #: コミットからこの時間が過ぎて初めて新しいビルドとして知らせる（desktop.yml のビルドと公開に 10 分ほどかかる）。
 BUILT_AFTER = 20 * 60
 #: サイトがクローンを読み直す最短の間隔。

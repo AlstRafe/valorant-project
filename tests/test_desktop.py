@@ -458,6 +458,14 @@ class AppPagesTest(unittest.TestCase):
         self.site, _, _ = make_app()
         self.addCleanup(self.site._test_folder.cleanup)
 
+    def test_the_own_app_points_to_hangar(self):
+        for path in ("/", "/settings"):
+            self.assertIn('href="https://haruxera.duckdns.org/app"', self.client.get(path).get_data(as_text=True), path)
+        self.assertNotIn("app-moved", self.client.get("/maps").get_data(as_text=True))
+        self.assertNotIn("app-moved", self.site.test_client().get("/").get_data(as_text=True))
+        with mock.patch.object(desktop, "IDENTITY", object()):  # inside Hangar: nothing to point to
+            self.assertNotIn("app-moved", self.client.get("/").get_data(as_text=True))
+
     def test_the_windows_own_buttons(self):
         text = self.client.get("/").get_data(as_text=True)
         self.assertIn('<body class="app" data-public="https://haruxera.duckdns.org/val">', text)

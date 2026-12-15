@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -230,6 +231,8 @@ def create_app(
             "update": app.config["VAL_UPDATE"],
             "data_folder": app.instance_path if local is not None else "",
             "app_page": release.PAGE,
+            # 単独の VAL Tracker のアプリ（Hangar の中でなく）: 全サイト入りの Hangar へ案内する
+            "hangar": release.HANGAR if local is not None and not _in_hangar() else "",
             # PC アプリの自動更新（update.py）: どこまで進んだかと、更新した直後か（1 回だけ知らせる）
             "updating": update_state() if local is not None else None,
             "updated": _updated_once(),
@@ -239,3 +242,9 @@ def create_app(
 
     views.register(app)
     return app
+
+
+def _in_hangar() -> bool:
+    """このアプリが Home Page の Hangar の中で動いているか（desktop.adopt で名前を受け取った）。"""
+    shell = sys.modules.get("valtracker.desktop")
+    return getattr(shell, "IDENTITY", None) is not None
