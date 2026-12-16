@@ -262,9 +262,8 @@ class WorldTest(unittest.TestCase):
         self.assertEqual(self.client.get("/pic/other/teams/zeta.png").status_code, 404)
         answer.close()
         self.assertIn("/pic/", DISALLOW, "for crawlers to leave alone, as /media/")
-        for costly in ("/p/*/part", "/p/*?", "/m/", "/compare?"):
-            self.assertIn(costly, DISALLOW, "pages that spend the shared HenrikDev budget")
-        self.assertNotIn("/p/", DISALLOW, "the player page itself (the shell) stays")
+        for costly in ("/p/", "/m/", "/compare?"):
+            self.assertIn(costly, DISALLOW, "pages that spend the shared HenrikDev budget or the VM's CPU")
 
 
 class AbilityNamesTest(unittest.TestCase):
