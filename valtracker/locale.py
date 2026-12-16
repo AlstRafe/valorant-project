@@ -4108,4 +4108,11 @@ TEXTS = {
     },
     "キーボード": {"ko": "키보드", "en-GB": "Keyboard", "zh-TW": "鍵盤"},
     "上のタブ": {"ko": "상단 탭", "en-GB": "Tabs at the top", "zh-TW": "上方分頁"},
+    "ウィンドウを開く": {"ko": "창 열기", "en-GB": "Open window", "zh-TW": "開啟視窗"},
+    "終了する": {"ko": "종료하기", "en-GB": "Quit", "zh-TW": "結束程式"},
+    "押すとライブのページを開きます。": {
+        "ko": "누르면 라이브 페이지를 엽니다.",
+        "en-GB": "Select to open the Live page.",
+        "zh-TW": "點選即可開啟即時頁面。",
+    },
 }
