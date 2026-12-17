@@ -1,0 +1,45 @@
+# Merges Dependabot's pull requests (.github/dependabot.yml) by itself once every check on their last commit is
+# green: run after each of the workflows below finishes, it merges only when none is still running or failed.
+# A red one stays open for a person (it is the warning that the new version breaks something).
+name: Dependency auto-merge
+
+on:
+  workflow_run:
+    workflows: ["CI", "Desktop app"]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+  checks: read
+
+concurrency:
+  group: automerge-${{ github.event.workflow_run.head_branch }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    name: Auto-merge
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.actor.login == 'dependabot[bot]' &&
+      startsWith(github.event.workflow_run.head_branch, 'dependabot/')
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          waiting=$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" --jq '[.check_runs[]
+            | select(.name != "Auto-merge")
+            | select(.status != "completed" or (.conclusion | IN("success", "skipped", "neutral") | not))] | length')
+          if [ "$waiting" != 0 ]; then
+            echo "まだ $waiting 個のチェックが終わっていないか失敗しています。最後のチェックのあとでもう一度見ます。"
+            exit 0
+          fi
+          pr=$(gh api "repos/$REPO/pulls?head=${REPO%%/*}:$BRANCH&state=open" --jq '.[0].number // empty')
+          if [ -z "$pr" ]; then echo "開いている PR がありません"; exit 0; fi
+          gh api -X PUT "repos/$REPO/pulls/$pr/merge" -f merge_method=squash -f sha="$SHA"
