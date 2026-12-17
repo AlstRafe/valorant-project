@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}{{ t('分析') }} · {{ name }}#{{ tag }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('マップ別の勝率の見込み、エージェント × マップ、命中部位の推移、経済、アビリティ、相性、練習メニュー。') }}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="{{ url_for('player', name=name, tag=tag, mode=mode or None, span=span or None) }}">← {{ t('{name} の戦績', name=name ~ '#' ~ tag) }}</a></p>
+<section class="hero">
+<h1>{{ t('分析') }}</h1>
+<p class="lead">{{ t('マップ別の勝率の見込み、エージェント × マップ、命中部位の推移、経済、アビリティ、相性、練習メニュー。')|phrases }}</p>
+{% if problem %}<p class="problem" role="alert">{{ problem }}</p>{% endif %}
+</section>
+{% if account %}
+<div class="controls">
+<nav class="spans" aria-label="{{ t('期間') }}">
+<a href="{{ url_for('analysis', name=name, tag=tag, mode=mode or None) }}"{% if not span %} aria-current="true"{% endif %}>{{ t('直近 15 試合') }}</a><a href="{{ url_for('analysis', name=name, tag=tag, mode=mode or None, span='act') }}"{% if span == 'act' %} aria-current="true"{% endif %}>{{ t('アクト') }}</a><a href="{{ url_for('analysis', name=name, tag=tag, mode=mode or None, span='all') }}"{% if span == 'all' %} aria-current="true"{% endif %}>{{ t('通算') }}</a>
+</nav>
+<nav class="modes" aria-label="{{ t('モード') }}">
+{% for item in modes %}<a href="{{ url_for('analysis', name=name, tag=tag, mode=item.key or None, span=span or None) }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.name }}</a>
+{% endfor %}</nav>
+</div>
+{% if not summary %}
+<p class="note">{{ t('このモードの試合データがありません。') }}</p>
+{% else %}
+<p class="note">{{ t('{games} 試合から計算（試合の多い分析ほど確か）。', games=summary.games) }}{% if life and life.thin %} {{ t('うち {count} 試合はラウンドとキルが無いため、一部の分析に入っていません。', count=life.thin) }}{% endif %}</p>
+
+{% if drills %}
+<section class="by" aria-labelledby="drill-title">
+<h2 id="drill-title">{{ t('練習メニュー') }}</h2>
+<p class="note">{{ t('同じ試合のプレイヤーより弱い数字と、勝ちにくい場面から。') }}</p>
+<ol class="drills">
+{% for item in drills %}<li><strong>{{ item.title }}</strong><p>{{ item.body|phrases }}</p><small>{{ item.label }}: {{ item.mine }} → {{ item.other }}</small></li>
+{% endfor %}</ol>
+</section>
+{% endif %}
+
+<section class="by" aria-labelledby="goal-title" id="goals" data-goals='{{ goal_data|tojson }}' data-done="{{ t('達成') }}" data-remove="{{ t('削除') }}" hidden>
+<h2 id="goal-title">{{ t('目標') }}</h2>
+<p class="note">{{ t('目標はこのブラウザーにだけ保存されます。') }}</p>
+<ul class="goal-list" id="goal-list"></ul>
+<form class="goal-form" id="goal-form">
+<label><span>{{ t('数値') }}</span> <select name="stat">
+<option value="hs">{{ t('HS率') }}</option><option value="kd">K/D</option><option value="acs">ACS</option><option value="adr">ADR</option><option value="win_rate">{{ t('勝率') }}</option><option value="kast">KAST</option>
+</select></label>
+<label><span>{{ t('目標') }}</span> <input name="target" type="number" step="0.01" min="0" max="1000" required inputmode="decimal"></label>
+<button type="submit" class="button quiet">{{ t('追加') }}</button>
+</form>
+</section>
+
+{% if forecast %}
+<section class="by" aria-labelledby="fc-title">
+<h2 id="fc-title">{{ t('マップ別の勝率の見込み') }}</h2>
+<p class="note">{{ t('試合の少ないマップは、全体の勝率に寄せて見積もっています。') }}</p>
+<div class="table-wrap">
+<table class="board">
+<thead><tr><th scope="col">{{ t('マップ') }}</th><th scope="col">{{ t('見込み') }}</th><th scope="col">{{ t('実際') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>
+<tbody>
+{% for item in forecast %}<tr><th scope="row">{{ item.name }}</th><td><meter min="0" max="100" value="{{ item.chance }}"></meter> <strong>{{ item.chance }}%</strong> <small>{{ {'high': t('信頼度: 高'), 'mid': t('信頼度: 中'), 'low': t('信頼度: 低')}[item.sure] }}</small></td><td>{{ item.win_rate }}%</td><td>{{ item.games }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+
+{% if grid %}
+<section class="by" aria-labelledby="grid-title">
+<h2 id="grid-title">{{ t('エージェント × マップの勝率') }}</h2>
+<div class="table-wrap">
+<table class="board heat-grid">
+<thead><tr><th scope="col">{{ t('エージェント') }}</th>{% for name in grid.maps %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for agent in grid.agents %}<tr><th scope="row"><span class="who-cell">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}<span>{{ agent.name }}<small>{{ t('{games} 試合', games=agent.games) }}</small></span></span></th>{% for cell in agent.cells %}{% if cell %}<td class="heat-{{ cell.level }}" title="{{ t('{wins} 勝 / {games} 試合', wins=cell.wins, games=cell.games) }}">{{ cell.win_rate }}%<small>{{ cell.games }}</small></td>{% else %}<td class="heat-none">–</td>{% endif %}{% endfor %}</tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+
+{% if aim %}
+<section class="by" aria-labelledby="aim-trend-title">
+<h2 id="aim-trend-title">{{ t('命中部位の推移') }}</h2>
+<p class="note">{{ t('{games} 試合、古い順。', games=aim.games) }} {% if aim.change > 0 %}<span class="up">{{ t('後半の HS率は前半より {value} ポイント高い', value=aim.change) }}</span>{% elif aim.change < 0 %}<span class="down">{{ t('後半の HS率は前半より {value} ポイント低い', value=-aim.change) }}</span>{% endif %}</p>
+<div class="chart">
+<svg class="aim-trend" viewBox="0 0 {{ aim.width }} {{ aim.height }}" role="img" aria-label="{{ t('命中部位の推移') }}: {{ t('頭 {head}%・体 {body}%・脚 {leg}%', head=aim.points[-1].head, body=aim.points[-1].body, leg=aim.points[-1].leg) }}">
+{% for key in ('leg', 'body', 'head') %}<path class="aim-{{ key }}" d="{{ aim.path[key] }}"/>{% endfor %}
+</svg>
+<p class="chart-days"><span>{{ aim.first }}</span><span>{{ aim.last }}</span></p>
+<ul class="chart-keys"><li class="aim-head">{{ t('頭') }} {{ aim.points[-1].head }}%</li><li class="aim-body">{{ t('体') }} {{ aim.points[-1].body }}%</li><li class="aim-leg">{{ t('脚') }} {{ aim.points[-1].leg }}%</li></ul>
+</div>
+</section>
+{% endif %}
+
+{% if economy %}
+<section class="by" aria-labelledby="eco-title">
+<h2 id="eco-title">{{ t('経済の履歴') }}</h2>
+{% if economy.kinds %}
+<h3>{{ t('購入ごとのラウンド勝率') }}</h3>
+<dl class="sides">
+{% for item in economy.kinds %}<div><dt>{{ item.name }}</dt><dd><meter min="0" max="100" value="{{ item.rate }}"></meter><span>{{ item.rate }}%</span><small>{{ item.won }}/{{ item.played }}</small></dd></div>
+{% endfor %}</dl>
+{% endif %}
+{% if economy.trend %}
+<h3>{{ t('エコレーティングの推移') }}</h3>
+<p class="note">{{ t('1000 クレジットあたりのダメージ。平均 {average}、最新 {latest}（{games} 試合）。', average=economy.trend.average, latest=economy.trend.latest, games=economy.trend.games) }}</p>
+<div class="chart"><svg class="eco-trend" viewBox="0 0 {{ economy.trend.width }} {{ economy.trend.height }}" role="img" aria-label="{{ t('エコレーティングの推移') }}: {{ economy.trend.low }}–{{ economy.trend.high }}"><path class="line" d="{{ economy.trend.path }}"/></svg></div>
+{% endif %}
+</section>
+{% endif %}
+
+{% if abilities %}
+<section class="by" aria-labelledby="ab-title">
+<h2 id="ab-title">{{ t('アビリティの使用回数') }}</h2>
+<p class="note">{{ t('ラウンドあたりの平均。') }}</p>
+<div class="table-wrap">
+<table class="board">
+<thead><tr><th scope="col">{{ t('エージェント') }}</th>{% for key in ('C', 'Q', 'E', 'X') %}<th scope="col">{{ key }}</th>{% endfor %}<th scope="col">{{ t('試合') }}</th></tr></thead>
+<tbody>
+{% for agent in abilities %}<tr><th scope="row"><span class="who-cell">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}<span>{{ agent.name }}</span></span></th>{% for slot in agent.slots %}<td title="{{ slot.name }}"><span class="who-cell">{% if slot.icon %}<img class="ability-icon" src="{{ media(slot.icon) }}" alt="{{ slot.name }}" width="20" height="20" loading="lazy">{% endif %}<span>{{ '%.2f'|format(slot.per_round) }}</span></span></td>{% endfor %}<td>{{ agent.games }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+
+{% if highlights %}
+<section class="by" aria-labelledby="hl-title">
+<h2 id="hl-title">{{ t('ハイライト') }}</h2>
+<ul class="highlights">
+{% for item in highlights %}{% set row = item.row %}<li><a href="{{ url_for('match', region=row.region or region, match_id=row.id, me=name ~ '#' ~ tag) }}"><strong>{{ item.said|join(' · ') }}</strong><span>{{ row.agent_name }} · {{ row.map.name }} · {{ row.line.kills }}/{{ row.line.deaths }}/{{ row.line.assists }}</span><small>{{ row.when }}</small></a></li>
+{% endfor %}</ul>
+</section>
+{% endif %}
+
+{% if chemistry %}
+<section class="by" aria-labelledby="chem-title">
+<h2 id="chem-title">{{ t('フレンドとの相性') }}</h2>
+<p class="note">{{ t('一緒にパーティーを組んだときの勝率と ACS を、そうでないときと比べた点（50 が普段どおり）。') }}</p>
+<div class="table-wrap">
+<table class="board">
+<thead><tr><th scope="col">{{ t('プレイヤー') }}</th><th scope="col">{{ t('相性') }}</th><th scope="col">{{ t('一緒のとき') }}</th><th scope="col">{{ t('それ以外') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>
+<tbody>
+{% for mate in chemistry %}<tr><th scope="row">{% if mate.tag %}<a href="{{ url_for('player', name=mate.name, tag=mate.tag) }}">{{ mate.name }}<span class="tag">#{{ mate.tag }}</span></a>{% else %}{{ mate.name }}{% endif %}</th><td><strong class="{{ 'up' if mate.score > 55 else ('down' if mate.score < 45 else '') }}">{{ mate.score }}</strong></td><td>{{ mate.win_rate }}%{% if mate.acs is not none %} · ACS {{ mate.acs }}{% endif %}</td><td>{{ (mate.apart_rate ~ '%') if mate.apart_rate is not none else '–' }}{% if mate.apart_acs is not none %} · ACS {{ mate.apart_acs }}{% endif %}</td><td>{{ mate.games }}</td></tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endif %}
+
+<section class="by" aria-labelledby="export-title">
+<h2 id="export-title">{{ t('書き出す') }}</h2>
+<p class="note">{{ t('この期間とモードの試合を、表計算ソフトやほかのツールで使える形で保存します。') }}</p>
+<p><a class="button quiet" href="{{ url_for('export', name=name, tag=tag, kind='csv', mode=mode or None, span=span or None) }}" download>CSV</a> <a class="button quiet" href="{{ url_for('export', name=name, tag=tag, kind='json', mode=mode or None, span=span or None) }}" download>JSON</a></p>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

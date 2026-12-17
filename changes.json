@@ -3,6 +3,15 @@
     {
       "day": "2026-12-17",
       "kind": "new",
+      "pr": [113],
+      "ja": "プレイヤーページに「分析」を足しました。マップ別の勝率の見込み、エージェント × マップの勝率表、命中部位の推移、購入ごとのラウンド勝率とエコレーティングの推移、アビリティの使用回数、ハイライト（エース・クラッチなど）、フレンドとの相性、弱い数字からの練習メニュー、目標（このブラウザーに保存）、試合の CSV / JSON 書き出しが見られます。RR の推移にはアクトの始まりとランクの上下の印を付け、シーズン別の成績にはアクトを並べた比較表を、今日 3 連敗以上なら休憩の案内を出します。",
+      "ko": "플레이어 페이지에 ‘분석’을 추가했습니다. 맵별 예상 승률, 요원 × 맵 승률표, 명중 부위 추이, 구매 유형별 라운드 승률과 에코 레이팅 추이, 스킬 사용 횟수, 하이라이트(에이스·클러치 등), 친구와의 궁합, 약한 수치에 맞춘 연습 메뉴, 목표(이 브라우저에 저장), 경기 CSV / JSON 내보내기를 볼 수 있습니다. RR 추이에는 액트 시작과 랭크 상승·하락 표시를, 시즌별 성적에는 액트 비교표를 넣었고, 오늘 3연패 이상이면 휴식을 권합니다.",
+      "en-GB": "Player pages now have an Analysis page: expected win rate per map, a win-rate table of agents × maps, hit locations over time, round win rate by buy and econ rating over time, ability use, highlights (aces, clutches and more), chemistry with friends, a practice plan from your weakest numbers, goals (saved in your browser) and CSV / JSON export of your matches. The RR chart now marks act starts and rank changes, seasons have a side-by-side table of acts, and after 3 or more losses in a row today you'll get a nudge to take a break.",
+      "zh-TW": "玩家頁面新增「分析」：各地圖的預估勝率、特務 × 地圖勝率表、命中部位走勢、各購買類型的回合勝率與經濟評分走勢、技能使用次數、精彩時刻（團滅、殘局等）、與好友的默契、依弱項安排的練習菜單、目標（儲存在這個瀏覽器）、以及對戰的 CSV / JSON 匯出。RR 走勢會標出賽季階段開始與牌位升降，各賽季成績新增賽季階段比較表；今天連敗 3 場以上時會建議休息。"
+    },
+    {
+      "day": "2026-12-17",
+      "kind": "new",
       "pr": [111],
       "app": true,
       "ja": "PC アプリを × で閉じても、通知領域（タスクバーの右）で動き続けるようにしました（試合成立や変換完了の通知が届きます）。アイコンのクリックで戻り、右クリック →「終了する」で終わります。設定の「PC アプリ」で切り替えられます。",
