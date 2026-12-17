@@ -206,6 +206,8 @@ def notify(title: str, text: str, page: str | None = None, kind: str = "") -> st
 #: 動いている Riot Client の見張り（main が作る）と、サーバーのアドレス（serve のあと）。
 LOCAL: LocalClient | None = None
 BASE: list[str] = []
+#: ウィンドウを戻してページを開く（main が入れる）: Hangar のミニウィンドウの「アプリで開く」。
+BRING: list = []
 
 
 def playing() -> bool:
@@ -1217,6 +1219,7 @@ def main(argv: list[str] | None = None) -> int:
 
     app.config["VAL_UPDATER"] = update.Updater(app, home, where, close, site=SITE)
     app.config["VAL_UPDATED"] = bool(args.updated)
+    BRING[:] = [bring]
     token = secrets.token_urlsafe(24)
     served.wsgi_app = Door(served.wsgi_app, token, bring)
     server, base = serve(served, args.port)
