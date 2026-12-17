@@ -57,6 +57,10 @@ GAMES = {
     "cs2": ("Counter-Strike 2", 0.022),
     "apex": ("Apex Legends", 0.022),
     "overwatch": ("Overwatch 2", 0.0066),
+    "cod": ("Call of Duty", 0.0066),
+    "rivals": ("Marvel Rivals", 0.0175),
+    "quake": ("Quake Champions", 0.022),
+    "tf2": ("Team Fortress 2", 0.022),
 }
 #: パーティーで並べる・並べない理由（queues.check）-> 文（訳す）。
 PARTY_WORDS = {
@@ -390,16 +394,27 @@ def _sensitivity(args) -> dict:
         sens = float(args.get("sens", "") or 0)
         dpi = int(float(args.get("dpi", "") or 0))
         new_dpi = int(float(args.get("new_dpi", "") or 0))
+        cm = float(args.get("cm", "") or 0)
     except ValueError, OverflowError:
-        sens, dpi, new_dpi = 0, 0, 0
+        sens, dpi, new_dpi, cm = 0, 0, 0, 0
         values["problem"] = tr("数値を入力してください。")
-    values |= {"sens": args.get("sens", ""), "dpi": args.get("dpi", ""), "new_dpi": args.get("new_dpi", "")}
-    if not sens or not dpi:
+    values |= {
+        "sens": args.get("sens", ""),
+        "dpi": args.get("dpi", ""),
+        "new_dpi": args.get("new_dpi", ""),
+        "cm": args.get("cm", ""),
+    }
+    if not (sens or cm) or not dpi:
         return values
-    if not (0 < sens <= 1000 and 50 <= dpi <= 64000) or (new_dpi and not 50 <= new_dpi <= 64000):
+    if (
+        not (0 <= sens <= 1000 and 50 <= dpi <= 64000 and 0 <= cm <= 1000)
+        or (new_dpi and not 50 <= new_dpi <= 64000)
+        or (cm and cm < 1)
+    ):
         values["problem"] = tr("感度は 0 より大きい値、DPI は 50〜64000 で入力してください。")
         return values
-    turn = sens * GAMES[game][1]  # 1 カウントで回る角度
+    # 1 カウントで回る角度: 感度から、または振り向きの距離（感度が空のとき）から
+    turn = sens * GAMES[game][1] if sens else 360 * 2.54 / (dpi * cm)
     rows = []
     for key, (name, yaw) in GAMES.items():
         rows.append({"key": key, "name": name, "sens": round(turn / yaw, 4)})

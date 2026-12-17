@@ -1387,7 +1387,9 @@ def _match_page(found: dict, me: str) -> dict:
     moment = stats.started(found)
     scored = any(person["score"] for person in people)
     plan = heatmap.plan(_map_item(metadata)) if mine >= 0 else None
+    recap = _recap(timeline, teams, people, half, mine)
     return {
+        "recap": recap,
         "heat": heatmap.drawing(plan, heatmap.points(found, mine), lines=True) if plan else None,
         "scored": scored,
         "map": _map(metadata),
@@ -1410,6 +1412,71 @@ def _match_page(found: dict, me: str) -> dict:
         "buy_words": {key: tr(words) for key, words in BUYS.items()} | {"pistol": tr("ピストル")},
         "economy": _economy(digest.get("rounds") or [], team_sizes, my_team, half),
     }
+
+
+def _team_word(team_id: str) -> str:
+    return tr("レッド") if team_id.lower() == "red" else tr("ブルー") if team_id.lower() == "blue" else team_id
+
+
+def _recap(timeline: list[dict], teams: list[dict], people: list[dict], half: int, mine: int) -> list[str]:
+    """試合の流れを文で（共有したときの一言にもなる）: 前半と後半、一番長い連取、逆転、MVP、本人の一番のラウンド。
+    ラウンドの無い試合は MVP だけ。"""
+    said = []
+    first = teams[0]["id"] if teams and teams[0]["result"] and teams[0]["result"]["rounds"] else ""
+    if first and timeline:
+        if half and len(timeline) > half:
+            early = sum(1 for item in timeline[:half] if item["winner"] == first)
+            late = sum(1 for item in timeline[half : 2 * half] if item["winner"] == first)
+            said.append(
+                tr(
+                    "{team}: 前半 {early}–{early_them}、後半 {late}–{late_them}",
+                    team=_team_word(first),
+                    early=early,
+                    early_them=half - early,
+                    late=late,
+                    late_them=len(timeline[half : 2 * half]) - late,
+                )
+            )
+        best, run, who, holder = 0, 0, "", ""
+        us = them = deficit = 0
+        for item in timeline:
+            run = run + 1 if item["winner"] == who else 1
+            who = item["winner"]
+            if run > best:
+                best, holder = run, who
+            us += item["winner"] == first
+            them += item["winner"] != first
+            deficit = max(deficit, them - us)
+        if best >= 3:
+            said.append(tr("{team} が {count} ラウンド連取", team=_team_word(holder), count=best))
+        if deficit >= 3 and teams[0]["result"]["won"] is True:
+            said.append(tr("{team} が最大 {count} ラウンド差から逆転", team=_team_word(first), count=deficit))
+    mvp = next((person for person in people if person["mvp"] == "match"), None)
+    if mvp and mvp["name"]:
+        line = mvp["line"]
+        said.append(
+            tr(
+                "マッチ MVP: {name}（{agent}、{kills}/{deaths}/{assists}）",
+                name=mvp["name"],
+                agent=mvp["agent"]["name"],
+                kills=line["kills"],
+                deaths=line["deaths"],
+                assists=line["assists"],
+            )
+        )
+    if mine >= 0 and timeline:
+        top = max(timeline, key=lambda item: sum(1 for kill in item["kills"] if kill["killer"] is people[mine]))
+        count = sum(1 for kill in top["kills"] if kill["killer"] is people[mine])
+        if count >= 3:
+            said.append(
+                tr(
+                    "{name} の一番のラウンド: 第 {number} ラウンドで {count} キル",
+                    name=people[mine]["name"],
+                    number=top["number"],
+                    count=count,
+                )
+            )
+    return said
 
 
 def _me() -> dict | None:
@@ -1736,10 +1803,11 @@ def register(app: Flask) -> None:
             },
         )
 
-    from valtracker import analysis, compare, maps, owner, seasons, skinlib, tools, weapons, world
+    from valtracker import analysis, compare, gallery, maps, owner, seasons, skinlib, tools, weapons, world
 
     tools.register(app)
     analysis.register(app)
+    gallery.register(app)
     seasons.register(app)
     world.register(app)
     skinlib.register(app)

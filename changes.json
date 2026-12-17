@@ -3,6 +3,15 @@
     {
       "day": "2026-12-17",
       "kind": "new",
+      "pr": [115],
+      "ja": "試合ページに「試合の流れ」（前半・後半、連取、逆転、MVP、自分の一番のラウンド）を出し、共有ボタンでその一言も送れるようにしました。比較は 3 人まで並べられます。クロスヘアは「ギャラリーで共有」でみんなのギャラリーに載せられ、使われている順・新しい順で見られます。感度変換は Call of Duty・Marvel Rivals・Quake Champions・Team Fortress 2 と、振り向きの距離（cm）からの変換に対応し、入力をこのブラウザーに名前を付けて保存できます。",
+      "ko": "경기 페이지에 ‘경기 흐름’(전반·후반, 연속 획득, 역전, MVP, 내 최고 라운드)을 표시하고, 공유 버튼으로 그 요약도 보낼 수 있게 했습니다. 비교는 3명까지 나란히 볼 수 있습니다. 조준선은 ‘갤러리에 공유’로 모두의 갤러리에 올릴 수 있고, 많이 쓰는 순·최신순으로 볼 수 있습니다. 감도 변환은 Call of Duty·Marvel Rivals·Quake Champions·Team Fortress 2와 360° 회전 거리(cm)에서의 변환을 지원하며, 입력값에 이름을 붙여 이 브라우저에 저장할 수 있습니다.",
+      "en-GB": "Match pages now show How the match went (halves, round streaks, comebacks, MVP and your best round), and the share button sends that summary too. Compare now takes up to three players. Crosshairs can be shared to a public gallery, sorted by most used or newest. The sensitivity converter adds Call of Duty, Marvel Rivals, Quake Champions and Team Fortress 2, converts from cm per 360°, and can save named inputs in your browser.",
+      "zh-TW": "對戰頁面新增「對戰走勢」（上下半場、連拿回合、逆轉、MVP、自己的最佳回合），分享按鈕也會一併送出這段摘要。比較最多可並排 3 位玩家。準星可用「分享到藝廊」放到大家的藝廊，並依最常使用或最新排序。靈敏度換算新增 Call of Duty、Marvel Rivals、Quake Champions、Team Fortress 2，以及由轉身一圈距離（cm）換算，輸入的值也能取名儲存在這個瀏覽器。"
+    },
+    {
+      "day": "2026-12-17",
+      "kind": "new",
       "pr": [113],
       "ja": "プレイヤーページに「分析」を足しました。マップ別の勝率の見込み、エージェント × マップの勝率表、命中部位の推移、購入ごとのラウンド勝率とエコレーティングの推移、アビリティの使用回数、ハイライト（エース・クラッチなど）、フレンドとの相性、弱い数字からの練習メニュー、目標（このブラウザーに保存）、試合の CSV / JSON 書き出しが見られます。RR の推移にはアクトの始まりとランクの上下の印を付け、シーズン別の成績にはアクトを並べた比較表を、今日 3 連敗以上なら休憩の案内を出します。",
       "ko": "플레이어 페이지에 ‘분석’을 추가했습니다. 맵별 예상 승률, 요원 × 맵 승률표, 명중 부위 추이, 구매 유형별 라운드 승률과 에코 레이팅 추이, 스킬 사용 횟수, 하이라이트(에이스·클러치 등), 친구와의 궁합, 약한 수치에 맞춘 연습 메뉴, 목표(이 브라우저에 저장), 경기 CSV / JSON 내보내기를 볼 수 있습니다. RR 추이에는 액트 시작과 랭크 상승·하락 표시를, 시즌별 성적에는 액트 비교표를 넣었고, 오늘 3연패 이상이면 휴식을 권합니다.",

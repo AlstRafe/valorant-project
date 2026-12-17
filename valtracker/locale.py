@@ -1171,11 +1171,6 @@ TEXTS = {
         "en-GB": "Two players side by side",
         "zh-TW": "並排比較兩名玩家的戰績",
     },
-    "{a} と {b} の比較": {
-        "ko": "{a}와 {b} 비교",
-        "en-GB": "{a} compared with {b}",
-        "zh-TW": "{a} 與 {b} 的比較",
-    },
     "{count} 項目で優勢": {"ko": "{count}개 항목에서 우위", "en-GB": "Ahead on {count}", "zh-TW": "{count} 項領先"},
     "このブラウザに保存": {
         "ko": "이 브라우저에 저장",
@@ -4311,5 +4306,110 @@ TEXTS = {
         "ko": "에코 때는 뭉쳐서 근거리에서 싸우고 무기를 주우세요. 어중간하게 사지 말고 다음 라운드에 맞춰 사세요.",
         "en-GB": "On ecos, stack up, fight close and pick up weapons. Don't half-buy; buy fully next round.",
         "zh-TW": "經濟局時集中在近距離交火並撿武器。不要半買，下回合再一起全買。",
+    },
+    # 試合の流れ、3 人比較、クロスヘアのギャラリー、感度変換の保存
+    "2〜3 人の戦績を並べて比較": {
+        "ko": "2~3명의 전적을 나란히 비교",
+        "en-GB": "Compare two or three players side by side",
+        "zh-TW": "並排比較 2～3 位玩家的戰績",
+    },
+    "{names} の比較": {"ko": "{names} 비교", "en-GB": "Comparing {names}", "zh-TW": "{names} 的比較"},
+    "{name} の一番のラウンド: 第 {number} ラウンドで {count} キル": {
+        "ko": "{name}의 최고 라운드: {number}라운드 {count}킬",
+        "en-GB": "{name}'s best round: {count} kills in round {number}",
+        "zh-TW": "{name} 的最佳回合：第 {number} 回合 {count} 殺",
+    },
+    "{team} が {count} ラウンド連取": {
+        "ko": "{team}이(가) {count}라운드 연속 획득",
+        "en-GB": "{team} won {count} rounds in a row",
+        "zh-TW": "{team} 連拿 {count} 回合",
+    },
+    "{team} が最大 {count} ラウンド差から逆転": {
+        "ko": "{team}이(가) 최대 {count}라운드 차이에서 역전",
+        "en-GB": "{team} came back from {count} rounds down",
+        "zh-TW": "{team} 從最多落後 {count} 回合逆轉",
+    },
+    "{team}: 前半 {early}–{early_them}、後半 {late}–{late_them}": {
+        "ko": "{team}: 전반 {early}–{early_them}, 후반 {late}–{late_them}",
+        "en-GB": "{team}: first half {early}–{early_them}, second half {late}–{late_them}",
+        "zh-TW": "{team}：上半場 {early}–{early_them}，下半場 {late}–{late_them}",
+    },
+    "マッチ MVP: {name}（{agent}、{kills}/{deaths}/{assists}）": {
+        "ko": "경기 MVP: {name}({agent}, {kills}/{deaths}/{assists})",
+        "en-GB": "Match MVP: {name} ({agent}, {kills}/{deaths}/{assists})",
+        "zh-TW": "全場 MVP：{name}（{agent}，{kills}/{deaths}/{assists}）",
+    },
+    "試合の流れ": {"ko": "경기 흐름", "en-GB": "How the match went", "zh-TW": "對戰走勢"},
+    "いまの値を保存": {"ko": "현재 값 저장", "en-GB": "Save these values", "zh-TW": "儲存目前的值"},
+    "保存した設定": {"ko": "저장한 설정", "en-GB": "Saved settings", "zh-TW": "已儲存的設定"},
+    "入力した値に名前を付けて、このブラウザーに保存できます（最大 10 件）。": {
+        "ko": "입력한 값에 이름을 붙여 이 브라우저에 저장할 수 있습니다(최대 10개).",
+        "en-GB": "Name the values you entered and save them in this browser (up to 10).",
+        "zh-TW": "可以為輸入的值取名，儲存在這個瀏覽器中（最多 10 筆）。",
+    },
+    "振り向き cm（感度の代わり・任意）": {
+        "ko": "360° 회전 거리 cm(감도 대신·선택)",
+        "en-GB": "cm per 360° (instead of sensitivity, optional)",
+        "zh-TW": "轉身一圈 cm（代替靈敏度，選填）",
+    },
+    "プレイヤー {number}（任意）": {
+        "ko": "플레이어 {number}(선택)",
+        "en-GB": "Player {number} (optional)",
+        "zh-TW": "玩家 {number}（選填）",
+    },
+    "並びを入れ替える": {"ko": "순서 바꾸기", "en-GB": "Rotate the order", "zh-TW": "調換順序"},
+    "今アクトの平均（それぞれ {counts} 試合）。": {
+        "ko": "이번 액트 평균(각각 {counts}경기).",
+        "en-GB": "Averages for this act ({counts} matches respectively).",
+        "zh-TW": "本賽季階段的平均（分別為 {counts} 場）。",
+    },
+    "通算の平均（それぞれ {counts} 試合）。": {
+        "ko": "통산 평균(각각 {counts}경기).",
+        "en-GB": "Lifetime averages ({counts} matches respectively).",
+        "zh-TW": "生涯平均（分別為 {counts} 場）。",
+    },
+    "クロスヘアのギャラリー": {"ko": "조준선 갤러리", "en-GB": "Crosshair gallery", "zh-TW": "準星藝廊"},
+    "訪問者が共有したクロスヘア。押せばコードをコピーでき、使った数で並べられます。": {
+        "ko": "방문자가 공유한 조준선. 눌러서 코드를 복사할 수 있고, 사용 수로 정렬할 수 있습니다.",
+        "en-GB": "Crosshairs shared by visitors. Copy any code with one tap and sort by how many people use them.",
+        "zh-TW": "訪客分享的準星。點一下即可複製代碼，也能依使用人數排序。",
+    },
+    "ギャラリーに載せました。": {
+        "ko": "갤러리에 올렸습니다.",
+        "en-GB": "Added to the gallery.",
+        "zh-TW": "已加入藝廊。",
+    },
+    "このクロスヘアはもう載っています。": {
+        "ko": "이 조준선은 이미 올라와 있습니다.",
+        "en-GB": "This crosshair is already in the gallery.",
+        "zh-TW": "這個準星已經在藝廊中。",
+    },
+    "いまは共有が多すぎます。しばらくしてからもう一度どうぞ。": {
+        "ko": "지금은 공유가 너무 많습니다. 잠시 후 다시 시도해 주세요.",
+        "en-GB": "Too many shares right now. Please try again in a while.",
+        "zh-TW": "目前分享太多，請稍後再試。",
+    },
+    "よく使われている順": {"ko": "많이 쓰는 순", "en-GB": "Most used", "zh-TW": "最常使用"},
+    "新しい順": {"ko": "최신순", "en-GB": "Newest", "zh-TW": "最新"},
+    "まだ共有されたクロスヘアがありません。クロスヘアのページでコードを表示して「ギャラリーで共有」を押すと載ります。": {
+        "ko": "아직 공유된 조준선이 없습니다. 조준선 페이지에서 코드를 표시하고 ‘갤러리에 공유’를 누르면 올라갑니다.",
+        "en-GB": "No crosshairs shared yet. Show a code on the Crosshair page and select “Share to gallery”.",
+        "zh-TW": "還沒有人分享準星。在準星頁面顯示代碼後按「分享到藝廊」即可加入。",
+    },
+    "使われた数 {count}": {"ko": "사용 {count}", "en-GB": "Used by {count}", "zh-TW": "使用人數 {count}"},
+    "使っている": {"ko": "사용 중", "en-GB": "Using", "zh-TW": "使用中"},
+    "詳しく": {"ko": "자세히", "en-GB": "Details", "zh-TW": "詳細"},
+    "前へ": {"ko": "이전", "en-GB": "Previous", "zh-TW": "上一頁"},
+    "次へ": {"ko": "다음", "en-GB": "Next", "zh-TW": "下一頁"},
+    "ギャラリーで共有": {"ko": "갤러리에 공유", "en-GB": "Share to gallery", "zh-TW": "分享到藝廊"},
+    "みんなのクロスヘア（ギャラリー）": {
+        "ko": "모두의 조준선(갤러리)",
+        "en-GB": "Everyone's crosshairs (gallery)",
+        "zh-TW": "大家的準星（藝廊）",
+    },
+    "プレビュー・作成・定番コード・ギャラリー": {
+        "ko": "미리보기·만들기·인기 코드·갤러리",
+        "en-GB": "Preview, make, popular codes, gallery",
+        "zh-TW": "預覽、製作、熱門代碼、藝廊",
     },
 }

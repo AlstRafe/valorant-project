@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{% if not problem %}{{ map.name }} · {% endif %}{{ site_name }}{% endblock %}
+{% block description %}{% if not problem and recap %}{{ map.name }} · {{ recap|join(' · ') }}{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block main %}
 {% if problem %}
 <section class="hero">
@@ -18,8 +19,14 @@
 <p class="final {{ 'win' if lead is sameas true else ('loss' if lead is sameas false else 'draw') }}"><strong>{{ teams[0].result.us }}</strong><span aria-hidden="true">–</span><strong>{{ teams[1].result.us }}</strong>{% if my_team %}<small>{{ t('勝利') if lead is sameas true else (t('敗北') if lead is sameas false else t('引き分け')) }}</small>{% endif %}</p>
 {% endif %}{% if average %}<p class="meta avg">{{ t('平均ランク') }}: {% if average.icon %}<img src="{{ media(average.icon) }}" alt="" width="20" height="20">{% endif %}{{ average.name }}</p>{% endif %}
 </div>
-<button type="button" class="fav share-match" id="share" data-copied="{{ t('リンクをコピーしました') }}" title="{{ t('共有') }}" aria-label="{{ t('共有') }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
+<button type="button" class="fav share-match" id="share"{% if recap %} data-text="{{ map.name }}: {{ recap|join(' / ') }}"{% endif %} data-copied="{{ t('リンクをコピーしました') }}" title="{{ t('共有') }}" aria-label="{{ t('共有') }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1"/></svg></button>
 </section>
+{% if recap %}
+<section class="recap" aria-labelledby="recap-title">
+<h2 id="recap-title">{{ t('試合の流れ') }}</h2>
+<ul>{% for line in recap %}<li>{{ line }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
 
 {% for team in teams %}
 {% set outcome = 'draw' if not team.result else ('win' if team.result.won is sameas true else ('loss' if team.result.won is sameas false else 'draw')) %}

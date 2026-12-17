@@ -1,19 +1,5 @@
 {% extends "base.html" %}
-{% macro draw(shapes, label, zoom=4, sniper=False) -%}
-{%- set ns = namespace(reach=8) -%}
-{%- for box in shapes -%}{%- set ns.reach = [ns.reach, (box.x|abs), (box.y|abs), ((box.x + box.w)|abs), ((box.y + box.h)|abs)]|max -%}{%- endfor -%}
-{%- set e = ((ns.reach + 4) | round(0, 'ceil') | int) if not sniper else 24 -%}
-<figure class="xhair">
-<div class="xhair-views">
-{% for back in ('dark', 'light') %}<svg class="xh-{{ back }}" viewBox="{{ -e }} {{ -e }} {{ 2 * e }} {{ 2 * e }}" width="{{ 2 * e * zoom }}" height="{{ 2 * e * zoom }}" shape-rendering="crispEdges" role="img" aria-label="{{ label }}">
-<rect x="{{ -e }}" y="{{ -e }}" width="{{ 2 * e }}" height="{{ 2 * e }}" fill="{{ '#2d3138' if back == 'dark' else '#cdc4b1' }}"/>
-{% if sniper %}<path d="M{{ -e }} 0H{{ e }}M0 {{ -e }}V{{ e }}" stroke="#000" stroke-width="0.6" fill="none"/>{% endif %}
-{% for box in shapes %}<rect x="{{ box.x }}" y="{{ box.y }}" width="{{ box.w }}" height="{{ box.h }}" fill="{{ box.fill }}" fill-opacity="{{ box.opacity }}"/>
-{% endfor %}</svg>
-{% endfor %}</div>
-<figcaption>{{ label }}</figcaption>
-</figure>
-{%- endmacro %}
+{% from "_xhair.html" import draw %}
 {% block title %}{{ t('クロスヘア') }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('クロスヘアコードを貼ってゲームでの見た目を確かめたり、値を動かして自分で作ったりできます。') }}{% endblock %}
 {% block main %}
@@ -44,7 +30,12 @@
 <button type="submit">{{ t('このブラウザに保存') }}</button>
 <button type="button" class="quiet copy" data-copy="{{ shared_url('crosshair', code=code) }}" data-done="{{ t('リンクをコピーしました') }}" hidden>{{ t('リンクをコピー') }}</button>
 <span class="sr" role="status"></span>
+</form>
+<form class="xh-share" method="post" action="{{ url_for('crosshair_share') }}">
+<input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="code" value="{{ code }}">
+<button type="submit" class="button quiet">{{ t('ギャラリーで共有') }}</button>
 </form>{% endif %}
+<p><a href="{{ url_for('crosshair_gallery') }}">{{ t('みんなのクロスヘア（ギャラリー）') }} →</a></p>
 </section>
 
 <section id="make" aria-labelledby="make-title">

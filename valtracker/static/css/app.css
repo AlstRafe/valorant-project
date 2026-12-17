@@ -9601,3 +9601,64 @@ main[data-page="player"] .player-missing {
   stroke: var(--loss);
   background: var(--loss);
 }
+/* 試合の流れ（match.html） */
+.recap ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.4rem 0 0;
+  padding-left: 1.2rem;
+}
+/* 保存した入力（感度変換） */
+.saved-inputs {
+  margin-top: 1.4rem;
+}
+.preset-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  margin: 0.4rem 0 0.8rem;
+  padding: 0;
+  list-style: none;
+}
+.preset-list li {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+}
+.preset-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.8rem;
+}
+.preset-form label {
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--soft);
+}
+.preset-form input {
+  min-height: 2.6rem;
+  padding: 0 0.7rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+}
+/* クロスヘアのギャラリー */
+.gallery li {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+}
+.gallery-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.8rem;
+  align-items: center;
+  margin: 0;
+}
+.xh-share {
+  margin-top: 0.6rem;
+}

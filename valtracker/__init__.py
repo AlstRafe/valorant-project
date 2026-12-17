@@ -22,6 +22,7 @@ from valtracker.archive import FILL_SECONDS, Archive, Filler
 from valtracker.cache import TTLCache
 from valtracker.content import Content
 from valtracker.diary import Diary
+from valtracker.gallery import Gallery
 from valtracker.henrik import Henrik
 from valtracker.media import Media, outside_path
 from valtracker.ratings import Ratings
@@ -124,6 +125,7 @@ def create_app(
     )
     security.init_app(app, instance, mount)
     app.config["VAL_RATINGS"] = Ratings(instance, app.config["SECRET_KEY"])  # security.secret_key(): bytes
+    app.config["VAL_GALLERY"] = Gallery(instance, app.config["SECRET_KEY"])  # クロスヘアの共有（gallery.py）
 
     sweeper = store.Sweeper(henrik.lasts, archive, app.config["VAL_RIOT"].own_puuids)
     app.config["VAL_SWEEPER"] = sweeper
