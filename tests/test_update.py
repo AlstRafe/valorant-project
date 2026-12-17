@@ -446,6 +446,28 @@ class UpdaterTest(unittest.TestCase):
         self.where = "menus"  # 試合が終わった: 普通のボタンで足りる
         self.assertEqual(self.client.get("/app/update/state").get_json()["force"], "")
 
+    def test_hangar_asks_the_same_site_as_its_update_notice(self):
+        """Hangar: 知らせ（desktop.SITE の /app/latest）とボタンが同じところに聞く。VAL Tracker 単体の答えと比べると
+        「新しいものは無い」になり、いますぐ更新も「それでも更新する」も効かなかった。"""
+        asked = []
+        hangar = Updater(
+            self.app,
+            self.home,
+            lambda: "ingame",
+            lambda: self.closed.append(True),
+            ask=lambda site: asked.append(site) or self.told,
+            fetch=self.fetch,
+            start=self.started.append,
+            pid=4321,
+            pause=0,
+            site="https://hangar.example",
+        )
+        self.updater = hangar
+        state = self.press(force=True)
+        self.assertEqual(asked, ["https://hangar.example"])
+        self.assertEqual(state["state"], "installing")
+        self.assertTrue(self.started)
+
     def test_the_anyway_button_sends_force(self):
         self.where = "ingame"
         token = re.search(r'name="csrf" value="([^"]+)"', self.anyway_page()).group(1)

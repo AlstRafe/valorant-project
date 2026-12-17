@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-17",
+      "kind": "fix",
+      "pr": [110],
+      "app": true,
+      "ja": "PC アプリ「Hangar」で「いますぐ更新」「それでも更新する」を押しても「新しいものはありません」になり、更新できなかったのを直しました。",
+      "ko": "PC 앱 ‘Hangar’에서 ‘지금 업데이트’나 ‘그래도 업데이트’를 눌러도 새 버전이 없다고 나와 업데이트되지 않던 문제를 고쳤습니다.",
+      "en-GB": "Fixed “Update now” and “Update anyway” in the Hangar PC app, which said there was nothing newer and did not update.",
+      "zh-TW": "修正了在 PC 應用程式「Hangar」中按「立即更新」或「仍要更新」時，顯示沒有新版本而無法更新的問題。"
+    },
+    {
+      "day": "2026-12-17",
       "kind": "new",
       "pr": [109],
       "app": true,

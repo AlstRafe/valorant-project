@@ -937,7 +937,7 @@ def main(argv: list[str] | None = None) -> int:
         if shown:
             shown[0].destroy()
 
-    app.config["VAL_UPDATER"] = update.Updater(app, home, where, close)
+    app.config["VAL_UPDATER"] = update.Updater(app, home, where, close, site=SITE)
     app.config["VAL_UPDATED"] = bool(args.updated)
     server, base = serve(served, args.port)
     opened.append(base)

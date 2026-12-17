@@ -1528,7 +1528,13 @@ def register(app: Flask) -> None:
     @app.get("/app/latest")
     def app_latest():
         """PC アプリの最新ビルド。アプリ自身の「新しいものがあります」用（release.py）。
-        サイトだけ: アプリ自身には読むクローンが無い。"""
+        サイトだけ: アプリ自身には読むクローンが無い。
+        Hangar（全サイト入りのアプリ）の、ボタンがここに聞いていたビルド（valorant-project #110 より前）には、サイト一覧の
+        /app/latest（Hangar のビルド）へ回す: それで、入れ直さずにアプリの中の「いますぐ更新」で新しいビルドになれる。"""
+        if request.headers.get("User-Agent", "").startswith("Hangar-desktop"):
+            answer = redirect(request.script_root.rpartition("/")[0] + "/app/latest", 307)
+            answer.headers["Cache-Control"] = "no-store"
+            return answer
         found = None if current_app.config.get("VAL_LOCAL") is not None else release.latest()
         if not found:
             abort(404)
