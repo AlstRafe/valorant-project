@@ -35,6 +35,7 @@ import ctypes
 import http.client
 import json
 import os
+import secrets
 import sys
 import threading
 import time
@@ -45,8 +46,11 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from valtracker import NAME, create_app, i18n, pc, release, tray, update
+from valtracker import NAME, create_app, i18n, jumplist, pc, release, tray, update
 from valtracker.localclient import LocalClient, moment
+
+#: 起動の時間を測る基準（このモジュールを読んだ時刻。ビルドしたアプリではほぼプロセスの開始）。
+STARTED = time.perf_counter()
 
 #: ウィンドウのエンジンに伝えること: グラフィックカード無し（VALORANT の GPU を使わない）。
 #: 動きはサイトと同じ（2026-11-28、「ウェブの Apple みたいな動作がない」）: スクロールに結び付けた CSS だけで、
@@ -135,6 +139,12 @@ class Identity:
     val_folder: str
     compose: Callable
     checks: tuple = field(default=())
+    #: 差分更新の一覧（リリースのファイルごとのハッシュと、それを入れた小さな zip。update.delta）。"" なら zip 全部。
+    manifest: str = ""
+    #: 通知領域のメニューとタスクバーのジャンプリストに並べるページ: ((文, ページ), ...)。文は said で訳す。
+    pages: tuple | Callable = field(default=())
+    #: 通知の種類（"match"、"y2"、"update" など）を出してよいか: 持ち主の設定（None ならいつも）。
+    allowed: Callable[[str], bool] | None = None
 
 
 def adopt(me: Identity) -> None:
@@ -145,6 +155,7 @@ def adopt(me: Identity) -> None:
     CHECKS = me.checks or CHECKS
     IDENTITY = me
     update.ASSET, update.TOP, update.EXE, update.AGENT = me.asset, me.top, me.exe, me.agent
+    update.MANIFEST = me.manifest
     release.PAGE = me.page
     pc.RUN_NAME = me.run_name
 
@@ -178,10 +189,51 @@ def choose_folder(start: str = "") -> str | None:
     return str(found[0]) if found else None
 
 
-def notify(title: str, text: str, page: str | None = None) -> str:
+def notify(title: str, text: str, page: str | None = None, kind: str = "") -> str:
     """Windows の通知（tray.Tray.notify）。持ち主がアプリの外にいるときだけ出る。出したら ""、出さなければ理由。
-    Hangar の別のサイト（Y2 Converter の変換の完了）もこれで知らせる。``page``: 押したときに開くページ。"""
+    Hangar の別のサイト（Y2 Converter の変換の完了）もこれで知らせる。``page``: 押したときに開くページ。
+    ``kind``: 通知の種類。持ち主がその種類を切っていれば出さない（"off"）。"""
+    allowed = IDENTITY.allowed if IDENTITY is not None else None
+    if kind and allowed is not None:
+        try:
+            if not allowed(kind):
+                return "off"
+        except Exception:  # 設定が読めない: 既定どおり出す
+            pass
     return TRAY.notify(title, text, page) if TRAY is not None else "none"
+
+
+#: 動いている Riot Client の見張り（main が作る）と、サーバーのアドレス（serve のあと）。
+LOCAL: LocalClient | None = None
+BASE: list[str] = []
+
+
+def playing() -> bool:
+    """持ち主がいまエージェント選択か試合中か（Riot Client が言うこと。わからなければ False）。Hangar の低負荷モード。"""
+    if LOCAL is None:
+        return False
+    try:
+        return moment(LOCAL.presence()) in update.PLAYING
+    except Exception:  # 不明
+        return False
+
+
+def game_in_front() -> bool:
+    """VALORANT のウィンドウが前面にあるか（Windows 自身が持つタイトルとクラスで。ゲームには何も送らない）。
+    わからないときは True（迷ったら何も出さない）。"""
+    side = pc.windows()
+    if side is None:
+        return False
+    try:
+        _, title, kind = side.front()
+    except Exception:
+        return True
+    return pc.is_game(title, kind)
+
+
+def busy() -> bool:
+    """いまアプリが重い仕事（変換、再生リストの見回り）を待たせるべきか: 試合中か、ゲームが前面。"""
+    return playing() or game_in_front()
 
 
 def data_folder() -> Path:
@@ -387,6 +439,18 @@ def said(words: str, **values) -> str:
     return i18n.text(dialog_lang(), words, **values)
 
 
+def menu_pages() -> list[tuple[str, str]]:
+    """通知領域のメニューとジャンプリストのページ: [(訳した文, ページ)]。Hangar の ``pages`` は言語を受け取る関数でも
+    よい（自分の訳で返す）。VAL Tracker 自身は jumplist.VAL_PAGES。"""
+    pages = IDENTITY.pages if IDENTITY is not None else jumplist.VAL_PAGES
+    if callable(pages):
+        try:
+            return list(pages(dialog_lang()))
+        except Exception:
+            return []
+    return [(said(words), page) for words, page in pages]
+
+
 def tell(words: str) -> None:
     """メッセージボックス（Windows）。ほかではコンソールに 1 行。文は said で訳す。"""
     words = said(words)
@@ -463,6 +527,183 @@ def serve(app, port: int = 0):
     hosts.update({f"127.0.0.1:{port}", f"localhost:{port}"})
     threading.Thread(target=server.run, name="server", daemon=True).start()
     return server, f"http://127.0.0.1:{port}"
+
+
+#: 2 つ目の起動（ジャンプリスト、「--open ページ」）が動いているアプリにページを頼むための、データフォルダーのファイル:
+#: {"port", "token"}。token は起動ごとに作り直す（この PC のこのユーザーのフォルダーにだけある）。
+RUNNING = "running.json"
+DOOR = "/_app/open"
+TOKEN_HEADER = "X-App-Token"
+
+
+class Door:
+    """``POST /_app/open``（TOKEN_HEADER が起動ごとの token と同じときだけ）: 2 つ目の起動が頼んだページを、
+    ウィンドウを戻して開く（``bring(page)``）。ほかのリクエストはそのままアプリへ。"""
+
+    def __init__(self, app, token: str, bring):
+        self.app, self.token, self.bring = app, token, bring
+
+    def __call__(self, environ, start_response):
+        if environ.get("PATH_INFO") != DOOR:
+            return self.app(environ, start_response)
+        given = environ.get("HTTP_" + TOKEN_HEADER.upper().replace("-", "_"), "")
+        ok = environ.get("REQUEST_METHOD") == "POST" and secrets.compare_digest(given, self.token)
+        page = ""
+        if ok:
+            try:
+                length = min(int(environ.get("CONTENT_LENGTH") or 0), 4096)
+                page = json.loads(environ["wsgi.input"].read(length) or b"{}").get("page") or ""
+            except ValueError, AttributeError:
+                page = ""
+        if ok and isinstance(page, str) and local_page(page):
+            self.bring(page)
+            start_response("204 No Content", [])
+            return []
+        start_response("403 Forbidden", [("Content-Type", "text/plain; charset=utf-8")])
+        return [b"Forbidden"]
+
+
+def local_page(page: str) -> bool:
+    """アプリの中のページ（"/" で始まり、ほかのホストへ行かない）か。"""
+    return page.startswith("/") and not page.startswith("//") and "\\" not in page and len(page) < 512
+
+
+def remember_door(folder: Path, base: str, token: str) -> None:
+    """2 つ目の起動のために、ポートと token をデータフォルダーに書く。"""
+    with contextlib.suppress(OSError):
+        (folder / RUNNING).write_text(json.dumps({"port": int(base.rsplit(":", 1)[1]), "token": token}), "utf-8")
+
+
+def forget_door(folder: Path, token: str) -> None:
+    with contextlib.suppress(OSError, ValueError):
+        if json.loads((folder / RUNNING).read_text("utf-8")).get("token") == token:
+            (folder / RUNNING).unlink()
+
+
+def ask_running(folder: Path, page: str, opener=None) -> bool:
+    """動いているアプリに ``page`` を開いてもらう（2 つ目の起動、ジャンプリスト）。頼めたか。"""
+    if not local_page(page):
+        return False
+    try:
+        door = json.loads((folder / RUNNING).read_text("utf-8"))
+        port, token = int(door["port"]), str(door["token"])
+    except OSError, ValueError, KeyError, TypeError:
+        return False
+    request = urllib.request.Request(
+        f"http://127.0.0.1:{port}{DOOR}",
+        data=json.dumps({"page": page}).encode(),
+        headers={"Content-Type": "application/json", TOKEN_HEADER: token},
+        method="POST",
+    )
+    opener = opener or urllib.request.build_opener(urllib.request.ProxyHandler({})).open
+    try:
+        with opener(request, timeout=5) as answer:
+            return answer.status == 204
+    except OSError, http.client.HTTPException:
+        return False
+
+
+#: ミニウィンドウの大きさ（論理ピクセル）と、ゲームと重なるかを見る間隔（秒）。
+MINI_SIZE, MINI_LOOK = (340, 260), 0.5
+#: 開いているほかのウィンドウ（新しいウィンドウ、ミニウィンドウ）。
+OTHERS: list = []
+
+
+class _Rect(ctypes.Structure):
+    _fields_ = [("left", ctypes.c_long), ("top", ctypes.c_long), ("right", ctypes.c_long), ("bottom", ctypes.c_long)]
+
+
+def _monitor_of(user, handle) -> tuple[int, int, int, int] | None:
+    """ウィンドウのあるモニターの長方形（Windows 自身の情報。ウィンドウのプログラムには何も送らない）。"""
+
+    class Info(ctypes.Structure):
+        _fields_ = [("size", ctypes.c_ulong), ("monitor", _Rect), ("work", _Rect), ("flags", ctypes.c_ulong)]
+
+    monitor = user.MonitorFromWindow(handle, 2)  # MONITOR_DEFAULTTONEAREST
+    info = Info()
+    info.size = ctypes.sizeof(Info)
+    if not monitor or not user.GetMonitorInfoW(monitor, ctypes.byref(info)):
+        return None
+    r = info.monitor
+    return (r.left, r.top, r.right, r.bottom)
+
+
+def keep_off_game(handle_of, stop: threading.Event, look: float = MINI_LOOK) -> None:
+    """ミニウィンドウ（いつも手前）を、VALORANT が前面にある間そのモニターから消す: ゲームの上には決して描かない。
+    ほかのモニターなら残す。ゲームが前面でなくなったら、フォーカスを取らずに（SW_SHOWNOACTIVATE）戻す。"""
+    if sys.platform != "win32":
+        return
+    user = ctypes.WinDLL("user32", use_last_error=True)
+    user.GetForegroundWindow.restype = ctypes.c_void_p
+    user.MonitorFromWindow.restype = ctypes.c_void_p
+    user.MonitorFromWindow.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+    user.GetMonitorInfoW.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    user.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    user.IsWindow.argtypes = user.IsWindowVisible.argtypes = [ctypes.c_void_p]
+    side = pc.windows()
+
+    def run():
+        hidden = False
+        while not stop.wait(look):
+            mine = handle_of()
+            if not mine:
+                continue
+            if not user.IsWindow(mine):
+                return
+            try:
+                front, title, kind = side.front() if side is not None else (0, "", "")
+                game = pc.is_game(title, kind)
+                over = game and (
+                    (_monitor_of(user, front) or (0, 0, 0, 0)) == (_monitor_of(user, mine) or (1, 1, 1, 1))
+                )
+            except Exception:  # わからない: 迷ったら消す
+                over = True
+            if over and not hidden:
+                user.ShowWindow(mine, 0)  # SW_HIDE
+                hidden = True
+            elif not over and hidden:
+                user.ShowWindow(mine, 4)  # SW_SHOWNOACTIVATE
+                hidden = False
+
+    threading.Thread(target=run, name="mini", daemon=True).start()
+
+
+def open_window(page: str, mini: bool = False) -> bool:
+    """持ち主が頼んだもう 1 つのウィンドウ（新しいウィンドウ、ミニウィンドウ）で ``page`` を開く。
+    ミニは小さく、いつも手前で、ゲームが前面の間はそのモニターから消える（keep_off_game）。開けたか。"""
+    if not WINDOW or not BASE or not local_page(page):
+        return False
+    try:
+        import webview
+
+        size = MINI_SIZE if mini else (1100, 760)
+        made = webview.create_window(
+            f"{NAME} mini" if mini else NAME,
+            BASE[0] + page,
+            width=size[0],
+            height=size[1],
+            min_size=(260, 180) if mini else SMALLEST,
+            on_top=mini,
+            background_color="#fbfbfa" if light_windows() else "#0f0f10",
+            text_select=True,
+        )
+    except Exception as error:  # ウィンドウが閉じる途中など
+        print(f"{NAME}: no other window: {type(error).__name__}", flush=True)
+        return False
+    OTHERS.append(made)
+    follow_look(made)
+    gone = threading.Event()
+
+    def closed():
+        gone.set()
+        with contextlib.suppress(ValueError):
+            OTHERS.remove(made)
+
+    made.events.closed += closed
+    if mini:
+        made.events.shown += lambda: keep_off_game(lambda: window_handle(made), gone)
+    print(f"{NAME}: {'mini' if mini else 'new'} window {page}", flush=True)
+    return True
 
 
 def light_windows() -> bool:
@@ -874,12 +1115,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(update.INSTALL, metavar="FOLDER", help="put this build in place of the app in FOLDER")
     parser.add_argument("--wait-pid", type=int, default=0, help="with --install-over: the app to wait for")
     parser.add_argument(update.UPDATED, action="store_true", help="the app was just updated (the page says so)")
+    parser.add_argument("--open", metavar="PAGE", default="", help="open this page (the taskbar's jump list)")
     args = parser.parse_args(argv)
     if args.install_over:
         # ダウンロードしたアプリ（update.py）が起動した新しいビルド: アプリと入れ替わって終わる
         return _install_over(args.install_over, args.wait_pid)
     if not args.check and not first():
-        # 2 回開いた: すでにあるウィンドウが戻ってくる（最小化、またはほかのウィンドウの裏）
+        # 2 回開いた: すでにあるウィンドウが戻ってくる（最小化、またはほかのウィンドウの裏）。
+        # ジャンプリストから（--open）なら、そのページを開いてもらう
+        if args.open and ask_running(data_folder(), args.open):
+            return 0
         if not show_running():
             tell(ALREADY_OPEN)
         return 0
@@ -894,7 +1139,8 @@ def main(argv: list[str] | None = None) -> int:
     if unmarked:
         print(f"{NAME}: {unmarked} of the app's files were marked as come from the internet: unmarked", flush=True)
     os.environ.setdefault("VAL_COLLECT_SECONDS", "0")  # 混む時間のコレクター: サイトの仕事で、PC の仕事ではない
-    local = LocalClient()
+    global LOCAL
+    local = LOCAL = LocalClient()
     if IDENTITY is None:
         app = served = create_app(instance=folder, local=local)
     else:  # 全サイト入りのアプリ: VAL Tracker はその中の 1 サイト（自分のマウントと、データフォルダーの中の場所）
@@ -944,6 +1190,7 @@ def main(argv: list[str] | None = None) -> int:
         said,
         bring,
         quit_app,
+        pages=menu_pages() if IDENTITY is not None else [],
     )
     match_page = (IDENTITY.mount if IDENTITY is not None else "") + "/live"
     app.config["VAL_ALERT"] = alert = pc.Alert(
@@ -951,7 +1198,7 @@ def main(argv: list[str] | None = None) -> int:
         folder,
         handle,
         windows_side,
-        toast=lambda: notify(said(tray.MATCH_TITLE), said(tray.MATCH_TEXT), match_page),
+        toast=lambda: notify(said(tray.MATCH_TITLE), said(tray.MATCH_TEXT), match_page, kind="match"),
     )
     local.listen(alert)
     app.config["VAL_AUTOSTART"] = pc.Autostart.here()
@@ -970,8 +1217,14 @@ def main(argv: list[str] | None = None) -> int:
 
     app.config["VAL_UPDATER"] = update.Updater(app, home, where, close, site=SITE)
     app.config["VAL_UPDATED"] = bool(args.updated)
+    token = secrets.token_urlsafe(24)
+    served.wsgi_app = Door(served.wsgi_app, token, bring)
     server, base = serve(served, args.port)
     opened.append(base)
+    BASE[:] = [base]
+    if not args.check:
+        remember_door(folder, base, token)
+    print(f"{NAME}: start: serving after {(time.perf_counter() - STARTED) * 1000:.0f} ms", flush=True)
     local.start()
     if not args.check:
         look_for_updates(app, stopping)
@@ -981,7 +1234,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.check:
             return check(base)
         keep_window_low(stopping)
-        first_page = base + FIRST_PAGE
+        first_page = base + (args.open if local_page(args.open) else FIRST_PAGE)
 
         def made(window_) -> None:
             shown.append(window_)
@@ -989,12 +1242,17 @@ def main(argv: list[str] | None = None) -> int:
 
             # アイコンはウィンドウの .NET の Form ができてから、そのスレッドで
             def place() -> None:
+                print(f"{NAME}: start: window shown after {(time.perf_counter() - STARTED) * 1000:.0f} ms", flush=True)
                 if (
                     TRAY is not None
                     and TRAY.attach(getattr(window_, "native", None))
                     and os.environ.get("VAL_TRAY_TEST")
                 ):
                     TRAY.show(NAME, "VAL_TRAY_TEST")  # ビルドのテスト: 通知を出せること
+                # タスクバーのボタンを右クリックしたときのページ（ビルドしたアプリだけ: 起動するものがある）
+                pages = menu_pages()
+                if getattr(sys, "frozen", False) and pages:
+                    jumplist.apply(getattr(window_, "native", None), pages, sys.executable, _on_ui)
 
             window_.events.shown += place
 
@@ -1038,6 +1296,7 @@ def main(argv: list[str] | None = None) -> int:
         pass
     finally:
         stopping.set()
+        forget_door(folder, token)
         if TRAY is not None:
             TRAY.close()
         local.stop()

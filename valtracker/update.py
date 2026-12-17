@@ -26,7 +26,9 @@ from __future__ import annotations
 
 import contextlib
 import ctypes
+import hashlib
 import http.client
+import json
 import os
 import shutil
 import subprocess
@@ -42,6 +44,11 @@ from valtracker import release
 
 #: 最新ビルドの zip（desktop.yml がアプリが変わるたびにリリース "desktop" に置く）。
 ASSET = "https://github.com/AlstRafe/valorant-project/releases/download/desktop/VALTracker-windows.zip"
+#: 差分更新の一覧（Hangar: リリースの Hangar-files.json。"" なら zip 全部）。形:
+#: {"commit", "files": {パス: [sha256, バイト数, 小さな zip の名前]}, "packs": {名前: [sha256, バイト数]}}。
+#: 小さな zip はリリースの同じ場所にあり、中身はアプリのフォルダーからのパス。名前は中身のハッシュ。
+MANIFEST = ""
+MAX_MANIFEST = 4 * 1024 * 1024
 #: リダイレクトのあとに GitHub がリリースのファイルを配る場所。
 HOSTS = ("github.com", "githubusercontent.com")
 #: zip の中のフォルダー 1 つ、その中のアプリ、スタンプ。
@@ -175,6 +182,100 @@ def unpack(archive: Path, folder: Path, commit: str, rate: int = 0, sleep=time.s
     return folder / TOP
 
 
+def sha256(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as file:
+        for part in iter(lambda: file.read(1024 * 1024), b""):
+            digest.update(part)
+    return digest.hexdigest()
+
+
+def _safe(name: str) -> bool:
+    parts = name.split("/")
+    return bool(name) and not name.startswith("/") and ":" not in name and "\\" not in name and ".." not in parts
+
+
+def read_manifest(text: bytes, commit: str) -> dict:
+    """一覧を読んで確かめる: 外に出るパスが無く、アプリとスタンプがあり、ビルド ``commit`` のもの。"""
+    try:
+        found = json.loads(text)
+        files = {str(k): (str(v[0]), int(v[1]), str(v[2])) for k, v in found["files"].items()}
+        packs = {str(k): (str(v[0]), int(v[1])) for k, v in found["packs"].items()}
+        built = str(found["commit"])
+    except (ValueError, KeyError, TypeError, IndexError, AttributeError) as error:
+        raise UpdateError("badfile", "manifest") from error
+    if built != commit:
+        raise UpdateError("notready", "another build")
+    if EXE not in files or STAMP not in files:
+        raise UpdateError("badfile", "not the app")
+    for name, (_, _, pack) in files.items():
+        if not _safe(name) or pack not in packs:
+            raise UpdateError("badfile", "a path outside the app")
+    for name in packs:
+        if not _safe(name) or "/" in name or not name.endswith(".zip"):
+            raise UpdateError("badfile", "pack name")
+    if sum(size for _, size, _ in files.values()) > MAX_UNPACKED or sum(s for _, s in packs.values()) > MAX_ZIP:
+        raise UpdateError("badfile", "too large")
+    return {"files": files, "packs": packs}
+
+
+def delta(home: Path, folder: Path, commit: str, fetch_one, told, rate: int = 0, sleep=time.sleep) -> Path:
+    """差分更新: 一覧（MANIFEST）を読み、今のアプリと同じファイルはそのまま写し、変わったファイルの入った小さな zip
+    だけをダウンロードして ``folder``/TOP に新しいアプリを組み立てる。ファイルはどれもハッシュを確かめる。
+    ``fetch_one(url, target, told, rate=)``: fetch と同じ。ダウンロードしたバイト数を ``told(done, total)`` で。"""
+    base = MANIFEST.rsplit("/", 1)[0] + "/"
+    listing = folder / "manifest.json"
+    fetch_one(MANIFEST, listing, lambda done, total: None, rate=rate)
+    if listing.stat().st_size > MAX_MANIFEST:
+        raise UpdateError("badfile", "too large")
+    plan = read_manifest(listing.read_bytes(), commit)
+    target = folder / "new" / TOP
+    shutil.rmtree(folder / "new", ignore_errors=True)
+    target.mkdir(parents=True)
+    needed: dict[str, list[str]] = {}
+    pace = Pace(rate, sleep)
+    for name, (digest, size, pack) in plan["files"].items():
+        here = home / name
+        try:
+            same = here.is_file() and here.stat().st_size == size and sha256(here) == digest
+        except OSError:
+            same = False
+        if same:
+            (target / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(here, target / name)
+            pace.step(size)
+        else:
+            needed.setdefault(pack, []).append(name)
+    total = sum(plan["packs"][pack][1] for pack in needed)
+    done = 0
+    for pack, names in needed.items():
+        digest, size = plan["packs"][pack]
+        archive = folder / pack
+        fetch_one(base + pack, archive, lambda part, _, before=done: told(before + part, total), rate=rate)
+        if sha256(archive) != digest:
+            raise UpdateError("badfile", "pack hash")
+        done += size
+        try:
+            with zipfile.ZipFile(archive) as file:
+                for name in names:
+                    (target / name).parent.mkdir(parents=True, exist_ok=True)
+                    with file.open(name) as source, (target / name).open("wb") as out:
+                        shutil.copyfileobj(source, out, 1024 * 1024)
+                    pace.step(plan["files"][name][1])
+        except (zipfile.BadZipFile, KeyError) as error:
+            raise UpdateError("badfile", type(error).__name__) from error
+        with contextlib.suppress(OSError):
+            archive.unlink()
+        for name in names:
+            if sha256(target / name) != plan["files"][name][0]:
+                raise UpdateError("badfile", "file hash")
+    stamp = release.parse((target / STAMP).read_text("ascii", "replace"))
+    if not stamp or stamp["commit"] != commit:
+        raise UpdateError("badfile", "another build")
+    print(f"update: delta {len(plan['files'])} files, {sum(map(len, needed.values()))} changed, {total} B", flush=True)
+    return target
+
+
 def writable(folder: Path) -> bool:
     """``folder``（アプリ自身のもの）にファイルを作れるか。"""
     probe = folder / ".valtracker-write-test"
@@ -302,13 +403,29 @@ class Updater:
         if not found["ready"]:
             raise UpdateError("notready")
         shutil.rmtree(self.folder, ignore_errors=True)
-        archive = self.folder / ASSET.rsplit("/", 1)[-1]
+        told = lambda done, total: self._set("downloading", done=done, total=total)  # noqa: E731
         self._set("downloading")
-        self.fetch(ASSET, archive, lambda done, total: self._set("downloading", done=done, total=total), rate=rate)
-        self._set("checking")
-        self._new = unpack(archive, self.folder / "new", found["commit"], rate=GENTLE if self.playing() else 0)
-        with contextlib.suppress(OSError):
-            archive.unlink()
+        self._new = None
+        if MANIFEST:
+            # 変わったファイルだけ（数 MB）。どこかで失敗したら、いつもの zip 全部で
+            try:
+                self.folder.mkdir(parents=True, exist_ok=True)
+                self._new = delta(self.home, self.folder, found["commit"], self.fetch, told, rate=rate)
+            except UpdateError as error:
+                if error.kind == "notready":
+                    raise
+                print(f"update: delta failed ({error.kind} {error.detail}): the whole zip", flush=True)
+                shutil.rmtree(self.folder, ignore_errors=True)
+            except OSError as error:
+                print(f"update: delta failed ({type(error).__name__}): the whole zip", flush=True)
+                shutil.rmtree(self.folder, ignore_errors=True)
+        if self._new is None:
+            archive = self.folder / ASSET.rsplit("/", 1)[-1]
+            self.fetch(ASSET, archive, told, rate=rate)
+            self._set("checking")
+            self._new = unpack(archive, self.folder / "new", found["commit"], rate=GENTLE if self.playing() else 0)
+            with contextlib.suppress(OSError):
+                archive.unlink()
         self._install()
 
     def _install(self) -> None:
