@@ -201,12 +201,25 @@ class Updater:
     """ページ用の更新の状態と、その手順。``app``: Flask アプリ（ビルド、聞くサイト、データフォルダー）。
     ``home``: 動いているアプリのフォルダー（None: ビルドしたアプリでない）。
     ``moment``: () -> ゲームの状態（localclient.moment の文、不明なら ""）。``close``: () -> アプリを閉じる。
-    残りはテスト用。"""
+    ``site``: 最新ビルドを聞くサイト（Hangar では全サイトの /app/latest。"" なら VAL Tracker 自身の VAL_PUBLIC）。
+    更新の知らせ（desktop.look_for_updates）と同じところに聞かないと、Hangar では VAL Tracker 単体のビルドと比べて
+    「新しいものは無い」になり、ボタンを押しても更新できなかった。残りはテスト用。"""
 
     def __init__(
-        self, app, home: Path | None, moment, close, ask=ask_site, fetch=fetch, start=_start, pid=None, pause=1.0
+        self,
+        app,
+        home: Path | None,
+        moment,
+        close,
+        ask=ask_site,
+        fetch=fetch,
+        start=_start,
+        pid=None,
+        pause=1.0,
+        site: str = "",
     ):
         self.app, self.home, self.moment, self.close = app, home, moment, close
+        self.site = site
         self.ask, self.fetch, self.start, self.pid = ask, fetch, start, pid or os.getpid()
         #: ウィンドウが消える前にページが「インストール中」を読む時間（秒）。
         self.pause = pause
@@ -234,7 +247,7 @@ class Updater:
         """最新ビルドを今サイトに聞く（設定ページのボタン）: 新しいもの（{"commit", "date", "url", "ready"}）か None。
         サイトに聞けなければ UpdateError（network）。"""
         try:
-            told = self.ask(self.app.config["VAL_PUBLIC"])
+            told = self.ask(self.site or self.app.config["VAL_PUBLIC"])
         except (OSError, ValueError, http.client.HTTPException) as error:
             raise UpdateError("network", type(error).__name__) from error
         found = release.newer(self.app.config.get("VAL_BUILD"), told, time.time())
