@@ -2054,6 +2054,101 @@
     var box = document.getElementById(decodeURIComponent(id));
     if (box && box.tagName === "DETAILS") box.open = true;
   }
+  // 分析ページの目標（このブラウザーにだけ、プレイヤーごとに保存）: 数値と目標、いまの値からの進み具合。
+  var GOALS = "val.goals";
+  var GOAL_MAX = 8;
+  function goals() {
+    var box = document.getElementById("goals");
+    var form = document.getElementById("goal-form");
+    var list = document.getElementById("goal-list");
+    if (!box || !form || !list) return;
+    var data;
+    try {
+      data = JSON.parse(box.getAttribute("data-goals") || "{}");
+    } catch (e) {
+      return;
+    }
+    var names = {};
+    Array.prototype.forEach.call(form.elements.stat.options, function (option) {
+      names[option.value] = option.textContent;
+    });
+    function saved() {
+      try {
+        var all = JSON.parse(localStorage.getItem(GOALS) || "{}");
+        return all && typeof all === "object" && !Array.isArray(all) ? all : {};
+      } catch (e) {
+        return {};
+      }
+    }
+    function mine() {
+      var found = saved()[data.player];
+      return Array.isArray(found)
+        ? found.filter(function (goal) {
+            return goal && names[goal.stat] && typeof goal.target === "number" && isFinite(goal.target);
+          })
+        : [];
+    }
+    function keep(listed) {
+      var all = saved();
+      if (listed.length) all[data.player] = listed.slice(0, GOAL_MAX);
+      else delete all[data.player];
+      try {
+        localStorage.setItem(GOALS, JSON.stringify(all));
+      } catch (e) {
+        // 保存できない（プライベートブラウズなど）: 画面にだけ残る
+      }
+    }
+    function draw() {
+      list.textContent = "";
+      mine().forEach(function (goal, number) {
+        var now = data.now[goal.stat];
+        var item = document.createElement("li");
+        var label = document.createElement("strong");
+        label.textContent = names[goal.stat] + " " + goal.target;
+        item.appendChild(label);
+        var meter = document.createElement("meter");
+        meter.min = 0;
+        meter.max = goal.target || 1;
+        meter.value = typeof now === "number" ? Math.min(now, goal.target) : 0;
+        item.appendChild(meter);
+        var said = document.createElement("small");
+        said.textContent = typeof now === "number" ? String(now) + " / " + goal.target : "–";
+        item.appendChild(said);
+        if (typeof now === "number" && now >= goal.target) {
+          var done = document.createElement("span");
+          done.className = "done";
+          done.textContent = box.getAttribute("data-done");
+          item.appendChild(done);
+        }
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "button quiet";
+        remove.textContent = box.getAttribute("data-remove");
+        remove.addEventListener("click", function () {
+          var listed = mine();
+          listed.splice(number, 1);
+          keep(listed);
+          draw();
+        });
+        item.appendChild(remove);
+        list.appendChild(item);
+      });
+    }
+    form.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var target = parseFloat(form.elements.target.value);
+      if (!isFinite(target) || target < 0) return;
+      var listed = mine().filter(function (goal) {
+        return goal.stat !== form.elements.stat.value;
+      });
+      listed.unshift({ stat: form.elements.stat.value, target: target });
+      keep(listed);
+      form.elements.target.value = "";
+      draw();
+    });
+    box.hidden = false;
+    draw();
+  }
   function targets() {
     document.addEventListener("click", function (e) {
       var link = e.target.closest && e.target.closest('a[href^="#"]');
@@ -2394,6 +2489,7 @@
     crosshairs();
     glue();
     targets();
+    goals();
   });
   addEventListener("storage", function (e) {
     if (e.key === FAVORITES || e.key === RECENT || e.key === null) lists();

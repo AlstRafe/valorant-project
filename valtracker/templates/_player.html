@@ -34,6 +34,7 @@
 {% if smurf %}<details class="smurf-card" id="smurf"><summary><span class="smurf-sum"><strong class="{{ smurf.kind }}">{{ smurf.percent }}%</strong> {{ t('サブ垢の確率（推定）') }} <small>{{ {'high': t('信頼度: 高'), 'mid': t('信頼度: 中'), 'low': t('信頼度: 低')}[smurf.sure] }} · {{ t('根拠を見る') }}</small></span></summary>{% with guess=smurf %}{% include "_smurf_why.html" %}{% endwith %}</details>{% endif %}
 <p class="profile-more"><a class="button quiet" href="{{ url_for('compare', a=name ~ '#' ~ tag) }}">{{ t('比較する') }}</a>
 <a class="button quiet" href="{{ url_for('seasons_page', name=name, tag=tag) }}">{{ t('シーズン別の成績') }}</a>
+<a class="button quiet" href="{{ url_for('analysis', name=name, tag=tag, mode=mode or None, span=span or None) }}">{{ t('分析') }}</a>
 {% if read %}<span class="read-at" id="read-at">{{ t('{minutes} 分前に更新', minutes=read.minutes) if read.minutes else t('たった今更新') }}{% if read.again %} · <a class="refresh" href="{{ url_for('player', name=name, tag=tag, mode=mode or None, span=span or None, act=act_key, fresh=1, full=1) }}" data-part="{{ url_for('player_part', name=name, tag=tag, mode=mode or None, span=span or None, act=act_key, fresh=1) }}" data-busy="{{ t('更新中…') }}">{{ t('データを更新') }}</a>{% endif %}</span>{% endif %}</p>
 </div>
 <div class="ranks">
@@ -73,6 +74,7 @@
 {% macro rr_svg(drawing, kind) -%}
 <svg class="{{ kind }}" viewBox="0 0 {{ drawing.width }} {{ drawing.height }}" role="img" aria-label="{{ t('RR の推移') }}: {{ drawing.dots[0].rank.name }} {{ drawing.dots[0].rr }} RR → {{ drawing.dots[-1].rank.name }} {{ drawing.dots[-1].rr }} RR">
 {% for line in drawing.lines %}<line class="grid" x1="0" x2="{{ drawing.width }}" y1="{{ line.y }}" y2="{{ line.y }}"/><text class="grid-name" x="4" y="{{ line.y + 4 }}">{{ line.rank.name }}</text>
+{% endfor %}{% for event in drawing.events %}<line class="event {{ event.kind }}" x1="{{ event.x }}" x2="{{ event.x }}" y1="0" y2="{{ drawing.height }}"><title>{{ t('アクト開始: {act}', act=event.label) if event.kind == 'act' else (t('ランクアップ: {rank}', rank=event.label) if event.kind == 'up' else t('ランクダウン: {rank}', rank=event.label)) }}</title></line>
 {% endfor %}<path class="line" d="{{ drawing.path }}"/>
 {% for dot in drawing.dots %}<circle class="{{ 'up' if dot.change > 0 else ('down' if dot.change < 0 else 'even') }}" cx="{{ dot.x }}" cy="{{ dot.y }}" r="4.5"><title>{{ dot.rank.name }} {{ dot.rr }} RR ({{ '%+d'|format(dot.change) }})</title></circle>
 {% endfor %}</svg>
@@ -80,6 +82,7 @@
 <div class="chart">
 {{ rr_svg(rr_chart, 'wide') }}
 {{ rr_svg(rr_chart.narrow, 'narrow') }}
+{% if rr_chart.events %}<ul class="chart-keys rr-events" aria-label="{{ t('出来事') }}">{% for event in rr_chart.events %}<li class="{{ event.kind }}">{{ t('アクト開始: {act}', act=event.label) if event.kind == 'act' else (t('ランクアップ: {rank}', rank=event.label) if event.kind == 'up' else t('ランクダウン: {rank}', rank=event.label)) }}</li>{% endfor %}</ul>{% endif %}
 <p class="chart-days"><span>{{ rr_chart.first }}</span><span>{{ rr_chart.dots[-1].rank.name }} {{ rr_chart.dots[-1].rr }} RR · {{ rr_chart.last }}</span></p>
 </div>
 </section>
@@ -145,6 +148,7 @@
 </nav>
 <section class="summary" aria-labelledby="sum-title">
 <h2 id="sum-title">{% if span == 'act' %}{{ t('{act} · {count} 試合', act=window.name, count='{:,}'.format(summary.games)) }}{% elif span %}{{ t('通算 {count} 試合', count='{:,}'.format(summary.games)) }}{% else %}{{ t('直近 {count} 試合', count=summary.games) }}{% endif %}{% if summary.left_out and not mode %} <small>{{ t('デスマッチなどは除く') }}</small>{% endif %}</h2>
+{% if summary.rest %}<p class="notice rest" role="status">{{ t('今日 {count} 連敗中です。5〜10 分の休憩をはさむと、次の試合で集中が戻りやすくなります。', count=summary.rest)|phrases }}</p>{% endif %}
 {% set tops = summary.score.tops if summary.score else {} %}
 {% macro top(key, lead=true) -%}
 {%- if tops.get(key) -%}{{ ' · ' if lead }}<span class="pct{{ ' good' if tops[key] <= 25 else '' }}">{{ t('上位 {share}%', share=tops[key]) if tops[key] <= 50 else t('下位 {share}%', share=[1, 100 - tops[key]]|max) }}</span>{%- endif -%}

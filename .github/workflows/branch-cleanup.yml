@@ -1,0 +1,48 @@
+# 自動ブランチ削除: a pull request's branch goes once the pull request is merged (the repository setting
+# "Automatically delete head branches" does the same, but this needs no one to switch it on), and every
+# Monday the branches still exactly as their merged pull request left them go too. master and branches with an open
+# pull request stay; a closed but unmerged one stays (someone may still want it).
+name: Branch cleanup
+
+on:
+  pull_request:
+    types: [closed]
+  schedule:
+    - cron: "40 21 * * 0" # Monday 06:40 JST
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: read
+
+jobs:
+  delete:
+    name: Delete merged branches
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          MERGED: ${{ github.event.pull_request.merged }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          BRANCH: ${{ github.event.pull_request.head.ref }}
+        run: |
+          remove() {
+            gh api -X DELETE "repos/$REPO/git/refs/heads/$1" >/dev/null 2>&1 && echo "削除: $1" || echo "残す（もう無いか消せない）: $1"
+          }
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            if [ "$MERGED" = true ] && [ "$HEAD_REPO" = "$REPO" ] && [ "$BRANCH" != master ]; then remove "$BRANCH"; fi
+            exit 0
+          fi
+          for page in 1 2 3 4 5; do
+            gh api "repos/$REPO/branches?per_page=100&page=$page" --jq '.[] | "\(.name) \(.commit.sha)"'
+          done | sort -u | while read -r branch sha; do
+            [ "$branch" = master ] && continue
+            pulls=$(gh api "repos/$REPO/pulls?head=${REPO%%/*}:$branch&state=all&per_page=20" \
+              --jq '[.[] | {state, merged: (.merged_at != null), sha: .head.sha}]')
+            open=$(jq '[.[] | select(.state == "open")] | length' <<< "$pulls")
+            # only when the branch is exactly what a merged pull request had: newer commits on it stay
+            done_with=$(jq --arg sha "$sha" '[.[] | select(.merged and .sha == $sha)] | length' <<< "$pulls")
+            if [ "$open" = 0 ] && [ "$done_with" -gt 0 ]; then remove "$branch"; fi
+          done
