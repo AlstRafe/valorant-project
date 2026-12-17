@@ -635,6 +635,15 @@ class UpdateTest(unittest.TestCase):
         with mock.patch.object(release, "latest", return_value=None):
             self.assertEqual(app.test_client().get("/app/latest").status_code, 404, "not a clone")
 
+    def test_older_hangar_buttons_are_sent_to_hangars_own_build(self):
+        app, _, _ = make_app()
+        self.addCleanup(app._test_folder.cleanup)
+        client = app.test_client()
+        answer = client.get(
+            "/app/latest", headers={"User-Agent": "Hangar-desktop"}, environ_overrides={"SCRIPT_NAME": "/val"}
+        )
+        self.assertEqual((answer.status_code, answer.headers["Location"]), (307, "/app/latest"))
+
     def app(self):
         """PC アプリ（既定の公開サイト、動いていない Riot Client）。"""
         env = mock.patch.dict(os.environ, {"VAL_PUBLIC_SITE": ""})
