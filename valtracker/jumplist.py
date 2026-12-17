@@ -30,8 +30,9 @@ def apply(form, pages, exe: str, on_ui) -> int:
     def work():
         import clr  # pythonnet: pywebview のウィンドウがすでに読み込んでいる
 
-        clr.AddReference("PresentationFramework")
-        clr.AddReference("PresentationCore")
+        # WPF は GAC にあるので、短い名前では見つからない（完全な名前で）
+        for name in ("WindowsBase", "PresentationCore", "PresentationFramework"):
+            clr.AddReference(f"{name}, Version=4.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35")
         from System.Windows.Shell import JumpList, JumpTask
 
         jump = JumpList()
