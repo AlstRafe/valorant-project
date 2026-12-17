@@ -1,0 +1,16 @@
+{# クロスヘアの絵（暗い背景と明るい背景）: crosshair.html とギャラリーが使う #}
+{% macro draw(shapes, label, zoom=4, sniper=False) -%}
+{%- set ns = namespace(reach=8) -%}
+{%- for box in shapes -%}{%- set ns.reach = [ns.reach, (box.x|abs), (box.y|abs), ((box.x + box.w)|abs), ((box.y + box.h)|abs)]|max -%}{%- endfor -%}
+{%- set e = ((ns.reach + 4) | round(0, 'ceil') | int) if not sniper else 24 -%}
+<figure class="xhair">
+<div class="xhair-views">
+{% for back in ('dark', 'light') %}<svg class="xh-{{ back }}" viewBox="{{ -e }} {{ -e }} {{ 2 * e }} {{ 2 * e }}" width="{{ 2 * e * zoom }}" height="{{ 2 * e * zoom }}" shape-rendering="crispEdges" role="img" aria-label="{{ label }}">
+<rect x="{{ -e }}" y="{{ -e }}" width="{{ 2 * e }}" height="{{ 2 * e }}" fill="{{ '#2d3138' if back == 'dark' else '#cdc4b1' }}"/>
+{% if sniper %}<path d="M{{ -e }} 0H{{ e }}M0 {{ -e }}V{{ e }}" stroke="#000" stroke-width="0.6" fill="none"/>{% endif %}
+{% for box in shapes %}<rect x="{{ box.x }}" y="{{ box.y }}" width="{{ box.w }}" height="{{ box.h }}" fill="{{ box.fill }}" fill-opacity="{{ box.opacity }}"/>
+{% endfor %}</svg>
+{% endfor %}</div>
+<figcaption>{{ label }}</figcaption>
+</figure>
+{%- endmacro %}

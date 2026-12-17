@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_xhair.html" import draw %}
+{% block title %}{{ t('クロスヘアのギャラリー') }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('訪問者が共有したクロスヘア。押せばコードをコピーでき、使った数で並べられます。') }}{% endblock %}
+{% block main %}
+<p class="crumb"><a href="{{ url_for('crosshair') }}">← {{ t('クロスヘア') }}</a></p>
+<section class="hero">
+<h1>{{ t('クロスヘアのギャラリー') }}</h1>
+<p class="lead">{{ t('訪問者が共有したクロスヘア。押せばコードをコピーでき、使った数で並べられます。')|phrases }}</p>
+{% if said == 'added' %}<p class="note" role="status">{{ t('ギャラリーに載せました。') }}</p>{% elif said == 'there' %}<p class="note" role="status">{{ t('このクロスヘアはもう載っています。') }}</p>{% elif said == 'busy' %}<p class="problem" role="alert">{{ t('いまは共有が多すぎます。しばらくしてからもう一度どうぞ。') }}</p>{% endif %}
+</section>
+<nav class="spans" aria-label="{{ t('並び順') }}">
+<a href="{{ url_for('crosshair_gallery') }}"{% if order == 'top' %} aria-current="true"{% endif %}>{{ t('よく使われている順') }}</a><a href="{{ url_for('crosshair_gallery', order='new') }}"{% if order == 'new' %} aria-current="true"{% endif %}>{{ t('新しい順') }}</a>
+</nav>
+{% if not listed %}
+<p class="note">{{ t('まだ共有されたクロスヘアがありません。クロスヘアのページでコードを表示して「ギャラリーで共有」を押すと載ります。') }}</p>
+{% else %}
+<ul class="presets gallery" id="gallery">
+{% for item in listed %}<li>
+{{ draw(item.shapes, t('使われた数 {count}', count=item.uses), zoom=3) }}
+<p class="gallery-tools"><button type="button" class="quiet copy" data-copy="{{ item.code }}" data-done="{{ t('コピーしました') }}">{{ t('コードをコピー') }}</button>
+<a href="{{ url_for('crosshair', code=item.code) }}">{{ t('詳しく') }}</a></p>
+<form method="post" action="{{ url_for('crosshair_use') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="code" value="{{ item.code }}"><input type="hidden" name="order" value="{{ order }}"><button type="submit" class="button quiet"{% if item.mine %} aria-pressed="true" disabled{% endif %}>{{ t('使っている') if item.mine else t('使う') }}</button></form>
+</li>
+{% endfor %}</ul>
+{% if pages > 1 %}<nav class="pages" aria-label="{{ t('ページ') }}">
+{% if page > 1 %}<a class="button quiet" href="{{ url_for('crosshair_gallery', order=order if order == 'new' else None, page=page - 1) }}" rel="prev">← {{ t('前へ') }}</a>{% endif %}
+<span>{{ t('{page} / {pages} ページ', page=page, pages=pages) }}</span>
+{% if page < pages %}<a class="button quiet" href="{{ url_for('crosshair_gallery', order=order if order == 'new' else None, page=page + 1) }}" rel="next">{{ t('次へ') }} →</a>{% endif %}
+</nav>{% endif %}
+{% endif %}
+{% endblock %}

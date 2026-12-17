@@ -4,8 +4,8 @@
 {%- elif row.kind == 'agents' %}{% if value %}<span class="agent-list">{% for agent in value %}<span title="{{ t('{games} 試合', games=agent.games) }}">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}{{ agent.name }}</span>{% endfor %}</span>{% else %}—{% endif %}
 {%- elif value is none %}—{% elif row.signed %}{{ '%+d'|format(value) }}{% else %}{{ value }}{{ row.unit }}{% endif %}
 {%- endmacro %}
-{% block title %}{% if rows %}{{ sides[0].asked }} vs {{ sides[1].asked }} · {% endif %}{{ t('プレイヤー比較') }} · {{ site_name }}{% endblock %}
-{% block description %}{{ t('2 人の戦績を並べて比較') }}{% endblock %}
+{% block title %}{% if rows %}{{ sides|map(attribute='asked')|join(' vs ') }} · {% endif %}{{ t('プレイヤー比較') }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('2〜3 人の戦績を並べて比較') }}{% endblock %}
 {% block main %}
 <p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
 <section class="hero">
@@ -13,8 +13,10 @@
 </section>
 <form class="sens-form compare-form" action="{{ url_for('compare') }}" method="get">
 {% for side in sides %}<label><span>{{ t('プレイヤー {number}', number=loop.index) }}</span>
-<input name="{{ 'ab'[loop.index0] }}" value="{{ side.asked }}" placeholder="Name#TAG" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" required{% if side.problem %} aria-invalid="true" aria-describedby="problem-{{ loop.index }}"{% endif %}></label>
-{% endfor %}<label><span>{{ t('モード') }}</span>
+<input name="{{ 'abc'[loop.index0] }}" value="{{ side.asked }}" placeholder="Name#TAG" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40" required{% if side.problem %} aria-invalid="true" aria-describedby="problem-{{ loop.index }}"{% endif %}></label>
+{% endfor %}{% if not third %}<label><span>{{ t('プレイヤー {number}（任意）', number=3) }}</span>
+<input name="c" value="" placeholder="Name#TAG" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="40"></label>
+{% endif %}<label><span>{{ t('モード') }}</span>
 <select name="mode">
 {% for item in modes %}<option value="{{ item.key }}"{% if item.key == mode %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>
@@ -30,7 +32,7 @@
 {% for side in sides %}<li><a href="{{ url_for('player', name=side.found.name, tag=side.found.tag, span=span or None) }}">{% if side.found.card %}<img src="{{ media('https://media.valorant-api.com/playercards/' ~ side.found.card ~ '/smallart.png') }}" alt="" width="48" height="48" loading="lazy">{% endif %}<span><strong>{{ side.found.name }}<span class="tag">#{{ side.found.tag }}</span></strong><small>{{ t('{count} 項目で優勢', count=wins[loop.index0]) }}</small></span></a></li>
 {% endfor %}</ul>
 <div class="table-wrap"><table class="board plain versus-two">
-<caption class="sr">{{ t('{a} と {b} の比較', a=sides[0].asked, b=sides[1].asked) }}</caption>
+<caption class="sr">{{ t('{names} の比較', names=sides|map(attribute='asked')|join(' · ')) }}</caption>
 <thead><tr><th scope="col"><span class="sr">{{ t('項目') }}</span></th>
 {% for side in sides %}<th scope="col"><span class="short-name" title="{{ side.asked }}">{{ side.found.name }}</span></th>
 {% endfor %}</tr></thead>
@@ -41,8 +43,9 @@
 {% endfor %}</tr>
 {% endfor %}</tbody>
 </table></div>
-<p class="compare-more"><a class="button quiet" href="{{ swap_url }}">{{ t('左右を入れ替える') }}</a></p>
-<p class="note">{% if span == 'act' %}{{ t('今アクトの平均（{a} 試合と {b} 試合）。', a='{:,}'.format((sides[0].found.summary or {}).get('games', 0)), b='{:,}'.format((sides[1].found.summary or {}).get('games', 0))) }}{% elif span %}{{ t('通算の平均（{a} 試合と {b} 試合）。', a='{:,}'.format((sides[0].found.summary or {}).get('games', 0)), b='{:,}'.format((sides[1].found.summary or {}).get('games', 0))) }}{% else %}{{ t('直近の試合（最大 {count} 試合）の平均。', count=recent) }}{% endif %}</p>
+<p class="compare-more"><a class="button quiet" href="{{ swap_url }}">{{ t('並びを入れ替える') if third else t('左右を入れ替える') }}</a></p>
+{% set counts = [] %}{% for side in sides %}{% set _ = counts.append('{:,}'.format((side.found.summary or {}).get('games', 0))) %}{% endfor %}
+<p class="note">{% if third %}{% if span == 'act' %}{{ t('今アクトの平均（それぞれ {counts} 試合）。', counts=counts|join(' / ')) }}{% elif span %}{{ t('通算の平均（それぞれ {counts} 試合）。', counts=counts|join(' / ')) }}{% else %}{{ t('直近の試合（最大 {count} 試合）の平均。', count=recent) }}{% endif %}{% else %}{% if span == 'act' %}{{ t('今アクトの平均（{a} 試合と {b} 試合）。', a='{:,}'.format((sides[0].found.summary or {}).get('games', 0)), b='{:,}'.format((sides[1].found.summary or {}).get('games', 0))) }}{% elif span %}{{ t('通算の平均（{a} 試合と {b} 試合）。', a='{:,}'.format((sides[0].found.summary or {}).get('games', 0)), b='{:,}'.format((sides[1].found.summary or {}).get('games', 0))) }}{% else %}{{ t('直近の試合（最大 {count} 試合）の平均。', count=recent) }}{% endif %}{% endif %}</p>
 {% if life_notes %}<div class="life-note">
 {% for note in life_notes %}{% if note.reading %}<p class="reading" role="status"><span class="spinner" aria-hidden="true"></span><span>{% if note.reading.via == 'riot' and note.reading.left %}{{ t('{name} の残りの試合を取得中（あと約 {left} 試合・{minutes} 分）', name=note.name, left='{:,}'.format(note.reading.left), minutes=[note.reading.minutes, 1]|max) }}{% else %}{{ t('{name} の残りの試合を取得中…', name=note.name) }}{% endif %}</span></p>
 {% endif %}{% if note.thin %}<p>{{ t('{name}: うち {thin} 試合は簡易データのため、KAST・ファーストキル率・クラッチ成功率・経済効率は残り {whole} 試合から集計。', name=note.name, thin='{:,}'.format(note.thin), whole='{:,}'.format(note.whole)) }}</p>

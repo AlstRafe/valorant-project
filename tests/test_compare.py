@@ -51,6 +51,21 @@ class CompareTest(unittest.TestCase):
         self.assertEqual(answer.status_code, status, path)
         return answer.get_data(as_text=True)
 
+    def test_three_players(self):
+        text = self.page("/compare?a=Tester%23JP1&b=Other%23KR1&c=Mate%230001")
+        self.assertIn("Tester#JP1 vs Other#KR1 vs Mate#0001", text)
+        self.assertEqual(text.count('<th scope="col"><span class="short-name"'), 3)
+        self.assertIn('href="/compare?a=Other%23KR1&amp;b=Mate%230001&amp;c=Tester%23JP1"', text, "rotated")
+        self.assertIn("並びを入れ替える", text)
+        self.assertNotIn('name="c" value=""', text, "no empty fourth box")
+        self.assertIn('name="c" value=""', self.page("/compare?a=Tester%23JP1&b=Other%23KR1"), "room for a third")
+
+    def test_best_of_three(self):
+        self.assertEqual(_best([1, 3, 2], True), 1)
+        self.assertEqual(_best([1, 3, 2], False), 0)
+        self.assertIsNone(_best([3, 3, 2], True), "a tie at the top")
+        self.assertEqual(_best([3, 3, 2], False), 2)
+
     def test_the_form_alone(self):
         text = self.page("/compare")
         self.assertIn("プレイヤー比較", text)

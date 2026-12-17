@@ -1,4 +1,4 @@
-"""2 人の比較（/compare?a=Name%23TAG&b=Name%23TAG）: ランクと、1 つのモードの最近の試合の成績。
+"""2〜3 人の比較（/compare?a=Name%23TAG&b=Name%23TAG[&c=Name%23TAG]）: ランクと、1 つのモードの最近の試合の成績。
 行ごとに良い方に印を付ける。各プレイヤーは本人のページと同じように読む（views.player_page）ので、
 見たばかりの人なら追加の呼び出しは無い。"""
 
@@ -71,10 +71,12 @@ def _number(value):
 
 
 def _best(numbers: list, more: bool | None) -> int | None:
-    """どちら（0 か 1）が良いか。同じ・数値が無い・良し悪しの無い行は None。"""
-    if more is None or any(number is None for number in numbers) or numbers[0] == numbers[1]:
+    """どれ（0 から）が一番良いか。一番が並ぶ・数値が無い・良し悪しの無い行は None。"""
+    if more is None or any(number is None for number in numbers):
         return None
-    return 0 if (numbers[0] > numbers[1]) == more else 1
+    top = max(numbers) if more else min(numbers)
+    leaders = [index for index, number in enumerate(numbers) if number == top]
+    return leaders[0] if len(leaders) == 1 else None
 
 
 def _rows(found: list[dict]) -> list[dict]:
@@ -137,11 +139,12 @@ def page() -> tuple[dict, int]:
     mode = request.args.get("mode", "competitive")
     mode = mode if mode in MODES else "competitive"
     span = request.args.get("span") if request.args.get("span") in ("all", "act") else ""
-    sides = [_side(request.args.get(key, ""), mode, span) for key in ("a", "b")]
+    keys = ("a", "b", "c") if request.args.get("c", "").strip() else ("a", "b")
+    sides = [_side(request.args.get(key, ""), mode, span) for key in keys]
     found = [side["found"] for side in sides]
     both = all(found)
     status = max(side["status"] for side in sides) if not both else 200
-    wins = [0, 0]
+    wins = [0] * len(sides)
     rows = _rows(found) if both else []
     for row in rows:
         if row["best"] is not None:
@@ -149,6 +152,7 @@ def page() -> tuple[dict, int]:
     link = {
         "a": sides[0]["asked"],
         "b": sides[1]["asked"],
+        "c": sides[2]["asked"] if len(sides) > 2 else None,
         "mode": mode if mode != "competitive" else None,
         "span": span or None,
     }
@@ -167,7 +171,15 @@ def page() -> tuple[dict, int]:
             {"key": "act", "name": tr("今のアクト")},
             {"key": "all", "name": tr("通算")},
         ],
-        "swap_url": url_for("compare", **link | {"a": link["b"], "b": link["a"]}) if both else "",
+        # 3 人: 順に回す（左の人が右端へ）
+        "swap_url": url_for(
+            "compare",
+            **link
+            | ({"a": link["b"], "b": link["c"], "c": link["a"]} if link["c"] else {"a": link["b"], "b": link["a"]}),
+        )
+        if both
+        else "",
+        "third": len(sides) > 2,
     }, status
 
 

@@ -547,7 +547,9 @@
       var site = document.body.getAttribute("data-public");
       if (site) address = site + location.pathname + location.search;
       if (navigator.share) {
-        navigator.share({ title: document.title, url: address }).catch(function () {});
+        var shared = { title: document.title, url: address };
+        if (button.getAttribute("data-text")) shared.text = button.getAttribute("data-text");
+        navigator.share(shared).catch(function () {});
         return;
       }
       navigator.clipboard.writeText(address).then(function () {
@@ -2149,6 +2151,88 @@
     box.hidden = false;
     draw();
   }
+  // 入力の保存（感度変換など）: ページのフォームの値に名前を付けて、このブラウザーに保存し、押すとその値で開く。
+  var PRESETS = "val.presets";
+  var PRESET_MAX = 10;
+  function presets() {
+    var box = document.getElementById("presets");
+    if (!box) return;
+    var form = document.querySelector(box.getAttribute("data-form") || "");
+    var own = box.querySelector(".preset-form");
+    var list = box.querySelector(".preset-list");
+    if (!form || !own || !list) return;
+    var kind = box.getAttribute("data-kind");
+    var fields = (box.getAttribute("data-fields") || "").split(" ");
+    function all() {
+      try {
+        var found = JSON.parse(localStorage.getItem(PRESETS) || "{}");
+        return found && typeof found === "object" && !Array.isArray(found) ? found : {};
+      } catch (e) {
+        return {};
+      }
+    }
+    function mine() {
+      var found = all()[kind];
+      return Array.isArray(found)
+        ? found.filter(function (item) {
+            return item && typeof item.name === "string" && item.values && typeof item.values === "object";
+          })
+        : [];
+    }
+    function keep(listed) {
+      var saved = all();
+      saved[kind] = listed.slice(0, PRESET_MAX);
+      try {
+        localStorage.setItem(PRESETS, JSON.stringify(saved));
+      } catch (e) {
+        // 保存できない: 何もしない
+      }
+    }
+    function draw() {
+      list.textContent = "";
+      mine().forEach(function (item, number) {
+        var row = document.createElement("li");
+        var open = document.createElement("a");
+        var query = new URLSearchParams();
+        fields.forEach(function (field) {
+          if (typeof item.values[field] === "string" && item.values[field]) query.set(field, item.values[field]);
+        });
+        open.href = form.getAttribute("action") + "?" + query.toString();
+        open.textContent = item.name;
+        row.appendChild(open);
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "button quiet";
+        remove.textContent = box.getAttribute("data-remove");
+        remove.addEventListener("click", function () {
+          var listed = mine();
+          listed.splice(number, 1);
+          keep(listed);
+          draw();
+        });
+        row.appendChild(remove);
+        list.appendChild(row);
+      });
+    }
+    own.addEventListener("submit", function (e) {
+      e.preventDefault();
+      var values = {};
+      fields.forEach(function (field) {
+        if (form.elements[field]) values[field] = String(form.elements[field].value).slice(0, 40);
+      });
+      var name = own.elements.name.value.trim().slice(0, 30);
+      if (!name) return;
+      var listed = mine().filter(function (item) {
+        return item.name !== name;
+      });
+      listed.unshift({ name: name, values: values });
+      keep(listed);
+      own.elements.name.value = "";
+      draw();
+    });
+    box.hidden = false;
+    draw();
+  }
   function targets() {
     document.addEventListener("click", function (e) {
       var link = e.target.closest && e.target.closest('a[href^="#"]');
@@ -2490,6 +2574,7 @@
     glue();
     targets();
     goals();
+    presets();
   });
   addEventListener("storage", function (e) {
     if (e.key === FAVORITES || e.key === RECENT || e.key === null) lists();
