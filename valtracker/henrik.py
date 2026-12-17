@@ -132,7 +132,19 @@ METADATA = (
     "region",
     "cluster",
 )
-PLAYER = ("puuid", "name", "tag", "team_id", "party_id", "agent", "stats", "tier", "account_level", "economy")
+PLAYER = (
+    "puuid",
+    "name",
+    "tag",
+    "team_id",
+    "party_id",
+    "agent",
+    "stats",
+    "tier",
+    "account_level",
+    "economy",
+    "ability_casts",
+)
 TEAM = ("team_id", "rounds", "won")
 
 
@@ -997,7 +1009,9 @@ def _matches_key(region: str, name: str, tag: str, mode: str, start: int) -> tup
 #: 試合の部分（METADATA、PLAYER、TEAM）の型。違う型のもの（壊れた答え）は None にする:
 #: ページは None を「無い」として読む（``or {}``）が、文字列や数の .get、辞書の dict キーでは落ちる。
 SHAPES = {
-    **dict.fromkeys(("map", "queue", "season", "agent", "stats", "economy", "rounds", "current", "peak"), dict),
+    **dict.fromkeys(
+        ("map", "queue", "season", "agent", "stats", "economy", "rounds", "current", "peak", "ability_casts"), dict
+    ),
     **dict.fromkeys(
         ("match_id", "started_at", "region", "cluster", "puuid", "name", "tag", "team_id", "party_id"), str
     ),

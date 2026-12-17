@@ -82,7 +82,8 @@ class HenrikTest(unittest.TestCase):
     def test_matches_are_kept_without_rounds_and_kills(self):
         matches = self.henrik.matches("ap", "Tester", "JP1")
         self.assertEqual(set(matches[0]), {"metadata", "players", "teams", "digest"})
-        self.assertNotIn("ability_casts", matches[0]["players"][0])
+        # アビリティの使用回数は小さいので残す（分析ページ: insights.abilities）
+        self.assertEqual(matches[0]["players"][0]["ability_casts"], {"q": 1})
         # ページが使うラウンドとキルの情報は小さくして残す（rounds.py）
         digest = matches[0]["digest"]
         self.assertEqual(len(digest["rounds"]), 22)

@@ -153,6 +153,13 @@ def to_v4(details, region: str, maps: dict, puuid: str = "", name: str = "", tag
                 "tier": {"id": to_int(item.get("competitiveTier")), "name": ""},
                 "account_level": to_int(item.get("accountLevel")),
                 "economy": {"spent": {"overall": spent.get(subject, 0)}},
+                # Riot の試合記録のアビリティの使用回数（HenrikDev v4 と同じ名前に）
+                "ability_casts": {
+                    slot: to_int(as_dict(line.get("abilityCasts")).get(f"{slot}Casts"))
+                    for slot in ("grenade", "ability1", "ability2", "ultimate")
+                }
+                if isinstance(line.get("abilityCasts"), dict)
+                else None,
             }
         )
     teams = []

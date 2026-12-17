@@ -29,7 +29,7 @@ from flask import (
 
 from valtracker import archive as archive_module
 from valtracker import collection as owned_items
-from valtracker import habits, heatmap, i18n, pc, pdmatch, release, score, security, smurf, stats
+from valtracker import habits, heatmap, i18n, insights, pc, pdmatch, release, score, security, smurf, stats
 from valtracker import rounds as rounds_module
 from valtracker.activity import BANDS, LINE_QUEUES, LINE_STATS, RANKS_ENOUGH
 from valtracker.content import todays_tier
@@ -353,6 +353,11 @@ def match_row(match: dict, player: dict, rr_changes: dict) -> dict:
         and _queue_id(metadata) != "custom",
         "queue_id": _queue_id(metadata),
         "tier": _tier_number(player.get("tier")),
+        # 分析ページ（analysis.py）: アビリティの使用回数と、購入ごとのラウンド
+        "casts": insights.casts(player),
+        "buys": insights.buys(match, player, rounds_module.HALF.get(_queue_id(metadata), 0))
+        if result["rounds"]
+        else {},
     }
 
 
@@ -547,13 +552,50 @@ def _rr_chart(rr_changes: dict) -> dict | None:
         return None
     wide = _rr_drawing(points, 800, 150, RR_DOTS)
     first, last = (datetime.fromtimestamp(points[index]["at"], stats.JST) for index in (0, -1))
+    wide["events"] = _rr_events(points, 800)
+    narrow = _rr_drawing(points, NARROW[0], NARROW[1], NARROW_DOTS)
+    narrow["events"] = _rr_events(points, NARROW[0])
     return wide | {
-        "narrow": _rr_drawing(points, NARROW[0], NARROW[1], NARROW_DOTS),
+        "narrow": narrow,
         "net": sum(item["change"] for item in points),
         "games": len(points),
         "first": i18n.day(g.lang, first),
         "last": i18n.day(g.lang, last),
     }
+
+
+#: RR の線に印を付ける出来事の最大数（新しいものを残す）。
+RR_EVENTS = 8
+
+
+def _rr_events(points: list[dict], width: int, pad: int = 14) -> list[dict]:
+    """RR の線の注記（古い順）: アクトの始まり、ランクが上がった・下がった試合。
+    ``[{"x", "kind": "act" / "up" / "down", "label"}]``。点は試合ごとに等間隔なので、x は試合の位置で決める。"""
+    step = (width - 2 * pad) / (len(points) - 1)
+    found = []
+    acts = []
+    with contextlib.suppress(Exception):  # アクトの一覧が読めない（valorant-api.com）: ランクの印だけ
+        acts = current_app.config["VAL_CONTENT"].acts(g.lang)
+    for item in acts:
+        started = item["starts"].timestamp()
+        if points[0]["at"] < started <= points[-1]["at"]:
+            number = next(index for index, point in enumerate(points) if point["at"] >= started)
+            found.append(
+                {"x": round(pad + (number - 0.5) * step, 1), "kind": "act", "label": item["name"], "n": number}
+            )
+    for number in range(1, len(points)):
+        before, after = to_int(points[number - 1].get("tier")), to_int(points[number].get("tier"))
+        if before > 2 and after > 2 and before != after:
+            found.append(
+                {
+                    "x": round(pad + number * step, 1),
+                    "kind": "up" if after > before else "down",
+                    "label": rank_info({"id": after})["name"],
+                    "n": number,
+                }
+            )
+    found.sort(key=lambda item: item["n"])
+    return found[-RR_EVENTS:]
 
 
 #: スマホでのグラフの大きさ（横長の 800 × 150 だとそこでは高さ 65 px、文字 5 px になる）と、最大の点数。
@@ -628,6 +670,22 @@ def _streak(rows: list[dict]) -> dict | None:
         return None
     count = next((index for index, won in enumerate(results) if won is not results[0]), len(results))
     return {"won": results[0], "count": count} if count >= 2 else None
+
+
+#: 今日これだけ続けて負けたら、休憩を勧める。
+REST_AFTER = 3
+
+
+def _rest(streak: dict | None, today: list[dict]) -> int:
+    """今日の試合で続いている連敗の数（REST_AFTER 以上のときだけ。ほかは 0）。"""
+    if not streak or streak["won"] or streak["count"] < REST_AFTER:
+        return 0
+    lost_today = 0
+    for row in today:  # 新しい順
+        if row["result"]["won"] is not False:
+            break
+        lost_today += 1
+    return lost_today if lost_today >= REST_AFTER else 0
 
 
 def _weapon_said(rows: list[dict], key: str) -> str:
@@ -850,6 +908,7 @@ def player_page(
     if summary:
         summary["score"] = scores
         summary["streak"] = _streak(rows)
+        summary["rest"] = _rest(summary["streak"], played_today)
         for weapon in summary["weapons"]:
             weapon.update(_weapon(weapon["key"], _weapon_said(rows, weapon["key"])))
         summary["lobby"] = _lobby_rows(summary["lobby"])
@@ -878,6 +937,7 @@ def player_page(
         "standing": _standing(current),
         "acts": _acts((mmr or {}).get("seasons") or []),
         "listed": shown,
+        "rows": rows,  # 一覧のページに分けない全部（分析ページ、書き出し）
         "summary": summary,
         "heat_maps": heat_maps if life else _heat_maps(spots),
         "matches_problem": matches_problem,
@@ -1676,9 +1736,10 @@ def register(app: Flask) -> None:
             },
         )
 
-    from valtracker import compare, maps, owner, seasons, skinlib, tools, weapons, world
+    from valtracker import analysis, compare, maps, owner, seasons, skinlib, tools, weapons, world
 
     tools.register(app)
+    analysis.register(app)
     seasons.register(app)
     world.register(app)
     skinlib.register(app)

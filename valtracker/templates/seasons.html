@@ -42,6 +42,22 @@
 {% endfor %}
 {% if acts|length > 1 %}{{ card(total, t('全期間')) }}{% endif %}
 </ol>
+{% if acts|length > 1 %}{% set shown = acts[:6] %}
+<section class="by" aria-labelledby="season-table-title">
+<h2 id="season-table-title">{{ t('アクトの比較') }}</h2>
+<p class="note">{{ t('いちばん良いアクトの数字を太字にしています。') }}</p>
+<div class="table-wrap">
+<table class="board season-table">
+<thead><tr><th scope="col"><span class="sr">{{ t('指標') }}</span></th>{% for act in shown %}<th scope="col">{{ act.name }}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for key, label, unit, places in (('win_rate', t('勝率'), '%', 0), ('kd', 'K/D', '', 2), ('kda', 'KDA', '', 2), ('hs', t('HS率'), '%', 0), ('adr', 'ADR', '', 0), ('acs', 'ACS', '', 0), ('dd', 'DDΔ', '', 0), ('kills', t('平均キル'), '', 1), ('games', t('試合'), '', 0)) %}
+{% set values = shown|map(attribute=key)|reject('none')|list %}{% set best = values|max if values else none %}
+<tr><th scope="row">{{ label }}</th>{% for act in shown %}{% set value = act[key] %}<td>{% if value is none %}–{% elif value == best and key != 'games' %}<strong>{{ ('%.' ~ places ~ 'f')|format(value) }}{{ unit }}</strong>{% else %}{{ ('%.' ~ places ~ 'f')|format(value) }}{{ unit }}{% endif %}</td>{% endfor %}</tr>
+{% endfor %}</tbody>
+</table>
+</div>
+</section>
+{% endif %}
 {% endif %}
 {% endif %}
 {% endblock %}
