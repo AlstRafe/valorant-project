@@ -44,8 +44,11 @@ class Tray:
         say: Callable[[str], str],
         bring: Callable[[str | None], None],
         quit: Callable[[], None],
+        pages: list[tuple[str, str]] | None = None,
     ):
         self.name, self.front, self.mine, self.say, self.bring, self.quit = name, front, mine, say, bring, quit
+        #: メニューの上に並べるページ（Hangar の各サイト）: [(訳した文, ページ)]。押すとウィンドウを戻してそこを開く。
+        self.pages = list(pages or ())
         self.icon = None  # NotifyIcon（Windows、ウィンドウができてから）
         self.form = None
         self._page: str | None = None  # 最後の通知が開くページ
@@ -121,7 +124,13 @@ class Tray:
             except Exception:  # アイコンの無い python.exe など
                 icon.Icon = SystemIcons.Application
             icon.Text = self.name[:TIP]
+            from System.Windows.Forms import ToolStripSeparator
+
             menu = ContextMenuStrip()
+            for words, page in self.pages:
+                menu.Items.Add(words).Click += self._opener(page)
+            if self.pages:
+                menu.Items.Add(ToolStripSeparator())
             menu.Items.Add(self.say(OPEN)).Click += lambda *_: self.bring(None)
             menu.Items.Add(self.say(QUIT)).Click += lambda *_: self.quit()
             icon.ContextMenuStrip = menu
@@ -144,6 +153,9 @@ class Tray:
             self.icon, self.form = made, form
         print("tray: icon shown", flush=True)
         return True
+
+    def _opener(self, page: str):
+        return lambda *_: self.bring(page)
 
     def close(self) -> None:
         """アイコンを消す（消さないとアプリを閉じたあとも、マウスが通るまで残る）。"""

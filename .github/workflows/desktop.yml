@@ -102,6 +102,7 @@ jobs:
           $env:VAL_TRAY_TEST = ""
           if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "tray: icon shown" -Quiet)) { "NO ICON IN THE NOTIFICATION AREA"; exit 1 }
           if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "tray: notified" -Quiet)) { "NO NOTIFICATION"; exit 1 }
+          if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "jumplist: 3 tasks" -Quiet)) { "NO JUMP LIST"; exit 1 }
           if (-not $tray) { "CLOSED WITH x, THE APP ENDED instead of staying in the notification area"; exit 1 }
           "The app took the mark off its files and opened its own window, and no browser."
       - name: The window, and what the app takes (memory, processor, priority)
