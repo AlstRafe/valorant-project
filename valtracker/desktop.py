@@ -45,7 +45,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from valtracker import NAME, create_app, i18n, pc, release, update
+from valtracker import NAME, create_app, i18n, pc, release, tray, update
 from valtracker.localclient import LocalClient, moment
 
 #: ウィンドウのエンジンに伝えること: グラフィックカード無し（VALORANT の GPU を使わない）。
@@ -79,7 +79,7 @@ NO_WINDOW = {
 }
 IN_BROWSER_INSTEAD = "代わりにブラウザーで開きますか？「いいえ」を選ぶと、何も開かずに終了します。"
 #: 翻訳のテスト用の、メッセージボックスの全文。
-DIALOGS = (ALREADY_OPEN, IN_BROWSER, *NO_WINDOW.values(), IN_BROWSER_INSTEAD)
+DIALOGS = (ALREADY_OPEN, IN_BROWSER, *NO_WINDOW.values(), IN_BROWSER_INSTEAD, *tray.WORDS)
 #: Windows の表示言語（LANGID）-> ページの言語。繁体字は台湾・香港・マカオ、ほかの中国語は簡体字なので英語の扱い。
 WINDOWS_LANGS = {0x0411: "ja", 0x0412: "ko", 0x0404: "zh-TW", 0x0C04: "zh-TW", 0x1404: "zh-TW"}
 #: インターネットから来たファイルに Windows が付ける印: ファイル本体の横にある 2 つ目のデータストリーム。
@@ -151,6 +151,14 @@ def adopt(me: Identity) -> None:
 
 #: adopt() で決まった別のアプリ（VAL Tracker 自身なら None）。
 IDENTITY: Identity | None = None
+#: 通知領域のアイコンと通知（main が作る。ウィンドウの無い間・Windows でないときは通知しない）。
+TRAY: tray.Tray | None = None
+
+
+def notify(title: str, text: str, page: str | None = None) -> str:
+    """Windows の通知（tray.Tray.notify）。持ち主がアプリの外にいるときだけ出る。出したら ""、出さなければ理由。
+    Hangar の別のサイト（Y2 Converter の変換の完了）もこれで知らせる。``page``: 押したときに開くページ。"""
+    return TRAY.notify(title, text, page) if TRAY is not None else "none"
 
 
 def data_folder() -> Path:
@@ -870,8 +878,48 @@ def main(argv: list[str] | None = None) -> int:
     app.config["VAL_CALM"] = calmed
     # ほかのプログラムが前面にあるときの試合成立: タスクバーのボタンが光る（pc.py）
     shown: list = []
+    windows_side = pc.windows()
+    opened: list = []  # サーバーのアドレス（serve のあと）
+
+    def handle() -> int:
+        return window_handle(shown[0]) if shown else 0
+
+    def bring(page: str | None) -> None:
+        """通知やアイコンが押された（持ち主が頼んだ）: ウィンドウを戻して前に、page があればそこへ。"""
+        if not shown:
+            return
+        form = getattr(shown[0], "native", None)
+
+        def work():
+            if str(form.WindowState).endswith("Minimized"):
+                from System.Windows.Forms import FormWindowState
+
+                form.WindowState = FormWindowState.Normal
+            form.Show()
+            form.Activate()
+
+        with contextlib.suppress(Exception):  # ウィンドウが閉じる途中
+            if form is not None:
+                _on_ui(form, work)
+            if page and opened:
+                shown[0].load_url(opened[0] + page)
+
+    global TRAY
+    TRAY = tray.Tray(
+        NAME,
+        windows_side.front if windows_side is not None else None,
+        handle,
+        said,
+        bring,
+        lambda: shown[0].destroy() if shown else None,
+    )
+    match_page = (IDENTITY.mount if IDENTITY is not None else "") + "/live"
     app.config["VAL_ALERT"] = alert = pc.Alert(
-        app.config["VAL_SETTINGS"], folder, lambda: window_handle(shown[0]) if shown else 0, pc.windows()
+        app.config["VAL_SETTINGS"],
+        folder,
+        handle,
+        windows_side,
+        toast=lambda: notify(said(tray.MATCH_TITLE), said(tray.MATCH_TEXT), match_page),
     )
     local.listen(alert)
     app.config["VAL_AUTOSTART"] = pc.Autostart.here()
@@ -892,6 +940,7 @@ def main(argv: list[str] | None = None) -> int:
     app.config["VAL_UPDATER"] = update.Updater(app, home, where, close)
     app.config["VAL_UPDATED"] = bool(args.updated)
     server, base = serve(served, args.port)
+    opened.append(base)
     local.start()
     if not args.check:
         look_for_updates(app, stopping)
@@ -902,7 +951,22 @@ def main(argv: list[str] | None = None) -> int:
             return check(base)
         keep_window_low(stopping)
         first_page = base + FIRST_PAGE
-        why = "" if args.browser else window(first_page, folder, args.close_after, args.minimized, shown.append)
+
+        def made(window_) -> None:
+            shown.append(window_)
+
+            # アイコンはウィンドウの .NET の Form ができてから、そのスレッドで
+            def place() -> None:
+                if (
+                    TRAY is not None
+                    and TRAY.attach(getattr(window_, "native", None))
+                    and os.environ.get("VAL_TRAY_TEST")
+                ):
+                    TRAY.show(NAME, "VAL_TRAY_TEST")  # ビルドのテスト: 通知を出せること
+
+            window_.events.shown += place
+
+        why = "" if args.browser else window(first_page, folder, args.close_after, args.minimized, made)
         if args.browser or why:
             if not in_browser(first_page, why, folder / "desktop.log"):
                 return 0  # ウィンドウが無く、持ち主はブラウザーを望まなかった
@@ -916,6 +980,8 @@ def main(argv: list[str] | None = None) -> int:
         pass
     finally:
         stopping.set()
+        if TRAY is not None:
+            TRAY.close()
         local.stop()
         server.close()
     return 0

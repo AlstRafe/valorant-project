@@ -1,6 +1,16 @@
 {
   "changes": [
     {
+      "day": "2026-12-17",
+      "kind": "new",
+      "pr": [109],
+      "app": true,
+      "ja": "PC アプリのアイコンを通知領域（タスクバーの右）に置きました。左クリックでウィンドウが戻り、右クリックで終了できます。ほかのアプリを使っている間に試合が見つかると Windows の通知も出て、押すとライブのページが開きます（ゲームが前面のときは出しません）。",
+      "ko": "PC 앱 아이콘을 알림 영역(작업 표시줄 오른쪽)에 두었습니다. 왼쪽 클릭으로 창이 돌아오고, 오른쪽 클릭으로 종료할 수 있습니다. 다른 앱을 쓰는 동안 경기를 찾으면 Windows 알림도 뜨고, 누르면 라이브 페이지가 열립니다(게임이 앞에 있을 때는 띄우지 않습니다).",
+      "en-GB": "The PC app now has an icon in the notification area (right of the taskbar): left-click brings the window back, right-click quits. When a match is found while you are in another app, Windows also shows a notification that opens the Live page (never while the game is in front).",
+      "zh-TW": "PC 應用程式的圖示放到了通知區域（工作列右側）：左鍵叫回視窗，右鍵可結束。使用其他應用程式時找到對戰，也會出現 Windows 通知，點選即可開啟即時頁面（遊戲在前景時不顯示）。"
+    },
+    {
       "day": "2026-12-15",
       "kind": "better",
       "pr": [106],

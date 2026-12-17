@@ -83,6 +83,7 @@ jobs:
           # runner には始めから Edge が裏で動いていることがある（名前の無い、もう終わったプロセスも返る）
           # : アプリを開く前からあったものと、もう終わったものは数えない
           $before = @(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | ForEach-Object Id)
+          $env:VAL_TRAY_TEST = "1" # 通知領域のアイコンと通知（tray.py）を出してみる
           $app = Start-Process "$marked\VALTracker.exe" -ArgumentList "--close-after", "30" -PassThru
           Start-Sleep -Seconds 20
           $window = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "msedgewebview2.exe" -and $_.ParentProcessId -eq $app.Id }
@@ -94,6 +95,9 @@ jobs:
           if ($browsers) { "A BROWSER WAS OPENED: $(($browsers | ForEach-Object ProcessName | Select-Object -Unique) -join ', ')"; exit 1 }
           $left = @(Get-ChildItem $marked -Recurse -File | Where-Object { Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue }).Count
           if ($left) { "STILL MARKED: $left files"; exit 1 }
+          $env:VAL_TRAY_TEST = ""
+          if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "tray: icon shown" -Quiet)) { "NO ICON IN THE NOTIFICATION AREA"; exit 1 }
+          if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "tray: notified" -Quiet)) { "NO NOTIFICATION"; exit 1 }
           "The app took the mark off its files and opened its own window, and no browser."
       - name: The window, and what the app takes (memory, processor, priority)
         shell: pwsh

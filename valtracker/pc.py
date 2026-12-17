@@ -145,8 +145,9 @@ class Alert:
     """マッチ成立を持ち主に知らせる（``__call__``: localclient.LocalClient.listen の通知先）。
     ``handle``: () -> アプリのウィンドウ（無い間は 0）。``windows``: Windows（ほかの OS では None で、何もしない）。"""
 
-    def __init__(self, settings, folder: Path, handle, windows=None, wait=None):
+    def __init__(self, settings, folder: Path, handle, windows=None, wait=None, toast=None):
         self.settings, self.folder, self.handle, self.windows = settings, Path(folder), handle, windows
+        self.toast = toast  # () -> 通知を出す（tray.py。ゲームやアプリが前面なら tray が出さない）
         self.wait = wait or threading.Event().wait
         self._lit = 0  # 光らせた回の番号: 新しい回が来たら前の回の見張りは終わる
 
@@ -166,6 +167,8 @@ class Alert:
                 done["flash"] = True
                 self._lit += 1
                 threading.Thread(target=self._put_out, args=(mine, self._lit), name="alert", daemon=True).start()
+                if self.toast is not None and not always:
+                    self.toast()
             if choice["alert_sound"]:
                 self.windows.play(chime(self.folder / SOUND))
                 done["sound"] = True

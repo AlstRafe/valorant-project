@@ -454,6 +454,18 @@ class AlertTest(unittest.TestCase):
         with mock.patch("builtins.print"):
             self.assertEqual(self.alert("found"), {"flash": False, "sound": False})
 
+    def test_another_program_in_front_also_gets_a_notification(self):
+        toasts = []
+        alert = pc.Alert(self.settings, self.folder, lambda: 42, self.windows, lambda s: True, lambda: toasts.append(1))
+        alert("found")
+        self.settle()
+        self.assertEqual(toasts, [1])
+        alert("found", always=True)  # 設定の「試す」は光と音だけ
+        self.settle()
+        self.windows.now = (9, "VALORANT", "VALORANTUnrealWindow")
+        alert("found")
+        self.assertEqual(toasts, [1])
+
     def test_what_counts_as_the_game(self):
         self.assertTrue(pc.is_game("VALORANT  ", "VALORANTUnrealWindow"))
         self.assertTrue(pc.is_game("valorant", ""))
@@ -753,3 +765,46 @@ class PagesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TrayTest(unittest.TestCase):
+    """通知領域のアイコンと通知（tray.py）: いつ出すか。Windows の部分は desktop.yml の窓のテストで。"""
+
+    def setUp(self):
+        from valtracker import tray
+
+        self.front = (7, "Explorer", "CabinetWClass")
+        self.brought = []
+        self.tray = tray.Tray("Hangar", lambda: self.front, lambda: 42, lambda w: w, self.brought.append, lambda: None)
+        self.shown = []
+
+        class Icon:
+            def ShowBalloonTip(icon, ms):
+                self.shown.append((icon.BalloonTipTitle, icon.BalloonTipText))
+
+        self.tray.icon, self.tray.form = Icon(), object()
+
+    def test_shows_when_the_owner_is_elsewhere_and_opens_the_page(self):
+        self.assertEqual(self.tray.notify("変換が終わりました", "a.mp3", "/y2/"), "")
+        self.assertEqual(self.shown, [("変換が終わりました", "a.mp3")])
+        self.tray.clicked()
+        self.tray.clicked()  # 2 回目はもうページが無い（アイコンの左クリックと同じ）
+        self.assertEqual(self.brought, ["/y2/", None])
+
+    def test_never_over_the_game_nor_over_the_app(self):
+        self.front = (9, "VALORANT  ", "VALORANTUnrealWindow")
+        self.assertEqual(self.tray.notify("t", "x"), "game")
+        self.front = (42, "Hangar", "WindowsForms10.Window.8")
+        self.assertEqual(self.tray.notify("t", "x"), "app")
+
+        def broken():
+            raise OSError("no")
+
+        self.tray.front = broken
+        self.assertEqual(self.tray.notify("t", "x"), "game")  # わからなければゲームかもしれない
+        self.assertEqual(self.shown, [])
+
+    def test_nothing_without_the_icon(self):
+        self.tray.icon = None
+        self.assertEqual(self.tray.notify("t", "x"), "none")
+        self.tray.close()
