@@ -151,8 +151,31 @@ def adopt(me: Identity) -> None:
 
 #: adopt() で決まった別のアプリ（VAL Tracker 自身なら None）。
 IDENTITY: Identity | None = None
+#: 本当に終わる（通知領域の「終了する」、更新、--close-after、Windows の終了）: × で通知領域にしまわない。
+QUITTING = threading.Event()
 #: 通知領域のアイコンと通知（main が作る。ウィンドウの無い間・Windows でないときは通知しない）。
 TRAY: tray.Tray | None = None
+
+
+#: アプリのウィンドウ（main が作ったら入れる）: choose_folder がフォルダーの画面を出す先。
+WINDOW: list = []
+
+
+def choose_folder(start: str = "") -> str | None:
+    """Windows のフォルダーを選ぶ画面（持ち主がボタンを押したとき: Hangar の Y2 Converter の保存先）。選んだフォルダーか
+    None（やめた、ウィンドウが無い）。"""
+    if not WINDOW:
+        return None
+    try:
+        import webview
+
+        found = WINDOW[0].create_file_dialog(webview.FileDialog.FOLDER, directory=start or "")
+    except Exception as error:  # ウィンドウが閉じる途中など
+        print(f"{NAME}: no folder dialog: {type(error).__name__}", flush=True)
+        return None
+    if isinstance(found, str):
+        return found or None
+    return str(found[0]) if found else None
 
 
 def notify(title: str, text: str, page: str | None = None) -> str:
@@ -322,7 +345,7 @@ def show_running() -> bool:
     each = ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
     user.EnumWindows.argtypes = [each, ctypes.c_void_p]
     user.GetWindowTextW.argtypes = user.GetClassNameW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p, ctypes.c_int]
-    user.IsIconic.argtypes = user.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+    user.IsIconic.argtypes = user.SetForegroundWindow.argtypes = user.IsWindowVisible.argtypes = [ctypes.c_void_p]
     user.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
     found = []
 
@@ -337,6 +360,8 @@ def show_running() -> bool:
     user.EnumWindows(each(look), None)
     if not found:
         return False
+    if not user.IsWindowVisible(found[0]):
+        user.ShowWindow(found[0], 5)  # SW_SHOW: 通知領域にしまっていた（tray）
     if user.IsIconic(found[0]):
         user.ShowWindow(found[0], 9)  # SW_RESTORE
     user.SetForegroundWindow(found[0])
@@ -774,6 +799,7 @@ def window(url: str, folder: Path, close_after: float = 0, minimized: bool = Fal
 
     def close_later():
         time.sleep(close_after)
+        QUITTING.set()
         shown.destroy()
 
     # cookie（言語、セッション）とページ自身の一覧はアプリのフォルダーに残す
@@ -896,6 +922,7 @@ def main(argv: list[str] | None = None) -> int:
 
                 form.WindowState = FormWindowState.Normal
             form.Show()
+            rest(form, False)  # 通知領域にしまっていた間は休ませていた
             form.Activate()
 
         with contextlib.suppress(Exception):  # ウィンドウが閉じる途中
@@ -904,6 +931,11 @@ def main(argv: list[str] | None = None) -> int:
             if page and opened:
                 shown[0].load_url(opened[0] + page)
 
+    def quit_app() -> None:
+        QUITTING.set()
+        if shown:
+            shown[0].destroy()
+
     global TRAY
     TRAY = tray.Tray(
         NAME,
@@ -911,7 +943,7 @@ def main(argv: list[str] | None = None) -> int:
         handle,
         said,
         bring,
-        lambda: shown[0].destroy() if shown else None,
+        quit_app,
     )
     match_page = (IDENTITY.mount if IDENTITY is not None else "") + "/live"
     app.config["VAL_ALERT"] = alert = pc.Alert(
@@ -934,8 +966,7 @@ def main(argv: list[str] | None = None) -> int:
 
     def close() -> None:
         stopping.set()
-        if shown:
-            shown[0].destroy()
+        quit_app()
 
     app.config["VAL_UPDATER"] = update.Updater(app, home, where, close, site=SITE)
     app.config["VAL_UPDATED"] = bool(args.updated)
@@ -954,6 +985,7 @@ def main(argv: list[str] | None = None) -> int:
 
         def made(window_) -> None:
             shown.append(window_)
+            WINDOW[:] = [window_]
 
             # アイコンはウィンドウの .NET の Form ができてから、そのスレッドで
             def place() -> None:
@@ -965,6 +997,32 @@ def main(argv: list[str] | None = None) -> int:
                     TRAY.show(NAME, "VAL_TRAY_TEST")  # ビルドのテスト: 通知を出せること
 
             window_.events.shown += place
+
+            def closing():
+                """× で閉じた: 選んでいれば（既定）通知領域にしまい、動き続ける（試合成立や変換の通知、更新の知らせ）。"""
+                settings = app.config["VAL_SETTINGS"]
+                if QUITTING.is_set() or pc.shutting_down() or TRAY is None or TRAY.icon is None:
+                    return True
+                if not pc.chosen(settings)["close_to_tray"]:
+                    return True
+                form = getattr(window_, "native", None)
+
+                def put_away():
+                    form.Hide()
+                    rest(form, True)
+
+                def later():
+                    time.sleep(0.05)  # 閉じるのを止めてから（FormClosing の中で隠さない）
+                    with contextlib.suppress(Exception):
+                        _on_ui(form, put_away)
+                    if not settings.load().get("tray_told"):
+                        settings.save(tray_told=True)
+                        TRAY.show(NAME, said(tray.STILL_HERE))
+
+                threading.Thread(target=later, name="tray", daemon=True).start()
+                return False
+
+            window_.events.closing += closing
 
         why = "" if args.browser else window(first_page, folder, args.close_after, args.minimized, made)
         if args.browser or why:

@@ -22,7 +22,9 @@ OPEN, QUIT = "ウィンドウを開く", "終了する"
 #: 試合成立の通知。
 MATCH_TITLE = "試合が見つかりました"
 MATCH_TEXT = "押すとライブのページを開きます。"
-WORDS = (OPEN, QUIT, MATCH_TITLE, MATCH_TEXT)
+#: 初めて × で通知領域にしまったときに 1 回だけ。
+STILL_HERE = "通知領域で動き続けています。終わるにはアイコンを右クリック →「終了する」。"
+WORDS = (OPEN, QUIT, MATCH_TITLE, MATCH_TEXT, STILL_HERE)
 #: 通知を出しておく時間（ミリ秒。Windows 10 からは Windows が決めるので目安）。
 SHOWN_MS = 6000
 #: NotifyIcon.Text の上限（Windows の決まり）。

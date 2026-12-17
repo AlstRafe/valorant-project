@@ -1251,3 +1251,29 @@ class AnotherApp(unittest.TestCase):
             self.assertTrue(desktop.is_app_window("Hangar", "WindowsForms10.Window"))
         self.assertEqual(desktop.NAME, "VAL Tracker")
         self.assertIsNone(desktop.IDENTITY)
+
+
+class ChooseFolderTest(unittest.TestCase):
+    """Hangar の Y2 Converter の「保存先を変える」: pywebview のフォルダーの画面（desktop.choose_folder）。"""
+
+    def tearDown(self):
+        desktop.WINDOW.clear()
+
+    def test_without_a_window_nothing(self):
+        self.assertIsNone(desktop.choose_folder("C:/"))
+
+    def test_the_chosen_folder(self):
+        asked = []
+
+        class Window:
+            def create_file_dialog(self, kind, directory=""):
+                asked.append((int(kind), directory))
+                return ("D:/Music",) if directory else None
+
+        desktop.WINDOW[:] = [Window()]
+        fake = mock.MagicMock()
+        fake.FileDialog.FOLDER = 20
+        with mock.patch.dict(sys.modules, {"webview": fake}):
+            self.assertEqual(desktop.choose_folder("C:/Users"), "D:/Music")
+            self.assertIsNone(desktop.choose_folder(""))  # やめた
+        self.assertEqual(asked, [(20, "C:/Users"), (20, "")])

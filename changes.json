@@ -2,6 +2,16 @@
   "changes": [
     {
       "day": "2026-12-17",
+      "kind": "new",
+      "pr": [111],
+      "app": true,
+      "ja": "PC アプリを × で閉じても、通知領域（タスクバーの右）で動き続けるようにしました（試合成立や変換完了の通知が届きます）。アイコンのクリックで戻り、右クリック →「終了する」で終わります。設定の「PC アプリ」で切り替えられます。",
+      "ko": "PC 앱을 ×로 닫아도 알림 영역(작업 표시줄 오른쪽)에서 계속 실행됩니다(경기 찾음·변환 완료 알림이 옵니다). 아이콘을 클릭하면 돌아오고, 오른쪽 클릭 → ‘종료하기’로 끝납니다. 설정의 ‘PC 앱’에서 바꿀 수 있습니다.",
+      "en-GB": "Closing the PC app with × now keeps it running in the notification area (right of the taskbar), so match-found and conversion notifications still arrive. Click the icon to bring it back, or right-click → “Quit”. You can turn this off under Settings → PC app.",
+      "zh-TW": "按 × 關閉 PC 應用程式後，會在通知區域（工作列右側）繼續執行，仍會收到找到對戰與轉換完成的通知。點圖示即可叫回，右鍵 →「結束程式」即可結束。可在設定的「PC 應用程式」中切換。"
+    },
+    {
+      "day": "2026-12-17",
       "kind": "fix",
       "pr": [110],
       "app": true,
