@@ -714,13 +714,17 @@ class PagesTest(unittest.TestCase):
         text = self.client.get("/settings").get_data(as_text=True)
         self.assertIn('name="alert_flash" checked', text)
         self.assertIn('name="alert_sound">', text)
+        self.assertIn('name="close_to_tray" checked', text)  # 既定: × で閉じても通知領域に残る
         self.assertIn('name="autostart" disabled', text)  # ソースから実行: 登録するものが無い
         token = self.token("/settings")
         text = self.client.post("/settings", data={"csrf": token, "do": "app", "alert_sound": "on"}).get_data(
             as_text=True
         )
         self.assertIn("設定を保存しました。", text)
-        self.assertEqual(pc.chosen(self.app.config["VAL_SETTINGS"]), {"alert_flash": False, "alert_sound": True})
+        self.assertEqual(
+            pc.chosen(self.app.config["VAL_SETTINGS"]),
+            {"alert_flash": False, "alert_sound": True, "close_to_tray": False},
+        )
         self.assertIn('name="alert_sound" checked', text)
 
     def test_the_start_with_windows_is_set_from_the_settings(self):

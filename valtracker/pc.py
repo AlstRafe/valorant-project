@@ -41,11 +41,11 @@ LIT, LOOK = 12.0, 0.5
 SOUND = "match-found-2.wav"
 OLD_SOUNDS = ("match-found.wav",)
 #: 設定のキー（settings.json）と、持ち主が選ぶまでの値。
-DEFAULTS = {"alert_flash": True, "alert_sound": False}
+DEFAULTS = {"alert_flash": True, "alert_sound": False, "close_to_tray": True}
 
 
 def chosen(settings) -> dict:
-    """通知についての持ち主の選択: ``{"alert_flash", "alert_sound"}``。"""
+    """PC アプリについての持ち主の選択: ``{"alert_flash", "alert_sound", "close_to_tray"}``（閉じても通知領域で動き続ける）。"""
     saved = settings.load()
     return {key: saved[key] if isinstance(saved.get(key), bool) else default for key, default in DEFAULTS.items()}
 
@@ -238,6 +238,16 @@ class Autostart:
         except OSError:
             return False
         return self.on() == on
+
+
+def shutting_down() -> bool:
+    """Windows が終わる（サインアウト・再起動）途中か: そのときは閉じるのを決して止めない。"""
+    if sys.platform != "win32":
+        return False
+    try:
+        return bool(ctypes.windll.user32.GetSystemMetrics(0x2000))  # SM_SHUTTINGDOWN
+    except OSError, AttributeError:
+        return False
 
 
 def windows() -> Windows | None:

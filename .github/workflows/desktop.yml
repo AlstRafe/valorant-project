@@ -88,6 +88,10 @@ jobs:
           Start-Sleep -Seconds 20
           $window = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "msedgewebview2.exe" -and $_.ParentProcessId -eq $app.Id }
           $browsers = @(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $before -and -not $_.HasExited -and $_.ProcessName })
+          # × で閉じる（WM_CLOSE）: 既定では通知領域にしまって動き続ける（--close-after で終わる）
+          $null = $app.CloseMainWindow()
+          Start-Sleep -Seconds 3
+          $tray = -not $app.HasExited
           if (-not $app.WaitForExit(40000)) { Stop-Process -Id $app.Id -Force; "The app was ended by hand (a message box was waiting)." }
           $browsers | Stop-Process -Force -ErrorAction SilentlyContinue
           Get-Content "$env:VAL_DESKTOP_HOME\desktop.log"
@@ -98,6 +102,7 @@ jobs:
           $env:VAL_TRAY_TEST = ""
           if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "tray: icon shown" -Quiet)) { "NO ICON IN THE NOTIFICATION AREA"; exit 1 }
           if (-not (Select-String -Path "$env:VAL_DESKTOP_HOME\desktop.log" -Pattern "tray: notified" -Quiet)) { "NO NOTIFICATION"; exit 1 }
+          if (-not $tray) { "CLOSED WITH x, THE APP ENDED instead of staying in the notification area"; exit 1 }
           "The app took the mark off its files and opened its own window, and no browser."
       - name: The window, and what the app takes (memory, processor, priority)
         shell: pwsh

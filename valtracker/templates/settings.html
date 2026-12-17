@@ -21,6 +21,7 @@
 <p class="pref"><label><input type="checkbox" name="alert_flash"{% if pc.alert_flash %} checked{% endif %}> {{ t('試合が見つかったらタスクバーを点滅') }}</label></p>
 <p class="pref"><label><input type="checkbox" name="alert_sound"{% if pc.alert_sound %} checked{% endif %}> {{ t('試合が見つかったら音を鳴らす') }}</label></p>
 <p class="note">{{ t('VALORANT が前面のときは通知しません。ウィンドウを前面に出すこともありません。') }}</p>
+<p class="pref"><label><input type="checkbox" name="close_to_tray"{% if pc.close_to_tray %} checked{% endif %}> {{ t('× で閉じても通知領域で動き続ける') }}</label></p>
 <p class="pref"><label><input type="checkbox" name="autostart"{% if autostart.on %} checked{% endif %}{% if not autostart.possible %} disabled{% endif %}> {{ t('Windows 起動時に最小化で起動') }}</label></p>
 {% if not autostart.possible %}<p class="note">{{ t('VALTracker.exe 版でのみ使えます。') }}</p>{% endif %}
 <div class="row"><button type="submit" name="do" value="app">{{ t('保存') }}</button><button type="submit" name="do" value="alert_test" class="quiet">{{ t('通知をテスト') }}</button>{% if config.VAL_BUILD %}<button type="submit" name="do" value="look" class="quiet">{{ t('アップデートを確認') }}</button>{% endif %}</div>

@@ -4115,4 +4115,14 @@ TEXTS = {
         "en-GB": "Select to open the Live page.",
         "zh-TW": "點選即可開啟即時頁面。",
     },
+    "通知領域で動き続けています。終わるにはアイコンを右クリック →「終了する」。": {
+        "ko": "알림 영역에서 계속 실행 중입니다. 종료하려면 아이콘을 오른쪽 클릭 → ‘종료하기’.",
+        "en-GB": "Still running in the notification area. To quit, right-click the icon → “Quit”.",
+        "zh-TW": "仍在通知區域中執行。要結束請在圖示上按右鍵 →「結束程式」。",
+    },
+    "× で閉じても通知領域で動き続ける": {
+        "ko": "×로 닫아도 알림 영역에서 계속 실행",
+        "en-GB": "Keep running in the notification area when closed with ×",
+        "zh-TW": "按 × 關閉後仍在通知區域中執行",
+    },
 }
