@@ -45,11 +45,11 @@ def apply(form, pages, exe: str, on_ui) -> int:
             task.Arguments = item["args"]
             task.IconResourcePath = item["path"]
             jump.JumpItems.Add(task)
-        jump.Apply()
-        return len(items)
+        jump.Apply()  # 何も返さない: desktop._on_ui は Func[Type] で、数は .NET の Type に変えられない
 
     try:
-        count = int(on_ui(form, work) or 0)
+        on_ui(form, work)
+        count = len(items)
     except Exception as error:  # 古い .NET など: ジャンプリストが無いだけ
         print(f"jumplist: none: {type(error).__name__}: {str(error)[:200]}", flush=True)
         return 0
