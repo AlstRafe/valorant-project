@@ -3,6 +3,15 @@
     {
       "day": "2026-12-18",
       "kind": "new",
+      "pr": [117],
+      "ja": "武器に「ロードアウト比較」を足しました。自分と相手の武器とアーマーを選ぶと、合計の値段と、5〜45 m の距離と部位ごとにお互いが倒すまでの弾数と TTK を並べ、速い方に色を付けます。武器のページの比較からも開けます。",
+      "ko": "무기에 '로드아웃 비교'를 추가했습니다. 나와 상대의 무기와 방어구를 고르면 합계 가격과 5~45m 거리·부위별로 서로 처치까지의 탄 수와 TTK를 나란히 보여 주고, 빠른 쪽에 색을 칠합니다. 무기 페이지의 비교에서도 열 수 있습니다.",
+      "en-GB": "Weapons now have a loadout comparison: pick a weapon and shields for you and your opponent to see the total price and, for each range from 5 to 45 m and each body part, the shots and TTK each side needs, with the faster one coloured. It also opens from a weapon page's comparison.",
+      "zh-TW": "武器新增「裝備組合比較」：選擇自己與對手的武器和護甲，會列出合計價格，以及 5～45 m 各距離與部位雙方擊殺所需的發數與 TTK，較快的一方上色。也可以從武器頁面的比較開啟。"
+    },
+    {
+      "day": "2026-12-18",
+      "kind": "new",
       "pr": [116],
       "ja": "サブ垢の推定に、このサイトが読み終えたプレイヤーの全履歴を材料として足しました。記録に残る最初の試合が最近ならサブ垢寄り、1 年以上前からあれば本垢寄りになり、根拠に日数と試合数が出ます（読み込み中は使いません）。",
       "ko": "부계정 추정에 이 사이트가 다 읽은 플레이어의 전체 기록을 근거로 추가했습니다. 기록상 첫 경기가 최근이면 부계정 쪽, 1년 이상 전부터 있으면 본계정 쪽으로 기울며, 근거에 일수와 경기 수가 표시됩니다(불러오는 중에는 쓰지 않습니다).",

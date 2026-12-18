@@ -7385,6 +7385,25 @@ a.smurf:hover {
   color: var(--win);
   font-weight: 700;
 }
+/* ロードアウト比較（/weapons/loadouts）: 自分と相手の武器とアーマー */
+.loadout-side {
+  display: flex;
+  flex: 1 1 18rem;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.loadout-side legend {
+  margin-bottom: 0.3rem;
+  font-weight: 700;
+}
+.loadout-table td small {
+  margin-left: 0.4rem;
+  color: var(--soft);
+}
 /* マップ（maps.py） */
 .map-grid {
   display: grid;

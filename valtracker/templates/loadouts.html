@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{{ t('ロードアウト比較') }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('武器とアーマーの組み合わせを 2 つ選んで、距離と部位ごとにどちらが先に倒せるかと値段を比べます。') }}{% endblock %}
+{% macro side_form(key, label) -%}
+<fieldset class="loadout-side">
+<legend>{{ label }}</legend>
+<label><span>{{ t('武器') }}</span>
+<select name="{{ key }}">
+<option value="">{{ t('選ぶ') }}</option>
+{% for item in choices %}<option value="{{ item.uuid }}"{% if item.uuid == picked[key] %} selected{% endif %}>{{ item.name }}</option>
+{% endfor %}</select></label>
+<label><span>{{ t('アーマー') }}</span>
+<select name="{{ key }}a">
+{% for value, name, price in armors %}<option value="{{ value }}"{% if value == picked_armor[key] %} selected{% endif %}>{{ name }}</option>
+{% endfor %}</select></label>
+</fieldset>
+{%- endmacro %}
+{% macro kill(cell) -%}
+{{ t('{count} 発', count=cell.shots) }}{% if cell.ms is not none %}<small>{{ cell.ms }} ms</small>{% endif %}
+{%- endmacro %}
+{% block main %}
+<p class="crumb"><a href="{{ url_for('weapons') }}">{{ t('武器') }}</a></p>
+<section class="hero">
+<h1>{{ t('ロードアウト比較') }}</h1>
+<p class="lead">{{ t('武器とアーマーの組み合わせを 2 つ選んで、距離と部位ごとにどちらが先に倒せるかと値段を比べます。')|phrases }}</p>
+</section>
+<form class="skin-form loadout-form" action="{{ url_for('loadouts') }}" method="get">
+{{ side_form('a', t('自分')) }}
+{{ side_form('b', t('対戦相手')) }}
+<button type="submit">{{ t('比べる') }}</button>
+</form>
+{% if mine and theirs %}
+<section aria-labelledby="sum-title">
+<h2 id="sum-title">{{ t('値段と速さ') }}</h2>
+<dl class="numbers">
+<div><dt>{{ t('自分') }}</dt><dd>{{ '{:,}'.format(mine.cost) }}<small>{{ t('クレジット') }}</small></dd></div>
+<div><dt>{{ t('対戦相手') }}</dt><dd>{{ '{:,}'.format(theirs.cost) }}<small>{{ t('クレジット') }}</small></dd></div>
+<div><dt>{{ t('先に倒せる場面') }}</dt><dd>{{ wins.mine }}<small>/ {{ total }}</small></dd></div>
+</dl>
+<p class="note">{{ mine.name }} + {{ mine.armor_name }} · {{ theirs.name }} + {{ theirs.armor_name }}</p>
+</section>
+<section aria-labelledby="duel-title">
+<h2 id="duel-title">{{ t('距離と部位ごとの TTK') }}</h2>
+<div class="table-wrap"><table class="board plain gun-vs loadout-table">
+<thead><tr><th scope="col">{{ t('距離') }}</th><th scope="col">{{ t('部位') }}</th><th scope="col">{{ t('自分が倒す') }}</th><th scope="col">{{ t('相手が倒す') }}</th></tr></thead>
+<tbody>
+{% for row in rows %}{% for cell in row.parts %}<tr>{% if loop.first %}<th scope="rowgroup" rowspan="{{ row.parts|length }}">{{ row.distance }} m</th>{% endif %}<th scope="row">{{ cell.name }}</th><td{% if cell.faster == 'mine' %} class="better"{% endif %}>{{ kill(cell.mine) }}</td><td{% if cell.faster == 'theirs' %} class="better"{% endif %}>{{ kill(cell.theirs) }}</td></tr>
+{% endfor %}{% endfor %}</tbody>
+</table></div>
+<p class="note">{{ t('全弾が同じ部位に当たり、お互い同時に撃ち始めたとき。ショットガンは 1 発の全ペレットが当たったとき。速い方に色。') }}</p>
+</section>
+<p class="meta"><a href="{{ url_for('weapon', uuid=mine.uuid, vs=theirs.uuid) }}">{{ t('武器だけの比較') }} →</a></p>
+{% endif %}
+{% endblock %}
