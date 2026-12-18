@@ -3,6 +3,15 @@
     {
       "day": "2026-12-18",
       "kind": "new",
+      "pr": [118],
+      "ja": "欲しいリストのスキンが今日のストアに出ていると、トップページにストアへのリンク付きで出るようにしました。PC アプリは起動時と毎日 9:00 のストア更新のあとにストアを確かめ、出ていれば Windows の通知で知らせます（1 日 1 回。欲しいリストが空なら確かめません）。",
+      "ko": "위시리스트의 스킨이 오늘 상점에 나오면 첫 페이지에 상점 링크와 함께 표시됩니다. PC 앱은 시작할 때와 매일 오전 9시(일본 시간) 상점이 바뀐 뒤 상점을 확인하고, 나와 있으면 Windows 알림으로 알려 줍니다(하루 1번. 위시리스트가 비어 있으면 확인하지 않습니다).",
+      "en-GB": "When a skin on your wishlist is in today's store, the front page now says so with a link to the store. The PC app checks the store when it starts and after the daily reset (09:00 Japan time) and shows a Windows notification when one is there (once a day; it does not check while the wishlist is empty).",
+      "zh-TW": "願望清單中的造型出現在今天的商店時，首頁會顯示並附上商店連結。PC 應用程式會在啟動時與每天 9:00（日本時間）商店更新後檢查商店，有的話以 Windows 通知告知（一天一次；願望清單為空時不檢查）。"
+    },
+    {
+      "day": "2026-12-18",
+      "kind": "new",
       "pr": [117],
       "ja": "武器に「ロードアウト比較」を足しました。自分と相手の武器とアーマーを選ぶと、合計の値段と、5〜45 m の距離と部位ごとにお互いが倒すまでの弾数と TTK を並べ、速い方に色を付けます。武器のページの比較からも開けます。",
       "ko": "무기에 '로드아웃 비교'를 추가했습니다. 나와 상대의 무기와 방어구를 고르면 합계 가격과 5~45m 거리·부위별로 서로 처치까지의 탄 수와 TTK를 나란히 보여 주고, 빠른 쪽에 색을 칠합니다. 무기 페이지의 비교에서도 열 수 있습니다.",

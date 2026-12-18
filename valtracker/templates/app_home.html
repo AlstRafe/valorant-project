@@ -7,6 +7,7 @@
 <section class="app-home" aria-labelledby="home-title">
 <h1 id="home-title">{% if me and me.linked and me.name %}{{ me.name }}<span class="tag">#{{ me.tag }}</span>{% else %}{{ site_name }}{% endif %}</h1>
 {% include "_accounts.html" %}
+{% include "_wish.html" %}
 {% if no_key %}<p class="app-update first-key"><strong>{{ t('HenrikDev の API キーが未設定です。') }}</strong> {{ t('プレイヤー検索に必要です（無料）。ライブ・ストア・所持品はキーなしで使えます。') }} <a href="{{ url_for('settings') }}">{{ t('キーを設定') }}</a></p>
 {% endif %}<form class="search" action="{{ url_for('search') }}" method="get" role="search">
 <label for="q" class="sr">{{ t('Riot ID') }}</label>

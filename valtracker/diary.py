@@ -52,11 +52,14 @@ class Diary:
             if account and not self.store.load().get("account"):
                 self.store.save(account=account)
 
-    def note(self, day: str, daily: list[dict], night: list[dict] | None, account: str = "") -> None:
-        """``account``（puuid）のその日のストアを残す: ``[{"uuid", "price"}]``（ナイトマーケットは ``"discount"`` も）。"""
+    def note(
+        self, day: str, daily: list[dict], night: list[dict] | None, account: str = "", wanted: list[str] | None = None
+    ) -> None:
+        """``account``（puuid）のその日のストアを残す: ``[{"uuid", "price"}]``（ナイトマーケットは ``"discount"`` も）。
+        ``wanted``: そのストアに出ていた、ほしいスキン（持っていないもの）の uuid（トップのお知らせ、wishes.py）。"""
         if not daily:
             return
-        entry = {"daily": daily, **({"night": night} if night else {})}
+        entry = {"daily": daily, **({"night": night} if night else {}), **({"wanted": wanted} if wanted else {})}
         with self._lock:
             days = self._days(account)
             if days.get(day) == entry:

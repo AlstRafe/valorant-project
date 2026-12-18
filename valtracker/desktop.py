@@ -46,7 +46,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from valtracker import NAME, create_app, i18n, jumplist, pc, release, tray, update
+from valtracker import NAME, create_app, i18n, jumplist, pc, release, tray, update, wishes
 from valtracker.localclient import LocalClient, moment
 
 #: 起動の時間を測る基準（このモジュールを読んだ時刻。ビルドしたアプリではほぼプロセスの開始）。
@@ -1231,6 +1231,15 @@ def main(argv: list[str] | None = None) -> int:
     local.start()
     if not args.check:
         look_for_updates(app, stopping)
+        shop_page = (IDENTITY.mount if IDENTITY is not None else "") + "/shop"
+        wishes.Watch(
+            app,
+            folder,
+            lambda found: notify(
+                said(wishes.TITLE), said(wishes.TEXT, skins=said("、").join(found)), shop_page, kind="shop"
+            ),
+            dialog_lang,
+        ).start(stopping)
         update.clean(folder, home)
     print(f"{NAME}: {base}/ (data: {folder})", flush=True)
     try:

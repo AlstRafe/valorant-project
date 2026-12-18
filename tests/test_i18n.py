@@ -5,7 +5,7 @@ import re
 import unittest
 from pathlib import Path
 
-from valtracker import analysis, checkup, crosshair, desktop, i18n, insights, smurf, weapons
+from valtracker import analysis, checkup, crosshair, desktop, i18n, insights, smurf, weapons, wishes
 from valtracker.collection import TABS
 from valtracker.compare import LINES
 from valtracker.live import STATE_WORDS
@@ -63,6 +63,7 @@ def used_texts() -> set[str]:
     found.update(RIOT_FAILURES.values())
     found.add(MATCH_NOT_FOUND)
     found.update(desktop.DIALOGS)
+    found.update((wishes.TITLE, wishes.TEXT))
     found.update(TABS.values())
     found.update(STATE_WORDS.values())
     found.update(EQUIP_SAID.values())
