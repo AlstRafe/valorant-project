@@ -74,6 +74,7 @@ def used_texts() -> set[str]:
     for words in (weapons.CATEGORY_NAMES, weapons.WALLS, weapons.ALTS, weapons.FEATURES, weapons.MODES):
         found.update(words.values())
     found.update(name for _, name in weapons.PARTS)
+    found.update(name for name, _ in weapons.ARMORS.values())
     return found
 
 

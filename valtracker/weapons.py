@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import math
 
-from flask import Flask, abort, current_app, g, render_template, request, url_for
+from flask import Flask, abort, current_app, g, make_response, render_template, request, url_for
 
 from valtracker.util import as_dict
 from valtracker.views import tr
@@ -33,6 +33,10 @@ ALTS = {"ADS": "覗き込み", "Shotgun": "散弾", "AirBurst": "エアバース
 FEATURES = {"ROFIncrease": "撃ち続けると連射が上がる", "DualZoom": "2 段階ズーム", "Silenced": "サイレンサー付き"}
 MODES = {"SemiAutomatic": "セミオート"}
 PARTS = (("head", "頭"), ("body", "体"), ("leg", "脚"))
+#: ロードアウト比較で選べるアーマー: 増える体力 -> (名前, 値段)。値段は今のゲームのストアどおり。
+ARMORS = {0: ("アーマーなし", 0), 25: ("ライトアーマー", 400), 50: ("ヘビーアーマー", 1000)}
+#: ロードアウト比較で TTK を並べる距離（m）。
+DISTANCES = (5, 15, 25, 35, 45)
 
 
 def _number(value: float) -> str:
@@ -229,10 +233,105 @@ def _weapon_page(uuid: str) -> dict:
             if item["uuid"] != uuid
         ],
         "skins_url": url_for("skins", weapon=uuid),
+        "loadout_url": url_for("loadouts", a=uuid, b=rival["uuid"]) if rival else url_for("loadouts", a=uuid),
+    }
+
+
+def damage_at(weapon: dict, distance: float) -> dict | None:
+    """``distance`` m での 1 発（ショットガンは全ペレット）のダメージ ``{"head", "body", "leg"}``。距離の表が無ければ None。
+    最後の帯より遠いときは最後の帯の値（ゲームでもそれ以上は落ちない）。"""
+    stats = as_dict(weapon.get("stats"))
+    ranges = [item for item in stats.get("ranges") or [] if isinstance(item, (list, tuple)) and len(item) == 5]
+    if not ranges:
+        return None
+    pellets = max(1, int(stats.get("shotgunPelletCount") or 1))
+    band = next((item for item in ranges if item[0] <= distance < item[1]), ranges[-1])
+    return {part: float(band[index]) * pellets for index, (part, _) in enumerate(PARTS, start=2)}
+
+
+def _side(weapon: dict, armor: int) -> dict:
+    """ロードアウト比較の片方: 武器とアーマーの名前と合計の値段。"""
+    name, price = ARMORS[armor]
+    cost = int(weapon.get("cost") or 0)
+    return {
+        "uuid": weapon["uuid"],
+        "name": str(weapon.get("displayName") or ""),
+        "icon": str(weapon.get("displayIcon") or ""),
+        "armor": armor,
+        "armor_name": tr(name),
+        "cost": cost + price,
+        "rate": float(as_dict(weapon.get("stats")).get("fireRate") or 0),
+    }
+
+
+def duel(mine: dict, mine_armor: int, theirs: dict, theirs_armor: int) -> list[dict]:
+    """距離・部位ごとに、お互いが相手を倒すまでの弾数と TTK。``faster``: "mine"/"theirs"/""（同じかわからない）。"""
+    rows = []
+    for distance in DISTANCES:
+        mine_hit, theirs_hit = damage_at(mine, distance), damage_at(theirs, distance)
+        if mine_hit is None or theirs_hit is None:
+            continue
+        parts = []
+        for part, name in PARTS:
+            cells = []
+            for hit, rate, health in (
+                (mine_hit, float(as_dict(mine.get("stats")).get("fireRate") or 0), 100 + theirs_armor),
+                (theirs_hit, float(as_dict(theirs.get("stats")).get("fireRate") or 0), 100 + mine_armor),
+            ):
+                count = shots(health, hit[part])
+                cells.append({"shots": count, "ms": ttk(count, rate)})
+            left, right = cells[0]["ms"], cells[1]["ms"]
+            faster = ""
+            if left is not None and right is not None and left != right:
+                faster = "mine" if left < right else "theirs"
+            parts.append({"part": part, "name": tr(name), "mine": cells[0], "theirs": cells[1], "faster": faster})
+        rows.append({"distance": distance, "parts": parts})
+    return rows
+
+
+def _armor(value: str) -> int:
+    try:
+        number = int(value)
+    except ValueError:
+        return 50
+    return number if number in ARMORS else 50
+
+
+def _loadout_page() -> dict:
+    weapons = _arsenal()
+    by_id = {item["uuid"]: item for item in weapons}
+    args = request.args
+    mine = by_id.get(args.get("a", "").lower()[:40])
+    theirs = by_id.get(args.get("b", "").lower()[:40])
+    mine_armor, theirs_armor = _armor(args.get("aa", "50")), _armor(args.get("ba", "50"))
+    rows = duel(mine, mine_armor, theirs, theirs_armor) if mine and theirs else []
+    wins = {"mine": 0, "theirs": 0}
+    for row in rows:
+        for cell in row["parts"]:
+            if cell["faster"]:
+                wins[cell["faster"]] += 1
+    return {
+        "choices": [{"uuid": item["uuid"], "name": str(item.get("displayName") or "")} for item in weapons],
+        "armors": [(key, tr(name), price) for key, (name, price) in ARMORS.items()],
+        "mine": _side(mine, mine_armor) if mine else None,
+        "theirs": _side(theirs, theirs_armor) if theirs else None,
+        "picked": {"a": mine["uuid"] if mine else "", "b": theirs["uuid"] if theirs else ""},
+        "picked_armor": {"a": mine_armor, "b": theirs_armor},
+        "rows": rows,
+        "wins": wins,
+        "total": sum(len(row["parts"]) for row in rows),
     }
 
 
 def register(app: Flask) -> None:
+    @app.get("/weapons/loadouts")
+    def loadouts():
+        response = make_response(render_template("loadouts.html", **_loadout_page()))
+        if request.args:
+            # 組み合わせは無数にあるので、選んだあとのページは検索に載せない
+            response.headers["X-Robots-Tag"] = "noindex"
+        return response
+
     @app.get("/weapons")
     def weapons():
         return render_template("weapons.html", **_list_page())

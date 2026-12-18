@@ -137,6 +137,40 @@ class GameDataPagesTest(unittest.TestCase):
         self.page(f"/weapons/{KNIFE}", 404)
         self.page("/weapons/nothing", 404)
 
+    def test_a_loadout_comparison_with_shields_and_ranges(self):
+        text = self.page("/weapons/loadouts")
+        self.assertIn("ロードアウト比較", text)
+        self.assertNotIn("loadout-table", text, "nothing to compare yet")
+        answer = self.client.get(f"/weapons/loadouts?a={VANDAL}&aa=50&b={JUDGE}&ba=0", environ_base=VISITOR)
+        self.assertEqual(answer.headers.get("X-Robots-Tag"), "noindex")
+        text = answer.get_data(as_text=True)
+        self.assertIn("loadout-table", text)
+        self.assertIn("3,900", text, "vandal 2,900 + heavy 1,000")
+        self.assertIn("1,850", text, "the judge with no shields")
+        self.assertIn("5 m", text)
+        self.assertIn("45 m", text)
+        self.assertIn('class="better"', text)
+        self.assertIn(f"/weapons/loadouts?a={VANDAL}&amp;b={JUDGE}", self.page(f"/weapons/{VANDAL}?vs={JUDGE}"))
+        broken = self.page(f"/weapons/loadouts?a={VANDAL}&aa=x&b=nothing&ba=999")
+        self.assertNotIn("loadout-table", broken)
+        self.client.set_cookie("lang", "en-GB")
+        self.assertIn("Loadout comparison", self.page(f"/weapons/loadouts?a={VANDAL}&b={JUDGE}"))
+
+    def test_a_duel_counts_shots_against_each_side_shields(self):
+        rifle = {"cost": 2900, "stats": {"fireRate": 10, "ranges": [[0, 50, 160, 40, 34]]}}
+        pistol = {"cost": 0, "stats": {"fireRate": 5, "ranges": [[0, 30, 78, 26, 22], [30, 50, 66, 22, 18.7]]}}
+        with self.app.test_request_context():
+            self.app.preprocess_request()
+            rows = weapons.duel(rifle, 0, pistol, 50)
+        self.assertEqual([row["distance"] for row in rows], list(weapons.DISTANCES))
+        body = rows[0]["parts"][1]
+        self.assertEqual(body["mine"], {"shots": 4, "ms": 300}, "150 health against 40")
+        self.assertEqual(body["theirs"], {"shots": 4, "ms": 600}, "100 health against 26")
+        self.assertEqual(body["faster"], "mine")
+        self.assertEqual(weapons.damage_at(pistol, 35)["body"], 22, "the far band")
+        self.assertEqual(weapons.damage_at(pistol, 80)["body"], 22, "past the last band")
+        self.assertIsNone(weapons.damage_at({"stats": {}}, 5))
+
     def test_one_download_of_the_weapons_feeds_both_lists(self):
         self.page("/weapons")
         content = self.app.config["VAL_CONTENT"]
