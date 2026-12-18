@@ -127,6 +127,57 @@ class DiaryTest(unittest.TestCase):
         self.assertIn("SUMMARY:The VALORANT store has reset", text)
         self.assertIn('href="/shop/reminder.ics"', self.page("/shop", environ_base=VISITOR))
 
+    # ほしいスキンの入荷: トップのお知らせ（日記から）と PC アプリの通知（wishes.Watch）
+
+    def want(self, skin: str, on: bool = True) -> None:
+        self.client.post(f"/skins/{skin}/want", data={"csrf": self.token(), "on": "1" if on else "0"})
+
+    def test_the_top_page_says_a_wanted_skin_is_in_the_store(self):
+        self.link()
+        self.want(KNIFE)
+        self.assertNotIn("wish-note", self.page("/"), "the store was not read today yet")
+        self.page("/shop")
+        text = self.page("/")
+        self.assertIn('class="app-update wish-note"', text)
+        self.assertIn("レイヴァー ナイフ", text)
+        self.assertIn('href="/shop"', text)
+        self.assertNotIn("wish-note", self.page("/", environ_base=VISITOR))
+        self.want(PRIME)
+        self.page("/shop")
+        self.assertNotIn("プライム", self.page("/").split("wish-note")[1].split("</p>")[0], "owned: not wanted")
+        self.want(KNIFE, False)
+        self.assertNotIn("wish-note", self.page("/"), "taken off the wish list")
+
+    def test_the_app_toasts_once_a_day(self):
+        from valtracker import wishes
+
+        self.link()
+        told = []
+        watch = wishes.Watch(self.app, self.folder, told.append, lambda: "ja")
+        wait = watch.look()
+        self.assertEqual(told, [], "an empty wish list reads nothing")
+        self.assertLessEqual(wait, 86400 + wishes.AFTER_RESET)
+        self.want(KNIFE)
+        watch.look()
+        self.assertEqual(told, [["レイヴァー ナイフ"]])
+        self.assertIn("wish-note", self.page("/"), "the app's reading is noted too")
+        watch.look()
+        self.assertEqual(len(told), 1, "once a day and account")
+        self.assertEqual(len(json.loads((self.folder / "told.json").read_text(encoding="utf-8"))["days"]), 1)
+
+    def test_the_app_tries_again_later_when_the_store_cannot_be_read(self):
+        from valtracker import wishes
+        from valtracker.riot import RiotError
+
+        self.link()
+        self.want(KNIFE)
+        told = []
+        watch = wishes.Watch(self.app, self.folder, told.append, lambda: "ja")
+        with mock.patch.object(self.app.config["VAL_RIOT"], "shop", side_effect=RiotError("down")):
+            self.assertEqual(watch.look(), wishes.AGAIN)
+        self.assertEqual(told, [])
+        self.assertFalse((self.folder / "told.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

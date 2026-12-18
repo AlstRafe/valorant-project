@@ -1,0 +1,3 @@
+{#- 持ち主: 今日のストアにほしいスキンが出ている（wishes.py。日記から、ストアは読み直さない）。 -#}
+{% if wish %}<p class="app-update wish-note" role="status"><strong>{{ t('ほしいスキンがストアに出ています') }}</strong> {{ wish|join(t('、')) }} <a href="{{ url_for('shop') }}">{{ t('ストアを見る') }}</a></p>
+{% endif %}

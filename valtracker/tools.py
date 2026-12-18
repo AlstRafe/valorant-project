@@ -10,7 +10,7 @@ from datetime import UTC, datetime
 
 from flask import Flask, abort, current_app, g, jsonify, make_response, redirect, render_template, request, url_for
 
-from valtracker import changes, economy, i18n, queues, security, shared_url
+from valtracker import changes, economy, i18n, queues, security, shared_url, wishes
 from valtracker import crosshair as crosshairs
 from valtracker import shop as store
 from valtracker.activity import BANDS, ENOUGH, FEW, LINE_QUEUES, RANKS_ENOUGH, WINDOW_DAYS
@@ -484,22 +484,8 @@ def _diary(own: dict) -> None:
     diary = current_app.config["VAL_DIARY"]
     account = current_app.config["VAL_RIOT"].me()  # ストアはアカウントごとなので、日付もアカウントごと
     now = time.time()
+    own["wanted"] = wishes.note(diary, own, account, now)
     day = store_day(own["daily_until"], now)
-    diary.note(
-        day,
-        [{"uuid": item["skin"], "price": item.get("price") or 0} for item in own["daily"] if item.get("skin")],
-        [
-            {"uuid": item["skin"], "price": item.get("price") or 0, "discount": item.get("discount") or 0}
-            for item in own["night"] or []
-            if item.get("skin")
-        ],
-        account,
-    )
-    wants = set(diary.wants())
-    shown = own["daily"] + (own["night"] or []) + [thing for bundle in own["bundles"] for thing in bundle["items"]]
-    for item in shown:
-        item["wanted"] = bool(item.get("skin")) and item["skin"] in wants and not item.get("owned")
-    own["wanted"] = list(dict.fromkeys(item["name"] for item in shown if item["wanted"]))
     own["streak"] = diary.streak(day, account)
     # ゲームがまだ見せていないナイトマーケットのカードは、めくるまで伏せる（app.js が覚える）
     own["night_key"] = day

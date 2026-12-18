@@ -10,6 +10,7 @@
 <section class="opening" aria-labelledby="top-title">
 <div class="opening-in">
 <div class="notice-box" data-load="{{ url_for('status_notice') }}" data-quiet hidden></div>
+{% include "_wish.html" %}
 <h1 id="top-title"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h6l6 13 6-13h6L19 27h-6z"/></svg>{{ site_name }}</h1>
 <p class="lead">{{ t('Riot ID（名前#タグ）を入れると、ランク、最近の試合、エージェント別・マップ別の成績が出ます。一度読んだ試合は消さずに残すので、通算の数字も見られます。')|phrases }}</p>
 {% if no_key %}<p class="app-update first-key"><strong>{{ t('HenrikDev の API キーが未設定です。') }}</strong> {{ t('プレイヤー検索に必要です（無料）。ライブ・ストア・所持品はキーなしで使えます。') }} <a href="{{ url_for('settings') }}">{{ t('キーを設定') }}</a></p>

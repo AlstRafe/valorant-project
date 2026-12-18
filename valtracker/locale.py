@@ -1818,6 +1818,17 @@ TEXTS = {
         "en-GB": "{state} ({map})",
         "zh-TW": "{state}（{map}）",
     },
+    "ほしいスキンがストアに出ています": {
+        "ko": "원하는 스킨이 상점에 나왔습니다",
+        "en-GB": "A skin on your wishlist is in your store",
+        "zh-TW": "願望清單中的造型出現在商店了",
+    },
+    "{skins}。押すとストアを開きます。": {
+        "ko": "{skins}. 누르면 상점을 엽니다.",
+        "en-GB": "{skins}. Click to open the store.",
+        "zh-TW": "{skins}。點一下開啟商店。",
+    },
+    "ストアを見る": {"ko": "상점 보기", "en-GB": "Open the store", "zh-TW": "查看商店"},
     "、": {
         "ko": ", ",
         "en-GB": ", ",

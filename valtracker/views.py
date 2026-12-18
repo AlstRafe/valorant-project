@@ -29,7 +29,7 @@ from flask import (
 
 from valtracker import archive as archive_module
 from valtracker import collection as owned_items
-from valtracker import habits, heatmap, i18n, insights, pc, pdmatch, release, score, security, smurf, stats
+from valtracker import habits, heatmap, i18n, insights, pc, pdmatch, release, score, security, smurf, stats, wishes
 from valtracker import rounds as rounds_module
 from valtracker.activity import BANDS, LINE_QUEUES, LINE_STATS, RANKS_ENOUGH
 from valtracker.content import todays_tier
@@ -1509,13 +1509,25 @@ def _no_key() -> bool:
     return security.is_owner() and not current_app.config["VAL_SETTINGS"].henrik_key()
 
 
+def _wish() -> list[str]:
+    """持ち主: 今日のストア（日記に残したもの）に出ているほしいスキンの名前。ストアは読み直さない。"""
+    if not security.is_owner():
+        return []
+    try:
+        account = current_app.config["VAL_RIOT"].me()
+    except RiotError, OSError:
+        return []
+    found = wishes.in_diary(current_app.config["VAL_DIARY"], account, wishes.today(time.time()))
+    return wishes.names(found, current_app.config["VAL_CONTENT"], g.lang)
+
+
 def register(app: Flask) -> None:
     @app.get("/")
     def top():
         # PC アプリの持ち主: 宣伝のページではなく、自分のアカウント・ゲームの状態・フレンドのホーム（app_home.html）
         if current_app.config["VAL_LOCAL"] is not None and security.is_owner():
-            return render_template("app_home.html", me=_me(), no_key=_no_key())
-        return render_template("home.html", query="", problem="", me=_me(), no_key=_no_key())
+            return render_template("app_home.html", me=_me(), no_key=_no_key(), wish=_wish())
+        return render_template("home.html", query="", problem="", me=_me(), no_key=_no_key(), wish=_wish())
 
     @app.get("/search")
     def search():
