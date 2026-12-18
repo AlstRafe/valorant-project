@@ -786,6 +786,22 @@
         game.hidden = Boolean(only && only.checked && !any);
       });
       if (only) only.parentNode.parentNode.hidden = names.length === 0;
+      // お気に入りチームの試合だけのカレンダー（/esports/calendar.ics?team=…）
+      var cal = document.querySelector(".fav-cal");
+      if (cal) {
+        cal.hidden = names.length === 0;
+        cal.href =
+          cal.href.split("?")[0] +
+          (names.length
+            ? "?" +
+              names
+                .slice(0, 20)
+                .map(function (name) {
+                  return "team=" + encodeURIComponent(name);
+                })
+                .join("&")
+            : "");
+      }
     }
     list.addEventListener("click", function (e) {
       var star = e.target.closest ? e.target.closest(".star") : null;

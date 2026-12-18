@@ -176,6 +176,41 @@ class WorldTest(unittest.TestCase):
         self.assertEqual(text.count("Paper Rex"), whole.count("Paper Rex"), "each match once")
         self.assertTrue(any("league=vct-international," in url for url, _ in self.fetch.asked))
 
+    def test_esports_calendar_of_upcoming_matches(self):
+        answer = self.client.get("/esports/calendar.ics")
+        self.assertEqual(answer.status_code, 200)
+        self.assertTrue(answer.headers["Content-Type"].startswith("text/calendar"))
+        self.assertEqual(answer.headers["X-Robots-Tag"], "noindex")
+        text = answer.get_data(as_text=True)
+        self.assertTrue(text.startswith("BEGIN:VCALENDAR\r\n"))
+        self.assertTrue(text.endswith("END:VCALENDAR\r\n"))
+        self.assertEqual(text.count("BEGIN:VEVENT"), 2, "in progress and upcoming, not the finished one")
+        self.assertIn("DTSTART:20261107T080000Z", text)
+        self.assertIn("DURATION:PT3H", text, "Bo3")
+        self.assertIn("Sentinels vs Cloud9", text)
+        self.assertNotIn("ZETA DIVISION", text)
+        self.assertTrue(all(len(line.encode()) <= 75 for line in text.split("\r\n")), "folded lines")
+        again = self.client.get("/esports/calendar.ics").get_data(as_text=True)
+        uids = [line for line in text.split("\r\n") if line.startswith("UID:")]
+        self.assertEqual(uids, [line for line in again.split("\r\n") if line.startswith("UID:")], "stable UIDs")
+        only = self.client.get("/esports/calendar.ics?team=cloud9").get_data(as_text=True)
+        self.assertEqual(only.count("BEGIN:VEVENT"), 1, "a team, any case")
+        self.assertIn("cloud9", only.split("X-WR-CALNAME:")[1].split("\r\n")[0])
+        self.assertEqual(
+            self.client.get("/esports/calendar.ics?league=vct_pacific").get_data(as_text=True).count("BEGIN:VEVENT"), 1
+        )
+        self.assertNotIn("BEGIN:VEVENT", self.client.get("/esports/calendar.ics?league=nothing").get_data(as_text=True))
+        text = self.page("/esports")
+        self.assertIn('href="/esports/calendar.ics"', text)
+        self.assertIn('class="fav-cal"', text)
+        self.assertNotIn("calendar.ics", self.page("/esports?show=results"))
+
+    def test_esports_calendar_when_no_schedule_can_be_read(self):
+        self.failing("/v1/esports/schedule", status=500)
+        answer = self.client.get("/esports/calendar.ics")
+        self.assertEqual(answer.status_code, 503)
+        self.assertEqual(answer.headers["Retry-After"], "1800")
+
     def test_esports_schedule_and_results(self):
         text = self.page("/esports")
         self.assertIn("1 試合中", text)

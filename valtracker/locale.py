@@ -851,6 +851,18 @@ TEXTS = {
         "zh-TW": "例：更新、特務",
     },
     "未定": {"ko": "미정", "en-GB": "TBD", "zh-TW": "未定"},
+    "カレンダーに追加": {"ko": "캘린더에 추가", "en-GB": "Add to calendar", "zh-TW": "加入行事曆"},
+    "お気に入りチームの試合だけカレンダーに追加": {
+        "ko": "즐겨찾는 팀 경기만 캘린더에 추가",
+        "en-GB": "Add only your favourite teams' matches to a calendar",
+        "zh-TW": "只把收藏隊伍的比賽加入行事曆",
+    },
+    "リンクのアドレスをカレンダーアプリの「URL で追加」に貼ると、新しい試合も自動で入ります。": {
+        "ko": "링크 주소를 캘린더 앱의 'URL로 추가'에 붙여 넣으면 새 경기도 자동으로 들어갑니다.",
+        "en-GB": "Paste the link's address into your calendar app's 'add by URL' and new matches are added automatically.",
+        "zh-TW": "把連結的網址貼到行事曆應用程式的「以網址新增」，新的比賽也會自動加入。",
+    },
+    "VALORANT eスポーツ": {"ko": "VALORANT e스포츠", "en-GB": "VALORANT esports", "zh-TW": "VALORANT 電競"},
     "お気に入りチームのみ": {"ko": "즐겨찾는 팀만", "en-GB": "My teams only", "zh-TW": "只看我的最愛隊伍"},
     "大会": {
         "ko": "대회",

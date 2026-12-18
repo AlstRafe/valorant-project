@@ -5,15 +5,17 @@ eスポーツの予定と結果（/esports。予定は Riot の eスポーツサ
 
 from __future__ import annotations
 
+import hashlib
+import time
 from datetime import UTC, datetime
 
-from flask import Flask, current_app, g, render_template, request, url_for
+from flask import Flask, current_app, g, make_response, render_template, request, url_for
 
-from valtracker import security
+from valtracker import security, shared_url
 from valtracker.activity import BANDS, FEW, WINDOW_DAYS
 from valtracker.henrik import HenrikError
 from valtracker.riotweb import RiotWebError
-from valtracker.tools import moment_info
+from valtracker.tools import _ics, moment_info
 from valtracker.util import as_dict, as_list
 from valtracker.views import QUEUES, band_name, failure_info, tr
 
@@ -34,6 +36,12 @@ NEWS_SHOWN = 60
 SHOWS = ("upcoming", "results")
 #: 結果・予定を出す最大数。
 GAMES_SHOWN = 80
+#: カレンダー（/esports/calendar.ics）: 選べるチームの数、チーム名の長さ、カレンダーアプリが読み直す間隔の目安（秒）。
+CALENDAR_TEAMS = 20
+TEAM_NAME_MAX = 60
+CALENDAR_REFRESH = 3 * 3600
+#: Bo1 の 1 試合の長さの目安（時間）。BoN は N 倍（カレンダーの枠の長さだけに使う）。
+HOURS_A_MAP = 1
 
 
 #: エージェントの数字を集めるキュー（5 人チームで勝ち負けがあるもの）。
@@ -286,6 +294,101 @@ def _esports_page() -> tuple[dict, int]:
     return values, 200
 
 
+def _upcoming() -> list:
+    """これからの試合と進行中の試合（Riot 公式の一覧、だめなら HenrikDev）。読めなければ HenrikError / RiotWebError。"""
+    try:
+        found = current_app.config["VAL_RIOT_WEB"].esports(g.lang)
+    except RiotWebError:
+        found, _ = current_app.config["VAL_HENRIK"].esports()
+    return [item for item in found if item["state"] != "completed" and item["at"]]
+
+
+def _ics_time(at: str) -> str | None:
+    try:
+        moment = datetime.fromisoformat(at.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if moment.tzinfo is None:
+        moment = moment.replace(tzinfo=UTC)
+    return moment.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+
+
+def calendar(games: list, name: str, now: float) -> str:
+    """試合の予定の iCalendar（RFC 5545）。UID は大会・チーム・開始時刻から作る（読み直しても同じ予定のまま）。"""
+    stamp = datetime.fromtimestamp(now, UTC).strftime("%Y%m%dT%H%M%SZ")
+    lines = [
+        "BEGIN:VCALENDAR",
+        "VERSION:2.0",
+        "PRODID:-//VAL Tracker//Esports//EN",
+        "CALSCALE:GREGORIAN",
+        "METHOD:PUBLISH",
+        "X-WR-CALNAME:" + _ics(name),
+        f"REFRESH-INTERVAL;VALUE=DURATION:PT{CALENDAR_REFRESH // 3600}H",
+        f"X-PUBLISHED-TTL:PT{CALENDAR_REFRESH // 3600}H",
+    ]
+    for game in games:
+        start = _ics_time(game["at"])
+        if start is None:
+            continue
+        names = [team["name"] for team in game["teams"]]
+        title = " vs ".join(names)
+        where = " · ".join(part for part in (game["league"]["name"], game["tournament"]) if part)
+        about = where + (f" · Bo{game['best_of']}" if game["best_of"] else "")
+        key = hashlib.sha256("|".join([game["league"]["id"], start, *sorted(names)]).encode()).hexdigest()[:24]
+        lines += [
+            "BEGIN:VEVENT",
+            f"UID:{key}@val-tracker-esports",
+            "DTSTAMP:" + stamp,
+            "DTSTART:" + start,
+            f"DURATION:PT{HOURS_A_MAP * max(1, game['best_of'])}H",
+            "SUMMARY:" + _ics(f"{title} ({game['league']['name']})" if game["league"]["name"] else title),
+            "DESCRIPTION:" + _ics(about + "\n" + shared_url("esports")),
+            "URL:" + shared_url("esports"),
+            "TRANSP:TRANSPARENT",
+            "END:VEVENT",
+        ]
+    lines.append("END:VCALENDAR")
+    # 1 行 75 オクテットまで（RFC 5545 3.1）: 長い行は折り返す
+    folded = []
+    for line in lines:
+        data = line.encode()
+        while len(data) > 75:
+            cut = 75
+            while cut > 0 and (data[cut] & 0xC0) == 0x80:  # UTF-8 の文字の途中で切らない
+                cut -= 1
+            folded.append(data[:cut].decode())
+            data = b" " + data[cut:]
+        folded.append(data.decode())
+    return "\r\n".join(folded) + "\r\n"
+
+
+def _calendar_response():
+    league = request.args.get("league", "").lower()[:60]
+    teams = [name[:TEAM_NAME_MAX] for name in request.args.getlist("team") if name.strip()][:CALENDAR_TEAMS]
+    try:
+        games = _upcoming()
+    except HenrikError, RiotWebError:
+        response = make_response("", 503)
+        response.headers["Retry-After"] = "1800"
+        return response
+    if league:
+        games = [item for item in games if item["league"]["id"] == league]
+    if teams:
+        wanted = {name.casefold() for name in teams}
+        games = [item for item in games if any(team["name"].casefold() in wanted for team in item["teams"])]
+    name = tr("VALORANT eスポーツ")
+    if teams:
+        name += " · " + ", ".join(teams[:3]) + (" …" if len(teams) > 3 else "")
+    elif league:
+        name += " · " + next((item["league"]["name"] for item in games if item["league"]["name"]), league)
+    response = make_response(calendar(games, name, time.time()))
+    response.headers["Content-Type"] = "text/calendar; charset=utf-8"
+    response.headers["Content-Disposition"] = 'inline; filename="valorant-esports.ics"'
+    response.headers["Cache-Control"] = f"public, max-age={CALENDAR_REFRESH // 6}"
+    response.headers["X-Robots-Tag"] = "noindex"
+    return response
+
+
 def register(app: Flask) -> None:
     @app.get("/news")
     def news():
@@ -300,3 +403,8 @@ def register(app: Flask) -> None:
     def esports():
         values, code = _esports_page()
         return render_template("esports.html", **values), code
+
+    @app.get("/esports/calendar.ics")
+    def esports_calendar():
+        """これからの試合をカレンダーアプリに（リーグ ``league``、チーム ``team``（いくつでも）で絞る）。"""
+        return _calendar_response()
