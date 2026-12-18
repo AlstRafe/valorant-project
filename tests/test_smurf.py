@@ -71,6 +71,27 @@ class SmurfTest(unittest.TestCase):
         self.assertEqual((alone["kind"], alone["sure"]), ("main", "low"))
         self.assertEqual(alone["signs"][0]["words"], (smurf.ACTS_SOME, {"count": 10}))
 
+    def test_match_history(self):
+        """読み終えた全履歴が新しいほどサブ垢寄り、古いほど本垢寄り。読み途中や少ない試合では使わない。"""
+        plain = guess(18, None, acts=3)
+        fresh = guess(18, None, acts=3, history=(12, 40))
+        old = guess(18, None, acts=3, history=(800, 400))
+        self.assertGreater(fresh["percent"], plain["percent"])
+        self.assertLess(old["percent"], plain["percent"])
+        self.assertIn(((smurf.HISTORY_NEW, {"days": 12, "count": 40})), [sign["words"] for sign in fresh["signs"]])
+        self.assertIn(((smurf.HISTORY_OLD, {"days": 800, "count": 400})), [sign["words"] for sign in old["signs"]])
+        self.sums(fresh)
+        reading = guess(18, None, acts=3, history=(-1, 0))
+        self.assertEqual(reading["percent"], plain["percent"])
+        self.assertIn((smurf.HISTORY_READING, {}), reading["unused"])
+        self.assertEqual(guess(18, None, acts=3, history=(5, 3))["percent"], plain["percent"], "too few matches")
+        with_level = guess(18, 80, acts=3, history=(12, 40))
+        self.assertLess(
+            with_level["percent"] - guess(18, 80, acts=3)["percent"],
+            fresh["percent"] - plain["percent"],
+            "the level already says how old the account is",
+        )
+
     def test_points_always_add_up(self):
         for tier in (3, 9, 12, 15, 21, 25):
             for level in (None, 20, 45, 90, 180, 400):

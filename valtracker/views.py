@@ -904,6 +904,7 @@ def player_page(
         summary.get("win_rate") if summary else None,
         scores["value"] if scores else None,
         scores["games"] if scores else 0,
+        history=_history(puuid),
     )
     if summary:
         summary["score"] = scores
@@ -953,6 +954,22 @@ def player_page(
         "problem": "",
         "settings_link": False,
     }, 200
+
+
+def _history(puuid: str) -> tuple[int, int] | None:
+    """サブ垢の推定用の、このサイトが残しているプレイヤーの全履歴（archive.py）: （一番古い試合からの日数, 試合数）。
+    裏で読み途中なら (-1, 0)（途中の履歴は短く見えて、サブ垢寄りに間違える）、読んだことが無ければ None。"""
+    archive = current_app.config["VAL_ARCHIVE"]
+    state = archive.player(puuid) if puuid else None
+    if not state:
+        return None
+    if not state["finished"]:
+        return (-1, 0)
+    first = archive.first(puuid)
+    count = sum(archive.version(puuid)[:2])
+    if not first:
+        return None
+    return (max(0, int((time.time() - first) // 86400)), count)
 
 
 def _act_window(uuid: str = "") -> dict | None:
