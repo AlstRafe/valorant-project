@@ -11,6 +11,8 @@
      レベルがわかるときは効き目を半分にする
    - 勝率: 5 割からのずれを試合数で割った z 値。少ない試合の高い勝率は偶然でも起きるので弱い
    - 同じランク帯の中での VAL スコア（score.py）: 帯の真ん中（500）より上ほどサブ垢寄り
+   - このサイトが読み終えたプレイヤーの全履歴（archive.py）の、一番古い試合からの日数: 最近始めたばかりほど
+     サブ垢寄り、1 年以上前からあれば本垢寄り。レベルと同じくアカウントの古さを測るので、レベルがわかるときは半分
 3. ページの「+24」などは、各材料が確率を何ポイント動かしたか（シャープレイ値: どの順で足しても公平な割り振り）。
    出発点にすべて足すと、ちょうど出した確率になる。
 
@@ -41,9 +43,13 @@ ACTS_MANY = "ランク戦 {count} アクト（長い経歴）"
 WIN_RECENT = "最近の勝率 {rate}%（{games} 試合）"
 WIN_ACT = "今アクトの勝率 {rate}%（{games} 試合）"
 SCORE = "同じランク帯の中で VAL スコア {score}"
+HISTORY_NEW = "記録の最初の試合は {days} 日前（{count} 試合）"
+HISTORY_SOME = "{days} 日前からの記録（{count} 試合）"
+HISTORY_OLD = "{days} 日前からの記録（{count} 試合、長い経歴）"
 #: 使わなかった材料。
 NO_LEVEL = "レベルは非公開"
 FEW_GAMES = "試合が少ないので勝率は使っていない（{games} 試合）"
+HISTORY_READING = "過去の試合を読み込み中なので、経歴はまだ使っていない"
 #: 文の全部（tests/test_i18n.py が使う）。
 WORDS = (
     LEVEL_NEW,
@@ -56,8 +62,12 @@ WORDS = (
     WIN_RECENT,
     WIN_ACT,
     SCORE,
+    HISTORY_NEW,
+    HISTORY_SOME,
+    HISTORY_OLD,
     NO_LEVEL,
     FEW_GAMES,
+    HISTORY_READING,
 )
 
 #: ランク（tier の下限）ごとの (レベルの上限（未満）, 倍率)。上限 None は残り全部。
@@ -74,6 +84,15 @@ ACTS = (
     (12, ((1, 2.5), (2, 1.6), (5, 1.0), (10, 0.75), (None, 0.55))),
     (3, ((2, 1.2), (5, 1.0), (10, 0.8), (None, 0.6))),
 )
+
+#: ランク（tier の下限）ごとの (記録の日数の上限（未満）, 倍率)。Riot と HenrikDev が古い試合をどこまで返すかは
+#: わからないので、「古い」側は弱め。
+HISTORY = (
+    (15, ((30, 2.2), (90, 1.4), (365, 1.0), (None, 0.6))),
+    (3, ((30, 1.4), (90, 1.15), (365, 1.0), (None, 0.7))),
+)
+#: 経歴を材料にする最少の記録の試合数。
+HISTORY_GAMES = 10
 
 
 def _from_table(table, tier: int, value: int, inclusive: bool) -> float:
@@ -113,11 +132,13 @@ def guess(
     score: int | None = None,
     score_games: int = 0,
     act_record: bool = False,
+    history: tuple[int, int] | None = None,
 ) -> dict | None:
     """サブ垢の確率の推定。材料が無ければ None。
     ``tier``: 今のランク、``level``: アカウントレベル（隠していれば None）、``acts``: ランク戦をしたアクトの数、
     ``games``/``win_rate``: 試合数と勝率（``act_record``: 今アクトの戦績、でなければ最近の試合）、
-    ``score``/``score_games``: VAL スコアの平均とその試合数（同じランク帯が基準）。
+    ``score``/``score_games``: VAL スコアの平均とその試合数（同じランク帯が基準）、``history``: 読み終えた全履歴の
+    （一番古い試合からの日数, 試合数）。読み途中なら (-1, 0)、知らなければ None。
 
     答え: ``percent``（サブ垢の確率 %）、``kind``（likely / maybe / main）、``side``（smurf / main: 確率の高い方）と
     ``shown``（その方の %）、``sure``（信頼度 high / mid / low）、``base``（出発点 %）、``signs``（根拠:
@@ -148,6 +169,13 @@ def guess(
     if score is not None and score_games >= SCORE_GAMES:
         effect = min(max((score - 500) / 250 * 0.9, -0.6), 1.3) * min(1.0, score_games / 10)
         signs.append(((SCORE, {"score": score}), effect))
+    if history is not None and history[0] < 0:
+        unused.append((HISTORY_READING, {}))
+    elif history is not None and history[1] >= HISTORY_GAMES:
+        days, count = history
+        ratio = _from_table(HISTORY, tier, days, inclusive=False)
+        words = HISTORY_NEW if ratio > 1.2 else HISTORY_OLD if ratio < 0.8 else HISTORY_SOME
+        signs.append(((words, {"days": days, "count": count}), math.log(ratio) / (2 if level else 1)))
     if not signs:
         return None
     start = math.log(BASE / (100 - BASE))

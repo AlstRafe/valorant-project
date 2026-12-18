@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-18",
+      "kind": "new",
+      "pr": [116],
+      "ja": "サブ垢の推定に、このサイトが読み終えたプレイヤーの全履歴を材料として足しました。記録に残る最初の試合が最近ならサブ垢寄り、1 年以上前からあれば本垢寄りになり、根拠に日数と試合数が出ます（読み込み中は使いません）。",
+      "ko": "부계정 추정에 이 사이트가 다 읽은 플레이어의 전체 기록을 근거로 추가했습니다. 기록상 첫 경기가 최근이면 부계정 쪽, 1년 이상 전부터 있으면 본계정 쪽으로 기울며, 근거에 일수와 경기 수가 표시됩니다(불러오는 중에는 쓰지 않습니다).",
+      "en-GB": "The smurf estimate now also uses a player's full match history once this site has finished reading it: a first recorded match only recently leans towards a smurf, and records going back over a year lean towards a main account. The evidence shows the days and match count (not used while history is still loading).",
+      "zh-TW": "分身帳號的估算新增以本站讀完的玩家完整紀錄為依據：紀錄中的第一場若是最近，會偏向分身；若一年以上前就有紀錄，會偏向主帳號，依據中會顯示天數與場數（載入中不使用）。"
+    },
+    {
       "day": "2026-12-17",
       "kind": "new",
       "pr": [115],

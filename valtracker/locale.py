@@ -4412,4 +4412,25 @@ TEXTS = {
         "en-GB": "Preview, make, popular codes, gallery",
         "zh-TW": "預覽、製作、熱門代碼、藝廊",
     },
+    # サブ垢の推定の経歴（smurf.py）
+    "記録の最初の試合は {days} 日前（{count} 試合）": {
+        "ko": "기록상 첫 경기는 {days}일 전({count}경기)",
+        "en-GB": "First recorded match {days} days ago ({count} matches)",
+        "zh-TW": "紀錄中的第一場是 {days} 天前（{count} 場）",
+    },
+    "{days} 日前からの記録（{count} 試合）": {
+        "ko": "{days}일 전부터의 기록({count}경기)",
+        "en-GB": "Records from {days} days ago ({count} matches)",
+        "zh-TW": "{days} 天前起的紀錄（{count} 場）",
+    },
+    "{days} 日前からの記録（{count} 試合、長い経歴）": {
+        "ko": "{days}일 전부터의 기록({count}경기, 긴 경력)",
+        "en-GB": "Records from {days} days ago ({count} matches, a long history)",
+        "zh-TW": "{days} 天前起的紀錄（{count} 場，資歷長）",
+    },
+    "過去の試合を読み込み中なので、経歴はまだ使っていない": {
+        "ko": "과거 경기를 불러오는 중이라 경력은 아직 쓰지 않았습니다",
+        "en-GB": "Past matches are still loading, so match history isn't used yet",
+        "zh-TW": "仍在載入過去的對戰，因此尚未使用資歷",
+    },
 }
