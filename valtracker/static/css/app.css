@@ -9681,3 +9681,9 @@ main[data-page="player"] .player-missing {
 .xh-share {
   margin-top: 0.6rem;
 }
+/* eスポーツのカレンダーのリンク */
+.cal-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.2rem;
+}

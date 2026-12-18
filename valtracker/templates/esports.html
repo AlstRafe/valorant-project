@@ -21,7 +21,9 @@
 {% endfor %}</nav>{% endif %}
 {% if since %}<p class="note">{{ t('日程を取得できないため、{time} 時点のデータを表示しています。', time=since.text) }}</p>{% endif %}
 <p class="fav-only" hidden><label><input type="checkbox" id="fav-only"> {{ t('お気に入りチームのみ') }}</label></p>
-{% if no_results %}
+{% if show == 'upcoming' %}<p class="cal-links meta"><a href="{{ url_for('esports_calendar', league=league or None) }}" download>{{ t('カレンダーに追加') }}</a><a class="fav-cal" href="{{ url_for('esports_calendar') }}" download hidden>{{ t('お気に入りチームの試合だけカレンダーに追加') }}</a></p>
+<p class="note">{{ t('リンクのアドレスをカレンダーアプリの「URL で追加」に貼ると、新しい試合も自動で入ります。') }}</p>
+{% endif %}{% if no_results %}
 <p class="note">{{ t('結果を取得できません。公式サイトで確認できます。') }}{% if detail %} <code lang="en">{{ detail }}</code>{% endif %}</p>
 <p><a class="button quiet" href="https://valorantesports.com/" rel="noopener">{{ t('公式サイトで結果を見る') }}</a></p>
 {% elif not games %}
