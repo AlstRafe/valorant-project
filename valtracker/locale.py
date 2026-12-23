@@ -3919,6 +3919,23 @@ TEXTS = {
     },
     "アビリティと役割": {"ko": "스킬과 역할군", "en-GB": "Abilities and roles", "zh-TW": "技能與定位"},
     "すべてのツール": {"ko": "모든 도구", "en-GB": "All tools", "zh-TW": "所有工具"},
+    # プレイスタイル診断（/survey。設問と結果の文は static/js/survey-data.js）
+    "プレイスタイル診断": {"ko": "플레이 스타일 진단", "en-GB": "Playstyle quiz", "zh-TW": "遊戲風格診斷"},
+    "向いている役割と伸ばすところ": {
+        "ko": "맞는 역할군과 키울 점",
+        "en-GB": "Your role and what to improve",
+        "zh-TW": "適合的定位與可加強之處",
+    },
+    "11 問で、VALORANT のプレイスタイル、向いている役割、伸ばすとよいところがわかります。": {
+        "ko": "11문항으로 VALORANT 플레이 스타일과 맞는 역할군, 키우면 좋은 점을 알 수 있습니다.",
+        "en-GB": "Eleven questions about how you play VALORANT: your style, the role that suits you and what to improve.",
+        "zh-TW": "用 11 題了解你的 VALORANT 遊戲風格、適合的定位與可以加強的地方。",
+    },
+    "この診断は JavaScript を使います。": {
+        "ko": "이 진단은 JavaScript를 사용합니다.",
+        "en-GB": "This quiz needs JavaScript.",
+        "zh-TW": "這項診斷需要 JavaScript。",
+    },
     # リリースノート（/changes、PC アプリの更新のお知らせ）
     "リリースノート": {"ko": "릴리스 노트", "en-GB": "Release notes", "zh-TW": "版本資訊"},
     "VAL Tracker と PC アプリで変わったことを、新しい順に載せています。": {

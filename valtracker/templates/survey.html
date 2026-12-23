@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ t('プレイスタイル診断') }} · {{ site_name }}{% endblock %}
+{% block description %}{{ t('11 問で、VALORANT のプレイスタイル、向いている役割、伸ばすとよいところがわかります。') }}{% endblock %}
+{% block head %}<link rel="stylesheet" href="{{ asset('css/survey.css') }}">{% endblock %}
+{% block main %}
+{#- 答えも結果もブラウザの中だけ（survey.js。全サイト共通の部品で、home-page の homepage/survey/ が元） #}
+<p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
+<section class="hero">
+<h1>{{ t('プレイスタイル診断') }}</h1>
+<p class="lead">{{ t('11 問で、VALORANT のプレイスタイル、向いている役割、伸ばすとよいところがわかります。')|phrases }}</p>
+</section>
+<div class="sv" id="survey" data-base="{{ request.script_root }}" data-summary="{% if request.script_root %}{{ request.script_root.rpartition('/')[0] }}/survey{% endif %}" aria-busy="true"><noscript><p>{{ t('この診断は JavaScript を使います。') }}</p></noscript></div>
+<script src="{{ asset('js/survey.js') }}" defer></script>
+<script src="{{ asset('js/survey-data.js') }}" defer></script>
+<script src="{{ asset('js/survey-page.js') }}" defer></script>
+{% endblock %}

@@ -106,6 +106,7 @@
 <p class="go"><a class="open" href="{{ url_for('tools') }}">{{ t('すべてのツール') }}</a></p>
 <div class="view">
 <ol class="view-rows links-rows">
+<li><a href="{{ url_for('survey_page') }}"><b>{{ t('プレイスタイル診断') }}</b><span>{{ t('向いている役割と伸ばすところ') }}</span></a></li>
 <li><a href="{{ url_for('leaderboard') }}"><b>{{ t('ランキング') }}</b><span>{{ t('地域別の上位プレイヤー') }}</span></a></li>
 <li><a href="{{ url_for('compare') }}"><b>{{ t('プレイヤー比較') }}</b><span>{{ t('2 人の戦績を並べて比較') }}</span></a></li>
 <li><a href="{{ url_for('servers') }}"><b>{{ t('サーバーの混雑状況') }}</b><span>{{ t('時間帯別の混雑と待ち時間の目安') }}</span></a></li>

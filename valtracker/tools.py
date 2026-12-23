@@ -558,6 +558,11 @@ def register(app: Flask) -> None:
         隠しているプレイヤー、数値の意味と出どころ。"""
         return render_template("help.html")
 
+    @app.get("/survey")
+    def survey_page():
+        """プレイスタイル診断: 設問・採点・結果はどれもブラウザの中（static/js/survey.js）。サーバーは何も受け取らない。"""
+        return render_template("survey.html")
+
     @app.get("/changes")
     def changes_page():
         """リリースノート（リポジトリの changes.json、home-page docs/CONVENTIONS.md「リリースノート」）: 日ごとに新しい順。

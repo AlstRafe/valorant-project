@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-24",
+      "kind": "new",
+      "pr": [120],
+      "ja": "プレイスタイル診断を加えました。11 問で、撃ち合いや立ち回りの傾向、向いている役割、伸ばすとよいところがわかります。答えはブラウザの外へ出ません。",
+      "ko": "플레이 스타일 진단을 추가했습니다. 11문항으로 교전과 운영의 경향, 맞는 역할군, 키우면 좋은 점을 알 수 있습니다. 답은 브라우저 밖으로 나가지 않습니다.",
+      "en-GB": "New playstyle quiz: eleven questions show how you fight and move, the role that suits you and what to improve. Your answers never leave the browser.",
+      "zh-TW": "新增遊戲風格診斷：用 11 題了解交火與走位的傾向、適合的定位與可以加強的地方。答案不會離開瀏覽器。"
+    },
+    {
       "day": "2026-12-18",
       "kind": "new",
       "pr": [119],
