@@ -3,6 +3,7 @@
 import os
 import re
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from helpers import make_app
@@ -37,6 +38,17 @@ class ToolsTest(unittest.TestCase):
         answer = self.client.get(path, **kwargs)
         self.assertEqual(answer.status_code, status, path)
         return answer.get_data(as_text=True)
+
+    def test_the_playstyle_quiz_and_where_its_result_points(self):
+        text = self.page("/survey", environ_base=VISITOR)
+        self.assertIn("survey-data.js", text)
+        self.assertIn('data-summary=""', text)  # 単独で動くとき、全サイトのまとめは無い
+        self.assertIn('data-summary="/survey"', self.page("/survey", environ_overrides={"SCRIPT_NAME": "/val"}))
+        data = Path(self.app.static_folder, "js", "survey-data.js").read_text(encoding="utf-8")
+        addresses = set(re.findall(r'href: "([^"]+)"', data))
+        self.assertGreater(len(addresses), 5)
+        for path in addresses:
+            self.page(path, environ_base=VISITOR)
 
     def test_tools_page_leads_to_each(self):
         text = self.page("/tools", environ_base=VISITOR)

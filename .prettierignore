@@ -6,3 +6,5 @@ instance/
 package-lock.json
 # BudouX の学習済みモデル: budoux 0.7.0 のまま（Home Page の homepage/phrases と同じ）。
 valtracker/phrases/*.json
+# 診断の設問: 1 行に 1 つの選択肢、4 言語を横に並べる。
+valtracker/static/js/survey-data.js

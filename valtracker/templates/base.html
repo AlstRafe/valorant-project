@@ -23,6 +23,7 @@
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="stylesheet" href="{{ asset('css/app.css') }}">
 <script src="{{ asset('js/app.js') }}" defer></script>
+{% block head %}{% endblock %}
 </head>
 <body{% if desktop %} class="app" data-public="{{ public_site }}"{% endif %}{% if owner and not desktop %} data-people="{{ url_for('people') }}" data-csrf="{{ csrf_token() }}"{% endif %}>
 <a class="skip" href="#main">{{ t('本文へスキップ') }}</a>
@@ -40,7 +41,7 @@
 {% endif %}<a href="{{ url_for('leaderboard') }}"{% if desktop %} title="{{ t('ランキング') }}"{% endif %}{% if here in ('leaderboard',) %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>{{ t('ランキング') }}</span></a>
 <a href="{{ url_for('shop') }}"{% if desktop %} title="{{ t('ストア') }}"{% endif %}{% if here in ('shop', 'collection', 'skins', 'skin', 'shop_history') %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16V20H4z"/><path d="M8.5 8.5V6a3.5 3.5 0 0 1 7 0v2.5"/></svg><span>{{ t('ストア') }}</span></a>
 <a href="{{ url_for('agents') }}"{% if desktop %} title="{{ t('エージェント') }}"{% endif %}{% if here in ('agents', 'agent', 'agent_stats', 'maps', 'map_page', 'weapons', 'weapon', 'loadouts') %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg><span>{{ t('エージェント') }}</span></a>
-<a href="{{ url_for('tools') }}"{% if desktop %} title="{{ t('ツール') }}"{% endif %}{% if here in ('tools', 'crosshair', 'economy_page', 'status', 'settings', 'servers', 'queue_settings', 'sensitivity', 'news', 'esports', 'ranks', 'compare', 'checkup') and not (desktop and here in ('settings', 'checkup')) %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>{{ t('ツール') }}</span></a>
+<a href="{{ url_for('tools') }}"{% if desktop %} title="{{ t('ツール') }}"{% endif %}{% if here in ('tools', 'crosshair', 'economy_page', 'status', 'settings', 'servers', 'queue_settings', 'sensitivity', 'news', 'esports', 'ranks', 'compare', 'checkup', 'survey_page') and not (desktop and here in ('settings', 'checkup')) %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg><span>{{ t('ツール') }}</span></a>
 </nav>
 <div class="tools">{% if desktop %}<span class="app-nav">{#- PC アプリのウィンドウにはブラウザーのバーが無い: 戻る・進む・再読み込み（app.js。Alt+←/→ と F5 も）、アプリらしく設定も #}<button type="button" data-go="back" title="{{ t('戻る') }} (Alt+←)" aria-label="{{ t('戻る') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5"/></svg></button><button type="button" data-go="forward" title="{{ t('進む') }} (Alt+→)" aria-label="{{ t('進む') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 5.5l6.5 6.5-6.5 6.5"/></svg></button><button type="button" data-go="reload" title="{{ t('再読み込み') }} (F5)" aria-label="{{ t('再読み込み') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3M19.5 4.5v4.2h-4.2"/></svg></button></span><button type="button" class="app-find" data-palette title="{{ t('ページ・プレイヤー・Riot ID') }} (Ctrl+K)" aria-label="{{ t('ページ・プレイヤー・Riot ID') }}" aria-keyshortcuts="Control+K"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><kbd>Ctrl K</kbd></button><a class="app-settings" href="{{ url_for('settings') }}" title="{{ t('設定') }} (Ctrl+,)" aria-label="{{ t('設定') }}"{% if here in ('settings', 'checkup') %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 12h3M13 12h7M4 17h10M20 17h0"/><circle cx="16" cy="7" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="17" cy="17" r="2.2"/></svg></a>{% endif %}{{ theme_button|safe }}{{ language_menu|safe }}</div>
 </div>
@@ -59,7 +60,7 @@
 </main>
 <a class="to-top" href="#main" title="{{ t('ページの先頭へ') }}" aria-label="{{ t('ページの先頭へ') }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></a>
 <footer class="foot">
-<p class="foot-links"><a class="help-link" href="{{ url_for('help_page') }}">{{ t('ヘルプ') }}</a> <a class="help-link" href="{{ url_for('changes_page') }}">{{ t('リリースノート') }}</a></p>
+<p class="foot-links"><a class="help-link" href="{{ url_for('help_page') }}">{{ t('ヘルプ') }}</a> <a class="help-link" href="{{ url_for('survey_page') }}">{{ t('プレイスタイル診断') }}</a> <a class="help-link" href="{{ url_for('changes_page') }}">{{ t('リリースノート') }}</a></p>
 {% if home %}<p><a class="back" href="{{ home }}">← {{ t('サイト一覧へ戻る') }}</a></p>{% endif %}
 <p class="legal">{{ t('VAL Tracker は Riot Games の承認を受けたものではなく、Riot Games や VALORANT の制作・運営に関わる人の見解を示すものではありません。VALORANT と Riot Games は Riot Games, Inc. の商標または登録商標です。') }}</p>
 <p class="legal">{{ t('データ提供: Riot Games 公式サイト、HenrikDev API、valorant-api.com') }}</p>
@@ -90,6 +91,7 @@
   ('ranks', t('ランクの分布'), t('ランク別の人数比と上位 %')),
   ('news', t('ニュース'), t('パッチノートと公式ニュース')),
   ('esports', t('eスポーツ'), t('大会の日程・結果・ライブスコア')),
+  ('survey_page', t('プレイスタイル診断'), t('向いている役割と伸ばすところ')),
   ('tools', t('ツール'), t('すべてのツール')),
   ('settings', t('設定'), t('通知・起動・アップデート')),
   ('checkup', t('診断'), t('動作チェックとレポート')),
