@@ -4,6 +4,7 @@
 import json
 import os
 import re
+import time
 import unittest
 from datetime import date, timedelta
 from unittest import mock
@@ -129,10 +130,17 @@ class DiaryTest(unittest.TestCase):
 
     # ほしいスキンの入荷: トップのお知らせ（日記から）と PC アプリの通知（wishes.Watch）
 
+    def until_reset(self) -> None:
+        """作りもののストアの残り時間を、本当の切り替わり（UTC の 0 時）の少し前までに: 固定の 5 時間 3 分のままだと、UTC の 19 時から
+        0 時までに動かしたとき、今日のストアが明日のものとして日記に残る。"""
+        panel = self.app.riot.pd["storefront"]["SkinsPanelLayout"]
+        panel["SingleItemOffersRemainingDurationInSeconds"] = max(1, 86340 - int(time.time()) % 86400)
+
     def want(self, skin: str, on: bool = True) -> None:
         self.client.post(f"/skins/{skin}/want", data={"csrf": self.token(), "on": "1" if on else "0"})
 
     def test_the_top_page_says_a_wanted_skin_is_in_the_store(self):
+        self.until_reset()
         self.link()
         self.want(KNIFE)
         self.assertNotIn("wish-note", self.page("/"), "the store was not read today yet")
@@ -151,6 +159,7 @@ class DiaryTest(unittest.TestCase):
     def test_the_app_toasts_once_a_day(self):
         from valtracker import wishes
 
+        self.until_reset()
         self.link()
         told = []
         watch = wishes.Watch(self.app, self.folder, told.append, lambda: "ja")
