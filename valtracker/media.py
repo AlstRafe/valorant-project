@@ -125,7 +125,7 @@ class Media:
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
         self._missed: dict[str, float] = {}
-        #: Pillow はサーバーにはある（NewsBridge が使う）。PC アプリには無く、絵は手元のディスクから元のまま出す。
+        #: Pillow はサーバー（NewsBridge が使う）と PC アプリ（一緒に入る）にはある。無い所では元の絵のまま出す。
         self.can_shrink = importlib.util.find_spec("PIL") is not None
         self._jobs: deque[tuple[Path, Path, int]] = deque()
         self._asked: set[Path] = set()  # 待っている・作っている・作れなかったもの
@@ -140,7 +140,7 @@ class Media:
 
     def light(self, path: str) -> Path | None:
         """``path`` の絵を高さ LIGHT_HEIGHT の WebP にしたもの（1 枚 1 MB ほどの全身の絵が 60 KB ほどになる）。
-        Pillow が無い所（PC アプリ）や作れないときは元の PNG。"""
+        Pillow が無い所や作れないときは元の PNG。"""
         whole = self.file(path)
         if whole is None:
             return None
