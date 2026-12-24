@@ -1030,6 +1030,8 @@ kbd {
     padding: 0 0.5rem env(safe-area-inset-bottom);
     background: #0a111a;
     border-top: 1px solid var(--line);
+    /* 名前の大きさは帯の幅から: 文字の大きさの設定（ページ全体の zoom）を最大にしても、右端のタブが外へ出ない */
+    container-type: inline-size;
   }
   .tabs a {
     flex-direction: column;
@@ -1038,7 +1040,7 @@ kbd {
     flex: 1;
     max-width: 8rem;
     padding: 0.35rem 0.4rem;
-    font-size: 0.72rem;
+    font-size: min(0.72rem, 2.95cqi);
   }
   .tabs a[aria-current] {
     box-shadow: inset 0 3px 0 var(--red);
@@ -1063,11 +1065,11 @@ kbd {
   }
   .tabs a.home-tab {
     display: flex;
-    flex: 0 0 4rem;
+    flex: 0 0 min(4rem, 17cqi);
     padding-inline: 0.1rem;
     border-right: 1px solid var(--rule);
     color: var(--ink);
-    font-size: 0.68rem;
+    font-size: min(0.68rem, 2.8cqi);
     line-height: 1.15;
     text-align: center;
     white-space: normal;
@@ -1317,7 +1319,7 @@ button.quiet,
 }
 .people-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
   gap: 0.5rem;
   margin: 0;
   padding: 0;
@@ -1476,7 +1478,7 @@ button.quiet,
 /* ランクと数字は 1 つの表のように: 罫 1 本で区切ったます目（外はインクの罫）。 */
 .ranks {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
   gap: 1px;
   margin-top: 0.6rem;
   padding: 1px;
@@ -1585,6 +1587,9 @@ button.quiet,
   display: none;
 }
 /* 幕のランクの三角はゲームと同じく黒い台に（レディアントの淡い三角は明るい地の上で消えた）。台の上はダークの色（上の .onigiri の変数） */
+.acts {
+  container-type: inline-size;
+}
 .onigiri {
   flex: none;
   --w: 2.6rem;
@@ -2045,7 +2050,7 @@ abbr[title] {
 /* まとめの横: プレイヤーとロビー、命中部位、攻守別の取得ラウンド */
 .split {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 0.6rem;
   margin-top: 0.8rem;
 }
@@ -2146,6 +2151,7 @@ abbr[title] {
 }
 .body-figure dt,
 .sides dt {
+  flex: none;
   min-width: 3rem;
   color: var(--soft);
   font-size: 0.85rem;
@@ -2153,8 +2159,9 @@ abbr[title] {
 .body-figure dd,
 .sides dd {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0 0.45rem;
   margin: 0;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -2162,6 +2169,17 @@ abbr[title] {
 .aim h3 + .sides,
 .body-figure + h3 {
   margin-top: 0.9rem;
+}
+/* 棒が縮んで、% と回数を同じ行に収める（英語の Defence の行で回数だけ次の行へ落ちていた） */
+.sides dd {
+  flex: 1;
+  min-width: 0;
+}
+.sides meter {
+  flex: 1 1 2.5rem;
+  width: auto;
+  min-width: 2.5rem;
+  max-width: 7rem;
 }
 .sides small {
   color: var(--soft);
@@ -2193,7 +2211,7 @@ meter {
 }
 .map-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   gap: 0.6rem;
   margin: 0;
   padding: 0;
@@ -2479,6 +2497,10 @@ meter {
 .board tr.me > * {
   background: color-mix(in srgb, var(--accent) 10%, var(--card));
 }
+/* 自分の行は地が明るいので、負け越しの赤も少し明るく（暗い画面で 4.3:1 だった） */
+.board tr.me > .down {
+  color: color-mix(in srgb, var(--loss) 82%, var(--ink));
+}
 .board tr.me .pn {
   font-weight: 800;
 }
@@ -2596,6 +2618,7 @@ meter {
 }
 .timeline a {
   display: grid;
+  justify-self: stretch;
   justify-items: center;
   gap: 0.05rem;
   color: inherit;
@@ -2648,8 +2671,14 @@ meter {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.3rem 0.5rem;
+  gap: 0.3rem 0.9rem;
   font-size: 0.8rem;
+}
+/* 色の見本とその名前は、狭い画面でも別の行に分かれない */
+.legend .of {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
 }
 .key {
   display: inline-block;
@@ -2708,7 +2737,7 @@ meter {
 }
 .duel-list {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   gap: 0.4rem;
   margin: 0;
   padding: 0;
@@ -3030,7 +3059,7 @@ meter {
   font-weight: 700;
   font-size: 0.92rem;
   line-height: 1.35;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .item small {
   color: var(--soft);
@@ -3193,7 +3222,7 @@ code {
 .tool-grid,
 .me-links {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   margin: 0;
   padding: 0 1px 1px 0;
   list-style: none;
@@ -3422,6 +3451,7 @@ code {
 }
 /* クロスヘア: それぞれ暗い壁と明るい壁に 4 倍の大きさで描く。 */
 .xhair-row {
+  container-type: inline-size;
   display: flex;
   flex-wrap: wrap;
   gap: 1rem 1.5rem;
@@ -3436,7 +3466,7 @@ code {
 }
 .xhair svg {
   display: block;
-  max-width: calc((100vw - 2.5rem) / 2);
+  max-width: calc((100cqi - 0.4rem) / 2);
   height: auto;
   border-radius: var(--r-s);
   image-rendering: pixelated;
@@ -3563,7 +3593,7 @@ code {
 }
 .presets {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   gap: 0.7rem;
   margin: 0.8rem 0 0;
   padding: 0;
@@ -3951,7 +3981,7 @@ code {
   text-align: left;
 }
 .eco-table caption {
-  padding-bottom: 0.4rem;
+  padding: 0.6rem 0.75rem 0.4rem;
   color: var(--soft);
   font-size: 0.88rem;
   text-align: left;
@@ -4013,7 +4043,7 @@ code {
 }
 .news {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 0.8rem;
   margin: 1rem 0;
   padding: 0;
@@ -4060,7 +4090,7 @@ code {
 /* eスポーツ: 1 試合 1 カード、日ごと。訪問者のチームを目立たせる。 */
 .schedule {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(19rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
   gap: 0.6rem;
   margin: 1rem 0;
   padding: 0;
@@ -5435,14 +5465,6 @@ code {
 .agent-stats td:nth-child(2) .share-bar {
   width: calc(100% - 4.5rem);
 }
-/* スマホ: 棒は数字の下に。横に並べると勝率の列が画面の外へ出る */
-@media (max-width: 40rem) {
-  .agent-stats td:nth-child(2) .share-bar {
-    display: block;
-    width: 100%;
-    margin: 0 0 0.2rem;
-  }
-}
 .agent-stats strong.win {
   color: var(--win);
 }
@@ -5525,7 +5547,7 @@ code {
 }
 .versus-two td {
   white-space: normal;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .versus-two tbody th {
   font-size: 0.9rem;
@@ -5576,7 +5598,7 @@ code {
 }
 .xh-saved {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
   gap: 0.7rem;
   margin: 0.8rem 0 0;
   padding: 0;
@@ -6243,6 +6265,43 @@ html.leaving::after {
   flex-wrap: wrap;
   gap: 0 1.2rem;
 }
+/* 検索欄の言葉に名前の合うページ（find.py）: 題名とひとこと、1 行に 1 つ。 */
+.found {
+  max-width: 36rem;
+  margin-top: 1.1rem;
+}
+.found h2 {
+  margin: 0 0 0.3rem;
+  font-size: 0.9rem;
+  letter-spacing: 0;
+}
+.found ul {
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--rule);
+  list-style: none;
+}
+.found li {
+  border-bottom: 1px solid var(--rule);
+}
+.found a {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.8rem;
+  padding: 0.6rem 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+.found a:hover b {
+  text-decoration: underline;
+}
+.found small {
+  color: var(--soft);
+}
+.found ~ .note {
+  margin-top: 0.8rem;
+}
 /* タグ無しで名前だけの検索: Riot ID らしいものと、その名前の保存したプレイヤー。 */
 .guess {
   margin: 0.6rem 0 0;
@@ -6783,7 +6842,7 @@ html.leaving::after {
 /* ロール別（デュエリスト、イニシエーターなど）。エージェントの表の上に */
 .role-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(12.5rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.5rem), 1fr));
   gap: 0.5rem;
   margin: 0 0 0.7rem;
   padding: 0;
@@ -6805,8 +6864,10 @@ html.leaving::after {
   height: 1.75rem;
   filter: invert(0.5);
 }
+.role-cards div {
+  min-width: 0;
+}
 .role-cards small {
-  display: block;
   color: var(--soft);
   font-size: 0.78rem;
 }
@@ -7022,7 +7083,6 @@ form.row {
 .match .score .then {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 0.25rem;
   margin-top: 0.15rem;
   font-variant-numeric: tabular-nums;
@@ -7318,7 +7378,7 @@ a.smurf:hover {
 /* 武器（weapons.py） */
 .gun-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: 0.6rem;
   margin: 0.8rem 0 0;
   padding: 0;
@@ -7450,7 +7510,7 @@ a.smurf:hover {
 /* マップ（maps.py） */
 .map-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
   gap: 0.6rem;
   margin: 1rem 0 0;
   padding: 0;
@@ -7720,6 +7780,13 @@ main[data-page="search"] {
   align-self: center;
   min-width: 0;
 }
+/* 大きな字の行は、見た目より上まで押せる範囲がある（書体の高さが行の高さより大きい）。
+   題のすぐ前の「← ツール」や知らせの下半分を押しても、題に当たって移動できなかった */
+.crumb,
+main :has(+ h1) {
+  position: relative;
+  z-index: 1;
+}
 .desk h1 {
   font-size: clamp(2.4rem, 1.5rem + 4vw, 4.6rem);
   line-height: 1.08;
@@ -7771,7 +7838,9 @@ main[data-page="search"] {
   color: var(--ink);
   text-decoration: none;
 }
+/* 絵は枠より広い。透明なところが検索ボタンの右端に重なり、押すとエージェントのページへ行っていた */
 .desk-star img {
+  pointer-events: none;
   position: absolute;
   left: 50%;
   top: -0.75rem;
@@ -7837,7 +7906,7 @@ main[data-page="search"] {
   text-align: right;
 }
 .desk-board td:first-child {
-  width: 3rem;
+  width: 2.25rem;
 }
 .desk-board td:first-child img {
   display: block;
@@ -7846,6 +7915,7 @@ main[data-page="search"] {
   background: var(--screen);
 }
 .desk-board tbody th {
+  padding-left: 0.6rem;
   font-weight: 700;
   text-align: left;
   white-space: nowrap;
@@ -8004,7 +8074,7 @@ main[data-page="search"] {
 .map-board li a > :not(.ground) {
   position: relative;
 }
-.place {
+.map-board .place {
   font-size: 1.02rem;
 }
 .atk {
@@ -8047,16 +8117,22 @@ main[data-page="search"] {
   font-size: 0.92rem;
   font-weight: 700;
 }
-.bands tbody th > span {
-  display: inline-block;
-  vertical-align: middle;
+/* 2 つのランクの絵は左に、名前はその右で「プラチナ – / ダイヤモンド」と折れる（スマホで長い名前だけ絵の下へ
+   落ちて、行ごとに形が違っていた）。レディアントの淡い金は紙の上で消えるので、絵は紺の台に */
+.bands tbody th {
+  position: relative;
+  height: 3.2rem;
+  padding-left: 4.4rem;
+  line-height: 1.35;
 }
-/* レディアントの淡い金は紙の上で消えるので、紺の台に */
 .bands .band-icons {
-  display: inline-flex;
-  margin-right: 0.6rem;
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: flex;
   padding: 0.15rem;
   background: #0e1722;
+  transform: translateY(-50%);
 }
 .bands td {
   padding-left: 0.75rem;
@@ -8676,6 +8752,7 @@ main[data-page="player"] .ranks {
   padding: 0;
 }
 main[data-page="player"] .rank {
+  container-type: inline-size;
   padding: 0;
   box-shadow: none;
 }
@@ -8686,7 +8763,8 @@ main[data-page="player"] .rank.now {
 main[data-page="player"] .rank.now .value {
   gap: 0.8rem;
   min-height: 5rem;
-  font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem);
+  /* 「アセンダント 1」が 1 行で入る大きさ（幅はランクの欄から: 文字の大きさの設定も効く） */
+  font-size: min(clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem), calc((100cqi - 4.6rem) / 7.4));
   letter-spacing: -0.02em;
 }
 main[data-page="player"] .rank.now .value img {
@@ -8707,8 +8785,9 @@ main[data-page="player"] .rank.peak {
   border-top: 1px solid var(--line);
 }
 main[data-page="player"] .rank.peak .value {
+  gap: 0.35rem;
   min-height: 2.2rem;
-  font-size: 1.05rem;
+  font-size: min(1.05rem, calc((100cqi - 2.4rem) / 7.6));
 }
 main[data-page="player"] .rank.peak .value img {
   width: 2rem;
@@ -8788,6 +8867,7 @@ main[data-page="player"] .rank.peak .value img {
 }
 .coach-how {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.4rem;
   align-content: start;
   grid-column: 2;
@@ -8807,8 +8887,9 @@ main[data-page="player"] .rank.peak .value img {
 }
 .coach .met {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.6rem;
+  gap: 0.2rem 0.6rem;
 }
 .coach .marks {
   display: inline-flex;
@@ -9142,8 +9223,12 @@ main[data-page="match"] :is(.table-wrap, .chart, .eco-table, .kills-panel) {
   border-color: transparent;
   box-shadow: none;
 }
-main[data-page="match"] .table-wrap:has(> .eco-table) {
+/* 列が 3 つの表は、広い画面で端から端まで伸ばさない（地も表の幅まで） */
+.table-wrap:has(> .eco-table) {
   max-width: 40rem;
+}
+.table-wrap > .eco-table {
+  width: 100%;
 }
 /* ===== 箱をやめて面で分ける（2026-12-09、全ページ） =====
    1px の線で囲んだ白い箱が並ぶと表計算の画面のように見えた（「デザインと UI/UX が終わってる」）。
@@ -9293,6 +9378,13 @@ main[data-page="agent"] .agent-head .portrait {
 }
 main[data-page="agent"] .agent-head h1 {
   font-size: clamp(2.5rem, 1.6rem + 3vw, 4.25rem);
+}
+/* 「← エージェント」が名前に、数字の枠がモードの選択にくっついていた */
+main[data-page="agent"] .agent-head .meta {
+  margin-bottom: 0.8rem;
+}
+.skin-form + .numbers {
+  margin-top: 1rem;
 }
 @media (max-width: 48rem) {
   .map-head,
@@ -9706,7 +9798,7 @@ main[data-page="player"] .player-missing {
 }
 .highlights {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
   gap: 0.5rem;
   margin: 0.6rem 0 0;
   padding: 0;
@@ -9813,4 +9905,256 @@ main[data-page="player"] .player-missing {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 1.2rem;
+}
+/* ===== 狭い画面の表と試合の行（2026-12-24、全ページ） =====
+   スマホで右端の列が面の外にあり、列があることも分からなかった（/servers は時間の列が丸ごと見えない）。
+   幅は画面ではなく表の箱で測る（container）: 文字の大きさの設定（ページ全体の zoom）は @media から見えない。
+   - 比べるだけの表（.plain）: 余白を詰め、名前と見出しを折って、送らずに全部見せる
+   - 列の多い表（スコアボードなど）: 名前の列を左に残して横に送る。右に続きがある間だけ右端に影 */
+.table-wrap,
+.bands,
+.habit-tables {
+  container-type: inline-size;
+}
+.board.plain .who-cell img {
+  margin-right: 0;
+}
+@container (max-width: 34rem) {
+  .board :is(th, td) {
+    padding-inline: 0.4rem;
+  }
+  .board.plain :is(th, td) {
+    padding-inline: 0.35rem;
+  }
+  .board.plain :is(th, td):first-child {
+    padding-left: 0.7rem;
+  }
+  .board.plain :is(th, td):last-child {
+    padding-right: 0.7rem;
+  }
+  .board.plain :is(thead th, th[scope="row"], td:first-child, td.words) {
+    white-space: normal;
+  }
+  /* 見込みのバーは数字の上に、信頼度の札は下に */
+  .board.plain td meter {
+    display: block;
+    width: 4rem;
+    margin-left: auto;
+  }
+  .board.plain td .who-cell {
+    flex-direction: column;
+    gap: 0.1rem;
+  }
+  /* 名前の列の 40% は、送る表では表の幅（画面の 2 倍）の 40% になり、名前だけで画面が埋まる */
+  .board th:first-child {
+    width: auto;
+  }
+  .board.plain td small {
+    display: block;
+    margin-left: 0;
+  }
+  /* 棒は数字の下に。横に並べると右の列が箱の外へ出る */
+  .board:is(.agent-stats, .rank-spread) td:nth-child(2) .share-bar {
+    display: block;
+    width: 100%;
+    margin: 0 0 0.2rem;
+  }
+}
+/* 4 列だけの表: 見出しは 1 行に収まる（折ってよいことにすると、空きがあっても「Pick / rate」に割れる） */
+@container (min-width: 17.5rem) {
+  .board.plain.agent-stats thead th {
+    white-space: nowrap;
+  }
+}
+.table-wrap > .board:not(.plain, .eco-table) tr:not(.me) > :first-child {
+  background: var(--tile);
+}
+.table-wrap > .board:not(.plain, .eco-table) tr > :first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+}
+.table-wrap:has(> .board) {
+  background:
+    linear-gradient(to left, var(--tile) 1.2rem, transparent) right / 3rem 100% no-repeat local,
+    linear-gradient(to left, color-mix(in srgb, var(--ink) 20%, transparent), transparent) right / 0.75rem 100%
+      no-repeat,
+    var(--tile);
+}
+/* スコアボード: 左に残る名前の列を 8rem に。絵の右に、上は名前（全体は title と試合の相手のページ）、
+   下は MVP・ランク・パーティー */
+@container (max-width: 34rem) {
+  main[data-page="match"] .board:not(.plain) th[scope="row"] a {
+    position: relative;
+    flex-wrap: wrap;
+    align-content: center;
+    gap: 0 0.35rem;
+    width: 8rem;
+    min-height: 2.4rem;
+    padding-left: 2.4rem;
+  }
+  main[data-page="match"] .board:not(.plain) th[scope="row"] a > img:not(.tier) {
+    position: absolute;
+    left: 0;
+  }
+  main[data-page="match"] .board:not(.plain) .pn {
+    flex: 0 0 100%;
+    max-width: none;
+  }
+  main[data-page="match"] .board:not(.plain) .pn small {
+    display: none;
+  }
+  main[data-page="match"] .board:not(.plain) img.tier {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+}
+@container (max-width: 19rem) {
+  .player-more .habit-tables :is(th, caption) {
+    white-space: normal;
+  }
+  .player-more .habit-tables table {
+    font-size: 0.85rem;
+  }
+  .act {
+    gap: 0.9rem;
+    padding-inline: 0.8rem;
+  }
+  .onigiri {
+    --w: min(2.1rem, 11cqi);
+  }
+  .bands td {
+    padding-left: 0.5rem;
+    font-size: 1.1rem;
+  }
+  .bands thead th {
+    padding-left: 0.5rem;
+  }
+  .bands tbody th {
+    padding-left: 3.6rem;
+  }
+  .bands .band-icons img {
+    width: 1.4rem;
+    height: 1.4rem;
+  }
+}
+/* 比べる表: ランクの絵は名前の上に、名前の列は少し広く（「アセンダ / ント」「ファーストキ / ル率」と切れていた） */
+@container (max-width: 34rem) {
+  .board.versus-two th:first-child {
+    width: 39%;
+  }
+  .versus-two :is(tbody th, .rank-cell, .agent-list) {
+    font-size: 0.82rem;
+  }
+  .versus-two .rank-cell {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0;
+  }
+}
+@container (max-width: 21rem) {
+  .board.plain {
+    font-size: 0.9rem;
+  }
+  .board.plain th[scope="row"] .tag {
+    display: block;
+  }
+}
+@container (max-width: 20.4rem) {
+  /* 320px、文字を大きくしたとき: 余白と絵をもう一段小さく */
+  .board.plain {
+    font-size: 0.86rem;
+  }
+  .board.plain :is(th, td) {
+    padding-inline: 0.25rem;
+  }
+  .board.plain :is(th, td):first-child {
+    padding-left: 0.4rem;
+  }
+  .board.plain :is(th, td):last-child {
+    padding-right: 0.4rem;
+  }
+  .board.plain thead th {
+    font-size: 0.72rem;
+  }
+  .versus-two :is(.rank-cell, .agent-list) {
+    font-size: 0.72rem;
+  }
+  .board.plain .agent-cell {
+    gap: 0.35rem;
+  }
+  .board.plain .agent-cell img {
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+}
+@container (max-width: 17.4rem) {
+  /* 文字「特大」のスマホ: 絵は名前の上に、役割は省く（エージェントの一覧とページにある） */
+  .board.plain .agent-cell {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+  }
+  .board.plain .agent-cell small {
+    display: none;
+  }
+}
+/* 試合の行: 数字を途中で切らない（320px で K/D が「1…」、HS が「2…」になっていた）。
+   モード・時刻・サーバーは別々の札で、行からあふれた札は次の行へ（間の「·」は行の頭では見せない） */
+li.match {
+  container-type: inline-size;
+}
+.match .cell strong {
+  overflow: visible;
+  font-size: min(0.92rem, 4.6cqi);
+  text-overflow: clip;
+}
+/* 日付と時刻は 1 行に（app.js の times が書き換えたあとも） */
+time[datetime] {
+  white-space: nowrap;
+}
+.bits.bits {
+  display: flex;
+  flex-wrap: wrap;
+  margin-left: -1em;
+  clip-path: inset(0 0 0 1em);
+}
+.bits > * {
+  white-space: nowrap;
+}
+.bits > *::before {
+  content: "·";
+  content: "·" / "";
+  display: inline-block;
+  width: 1em;
+  text-align: center;
+}
+@container (max-width: 20rem) {
+  .match .cells {
+    grid-template-columns: minmax(4rem, 1.6fr) repeat(5, minmax(0, 1fr));
+    gap: 0.2rem;
+  }
+  .match .cell .row-score {
+    min-width: 0;
+    padding-inline: 0.2rem;
+  }
+}
+/* 指で押すところ: 絵だけになったヘッダーの名前も、文字だけのリンクも 24px 以上に（行の高さは変えない） */
+@media (pointer: coarse) {
+  .brand {
+    justify-content: center;
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+  }
+  main :is(h2, p, dt, .reading span) > a:not(.button) {
+    padding-block: 0.35rem;
+  }
+  .crumb a {
+    display: inline-block;
+    min-width: 2rem;
+  }
+  .desk-board tbody th a {
+    display: block;
+    padding-block: 0.45rem;
+  }
 }

@@ -89,6 +89,20 @@ def library(content: Content, lang: str) -> list[dict]:
     return found
 
 
+def names(content: Content, lang: str) -> list[dict]:
+    """全スキンの名前（探す用、find.py。並びは library と同じ）: ``[{"uuid", "name", "tier"}]``。"""
+    tiers = content.index("contenttiers", lang)
+    found = []
+    for weapon in sorted(content.glance("weapons", lang), key=weapon_order):
+        skins = [(skin, tier_info(skin, tiers)) for skin in weapon.get("skins") or [] if _is_skin(weapon, skin)]
+        skins.sort(key=lambda pair: -pair[1]["order"])
+        found += [
+            {"uuid": lower_id(skin.get("uuid")), "name": _words(skin.get("displayName")), "tier": tier["name"]}
+            for skin, tier in skins
+        ]
+    return found
+
+
 def _list_page(content: Content, lang: str) -> dict:
     every = library(content, lang)
     weapons: dict[str, str] = {}

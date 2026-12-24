@@ -4,7 +4,7 @@
 {% block main %}
 {% if problem %}
 <section class="hero">
-<h1>{{ t('試合') }}</h1>
+<h1>{{ t('試合', one=True) }}</h1>
 <p class="problem" role="alert">{{ problem }}</p>
 {% if settings_link %}<p><a class="button" href="{{ url_for('settings') }}">{{ t('設定') }}</a></p>{% endif %}
 </section>
@@ -81,7 +81,7 @@
 <li class="{{ side }}{% if item.turn %} swap{% endif %}" title="{{ t('ラウンド {number}', number=item.number) }} · {% if item.won is not none %}{{ t('勝利') if item.won else t('敗北') }}{% else %}{{ t('レッド') if item.winner|lower == 'red' else t('ブルー') }}{% endif %}{% if item.end_words %} · {{ item.end_words }}{% endif %}{% if item.site %} · {{ t('{site} サイト', site=item.site) }}{% endif %}{% for team_id, buy in item.buys|dictsort %} · {{ t('レッド') if team_id|lower == 'red' else (t('ブルー') if team_id|lower == 'blue' else team_id) }}: {{ buy_words[buy] }}{% endfor %}">{% if item.kills %}<a href="#r{{ item.number }}">{% endif %}<span class="rn">{{ item.number }}</span><svg aria-hidden="true"><use href="#end-{{ item.end or 'elim' }}"/></svg>{% if marked %}<span class="cer{% if cer.low %} low{% endif %}">{{ {'ace': 'ACE', 'teamace': 'TEAM ACE', 'flawless': 'FLAWLESS', 'clutch': 'CLUTCH', 'thrifty': 'THRIFTY'}[item.ceremony] }}</span>{% endif %}{% if item.kills %}</a>{% endif %}</li>
 {% endfor %}
 </ol>
-<p class="note legend">{% if my_team %}<span class="key win"></span>{{ t('取ったラウンド') }} <span class="key loss"></span>{{ t('落としたラウンド') }}{% else %}<span class="key red"></span>{{ t('レッド') }} <span class="key blue"></span>{{ t('ブルー') }}{% endif %}</p>
+<p class="note legend">{% if my_team %}<span class="of"><span class="key win"></span>{{ t('取ったラウンド') }}</span> <span class="of"><span class="key loss"></span>{{ t('落としたラウンド') }}</span>{% else %}<span class="of"><span class="key red"></span>{{ t('レッド') }}</span> <span class="of"><span class="key blue"></span>{{ t('ブルー') }}</span>{% endif %}</p>
 </section>
 {% endif %}
 
@@ -100,7 +100,7 @@
 {% endfor %}
 </svg>
 </div>
-<p class="note legend"><span class="key t0"></span>{{ side_name(first) }} <span class="key t1"></span>{{ side_name(second) }} · {{ t('下の線はラウンドを取ったチーム') }}</p>
+<p class="note legend"><span class="of"><span class="key t0"></span>{{ side_name(first) }}</span> <span class="of"><span class="key t1"></span>{{ side_name(second) }}</span> <span>{{ t('下の線はラウンドを取ったチーム') }}</span></p>
 <div class="table-wrap"><table class="board plain eco-table">
 <thead><tr><th scope="col">{{ t('購入') }}</th><th scope="col">{{ side_name(first) }}</th><th scope="col">{{ side_name(second) }}</th></tr></thead>
 <tbody>

@@ -17,7 +17,7 @@
 <option value=""{% if not band %} selected{% endif %}>{{ t('すべて') }}</option>
 {% for item in bands %}<option value="{{ item.key }}"{% if item.key == band %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>{% endif %}
-{% if maps %}<label><span>{{ t('マップ') }}</span>
+{% if maps %}<label><span>{{ t('マップ', one=True) }}</span>
 <select name="map" data-auto-submit>
 <option value=""{% if not map %} selected{% endif %}>{{ t('すべて') }}</option>
 {% for item in maps %}<option value="{{ item.key }}"{% if item.key == map %} selected{% endif %}>{{ item.name }}</option>
@@ -25,7 +25,7 @@
 <input type="hidden" name="sort" value="{{ sort }}">
 <button type="submit">{{ t('表示') }}</button>
 </form>
-<p class="meta" role="status">{{ t('直近 {days} 日・{count} 試合の集計', days=days, count=matches) }}</p>
+<p class="meta" role="status">{{ t('直近 {days} 日・{count} 試合の集計', days=days, count='{:,}'.format(matches)) }}</p>
 {% if not rows %}
 <p class="note">{{ t('集計できる試合がまだ足りません。') }}</p>
 {% else %}
@@ -34,7 +34,7 @@
 <a href="{{ url_for('agent_stats', queue=queue if queue != 'competitive' else None, band=band or None, map=map or None, sort='win') }}"{% if sort == 'win' %} aria-current="true"{% endif %}>{{ t('勝率順') }}</a>
 </nav>
 <div class="table-wrap"><table class="board plain agent-stats">
-<thead><tr><th scope="col">{{ t('エージェント') }}</th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>
+<thead><tr><th scope="col">{{ t('エージェント', one=True) }}</th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>
 <tbody>
 {% for row in rows %}<tr{% if row.few %} class="few"{% endif %}>
 <th scope="row"><a class="agent-cell" href="{{ url_for('agent', uuid=row.uuid) }}">{% if row.icon %}<img src="{{ media(row.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ row.name }}<small>{{ row.role }}</small></span></a></th>

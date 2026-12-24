@@ -96,7 +96,8 @@ class Content:
         self._tried: dict[tuple[str, str], float] = {}
         self._lock = threading.Lock()
 
-    def _list(self, kind: str, lang: str) -> list:
+    def _list(self, kind: str, lang: str, keep: bool = True) -> list:
+        """一覧を 1 つ。``keep`` が False なら、まだメモリに無いものはメモリに残さない（glance）。"""
         code = i18n.CONTENT.get(lang, "en-US")
         key = (kind, code)
         now = self.clock()
@@ -104,7 +105,7 @@ class Content:
             saved = self._memory.get(key)
             if saved is None:
                 saved = self._read(kind, code)
-                if saved is not None:
+                if saved is not None and keep:
                     self._memory[key] = saved
             if saved is not None and now - saved[0] < FRESH_SECONDS:
                 return saved[1]
@@ -123,9 +124,13 @@ class Content:
         made = {name: _slimmed(name, data) for name in (kind, *TWINS.get(kind, ()))}
         with self._lock:
             for name, listed in made.items():
-                self._memory[(name, code)] = (now, listed)
+                written = self._write(name, code, now, listed)
+                # 一緒に来ただけのもの（TWINS）は、使われるまでディスクに
+                if (keep and name == kind) or (name, code) in self._memory:
+                    self._memory[(name, code)] = (now, listed)
+                elif not written:
+                    continue  # どこにも残っていない: 次に使うときに取り寄せる
                 self._tried[(name, code)] = now
-                self._write(name, code, now, listed)
         return made[kind]
 
     def _file(self, kind: str, code: str) -> Path:
@@ -139,7 +144,7 @@ class Content:
         except OSError, ValueError, KeyError, TypeError, AttributeError:  # AttributeError: 辞書でない JSON
             return None
 
-    def _write(self, kind: str, code: str, now: float, data: list) -> None:
+    def _write(self, kind: str, code: str, now: float, data: list) -> bool:
         try:
             self.folder.mkdir(parents=True, exist_ok=True)
             path = self._file(kind, code)
@@ -150,7 +155,8 @@ class Content:
             )
             temporary.replace(path)
         except OSError:
-            pass  # この実行の間はメモリに持つ
+            return False  # この実行の間はメモリに持つ
+        return True
 
     # -- ページが使うもの ----------------------------------------------------------------------------
 
@@ -304,6 +310,10 @@ class Content:
 
     def weapons(self, lang: str) -> list:
         return [weapon for weapon in self._list("weapons", lang) if isinstance(weapon, dict)]
+
+    def glance(self, kind: str, lang: str) -> list:
+        """一覧をいちど見るだけ（find.py が名前を拾う）: 誰も開いていない言語の全スキン（1 言語で数 MB）をメモリに残さない。"""
+        return [item for item in self._list(kind, lang, keep=False) if isinstance(item, dict)]
 
     def client_version(self) -> dict:
         """``{"riotClientVersion": "release-09.10-shipping-...", "riotClientBuild": "91.0.2..."}``、無ければ {}。"""

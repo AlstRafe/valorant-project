@@ -107,7 +107,7 @@ class OwnerTest(unittest.TestCase):
         text = self.page("/live")
         self.assertIn("キューを開始しました", text)
         self.assertIn("VALORANT: マッチング中", text)
-        self.assertIn("コンペティティブ でマッチング中", text)
+        self.assertIn("コンペティティブでマッチング中", text)
         self.assertNotIn("キューを開始しました", self.page("/live"), "said once")
         self.client.post("/live/act", data={"csrf": self.token(), "do": "leave"})
         self.assertEqual(self.riot.pressed[-1], ("leave", ""))
@@ -563,13 +563,13 @@ class OwnerTest(unittest.TestCase):
         jett, sova = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
         self.riot.pd["entitlements"]["agents"].append(sova)
         text = self.page("/live")
-        self.assertIn('aria-label="ソーヴァ を選ぶ"', text)
+        self.assertIn('aria-label="ソーヴァを選ぶ"', text)
         self.assertIn("味方が確定済み", text, "the teammate's locked agent cannot be picked")
         self.assertNotIn("で確定</button>", text, "nothing picked yet")
         self.client.post("/live/act", data={"csrf": self.token(), "do": "select", "value": sova})
         text = self.page("/live")
         self.assertIn("選択しました（未確定）", text)
-        self.assertIn("ソーヴァ で確定</button>", text)
+        self.assertIn("ソーヴァで確定</button>", text)
         self.client.post("/live/act", data={"csrf": self.token(), "do": "lock", "value": sova})
         self.assertEqual(self.riot.pressed, [("select", sova), ("lock", sova)])
         text = self.page("/live")
@@ -964,7 +964,7 @@ class OwnerTest(unittest.TestCase):
         self.assertIn("ハート バディー（装備中）", text)
         self.assertIn('name="unbuddy"', text)
         text = self.page(f"/collection?weapon={VANDAL}")
-        self.assertIn("ハート バディー（クラシック から移動）", text, "its one copy is on the Classic")
+        self.assertIn("ハート バディー（クラシックから移動）", text, "its one copy is on the Classic")
 
     def test_a_buddy_with_every_copy_on_moves(self):
         self.link()

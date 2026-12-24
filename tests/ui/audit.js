@@ -162,13 +162,16 @@ function inspect() {
       const style = css(el);
       const pinned = style.position === "fixed" || style.position === "sticky";
       let box = parent.box;
-      if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+      // clip-path: inset(…) も同じように切る（.bits の行頭に来た「·」）。
+      const inset = /^inset\(([^)]*)\)/.exec(style.clipPath);
+      if (inset || style.overflowX !== "visible" || style.overflowY !== "visible") {
         const own = el.getBoundingClientRect();
+        const [top, right = top, bottom = top, left = right] = inset ? inset[1].split(" ").map(parseFloat) : [0];
         box = {
-          left: Math.max(box.left, own.left),
-          top: Math.max(box.top, own.top),
-          right: Math.min(box.right, own.right),
-          bottom: Math.min(box.bottom, own.bottom),
+          left: Math.max(box.left, own.left + left),
+          top: Math.max(box.top, own.top + top),
+          right: Math.min(box.right, own.right - right),
+          bottom: Math.min(box.bottom, own.bottom - bottom),
         };
       }
       kept.set(el, {
@@ -500,6 +503,48 @@ function inspect() {
   return found;
 }
 
+// 押せるものの上に、別のものが重なっていないか。見た目ではわからない: 絵の透明なところが「検索」の右端に、
+// 題の字の余白が「← ツール」の下半分に重なり、押すと別のページへ行くか、何も起きなかった（2026-12-24）。
+// 1 つにつき 9 か所で、そこを押すと当たるものを見る。同じ形のもの（一覧の 1,400 本のスキン）は 12 個まで。
+function covered() {
+  const found = [];
+  const name = (el) => el.tagName.toLowerCase() + (el.id ? "#" + el.id : el.classList[0] ? "." + el.classList[0] : "");
+  const pinned = (el) => {
+    for (let node = el; node; node = node.parentElement)
+      if (/fixed|sticky/.test(getComputedStyle(node).position)) return true;
+    return false;
+  };
+  const start = scrollY;
+  const alike = new Map();
+  for (const el of document.querySelectorAll("a[href], button:enabled, input:enabled, select:enabled, summary")) {
+    if (el.type === "hidden" || !el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+    const shape = `${name(el.parentElement.parentElement)} ${name(el.parentElement)} ${name(el)}`;
+    alike.set(shape, (alike.get(shape) || 0) + 1);
+    if (alike.get(shape) > 12) continue;
+    el.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    const box = getComputedStyle(el).display === "inline" ? el.getClientRects()[0] : el.getBoundingClientRect();
+    if (!box || box.width < 4 || box.height < 4) continue;
+    let bad = 0;
+    let over = null;
+    for (const x of [0.08, 0.5, 0.92])
+      for (const y of [0.2, 0.5, 0.8]) {
+        const hit = document.elementFromPoint(box.left + box.width * x, box.top + box.height * y);
+        if (!hit || hit.contains(el) || el.contains(hit) || pinned(hit)) continue;
+        if (el.labels && [...el.labels].some((label) => label.contains(hit))) continue;
+        bad++;
+        over = hit;
+      }
+    if (bad > 1)
+      found.push({
+        kind: "something else over a control",
+        where: `${name(el)} under ${name(over)}`,
+        text: (el.innerText || el.getAttribute("aria-label") || el.name || "").trim().slice(0, 40),
+      });
+  }
+  scrollTo({ top: start, behavior: "instant" });
+  return found;
+}
+
 // --motion: ページを下までスクロールして戻り、動きが終わるのを待つ。そのあと、画面に入ったのに
 // 最後まで動いていない（止まった・途中の）動きの要素。アプリでは入ったときに一度だけ再生する（app.js の reveal()）。
 async function stuckMotion() {
@@ -596,6 +641,7 @@ async function main() {
               return [];
             });
           });
+          found.push(...(await page.evaluate(covered).catch(() => [])));
           for (const item of found) add(item.kind, where, item.where, item.text, `${lang} ${width} ${theme}`);
           // 動くはずなのに動かないと言うページ（そう言ってよいのは作りものの誰もいないページ、タグ無しの検索、
           // ロードアウトの無いコレクションだけ）

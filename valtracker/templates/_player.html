@@ -139,7 +139,7 @@
 {% endfor %}</div>
 <dl class="act-numbers">
 <div><dt>{{ t('最終ランク') }}</dt><dd>{% if act.end.tier > 2 %}{% if act.end.icon %}<img src="{{ media(act.end.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ act.end.name }}</span>{% else %}<span>{{ t('ランクなし') }}</span>{% endif %}</dd></div>
-<div><dt>{{ t('勝率') }}</dt><dd><span>{{ act.win_rate }}%</span><small>{{ t('{games} 試合', games=act.games) }} · {{ t('{wins} 勝', wins=act.wins) }}</small></dd></div>
+<div><dt>{{ t('勝率') }}</dt><dd><span>{{ act.win_rate }}%</span><small>{{ t('{games} 試合', games='{:,}'.format(act.games)) }} · {{ t('{wins} 勝', wins=act.wins) }}</small></dd></div>
 {% if act.board %}<div><dt>{{ t('リーダーボード') }}</dt><dd><span>#{{ act.board }}</span></dd></div>{% endif %}
 </dl>
 </div>
@@ -188,7 +188,7 @@
 {% if summary.agents %}
 <ul class="mains" aria-label="{{ t('よく使うエージェント') }}">
 {% for agent in summary.agents %}
-<li>{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="32" height="32">{% endif %}<span>{{ agent.name }}</span><small>{{ t('{games} 試合', games=agent.games) }} · {{ t('{wins} 勝', wins=agent.wins) }}</small></li>
+<li>{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="32" height="32">{% endif %}<span>{{ agent.name }}</span><small>{{ t('{games} 試合', games='{:,}'.format(agent.games)) }} · {{ t('{wins} 勝', wins=agent.wins) }}</small></li>
 {% endfor %}
 </ul>
 {% endif %}
@@ -216,7 +216,7 @@
 {% if matches_problem %}<p class="problem" role="alert">{{ matches_problem }}</p>
 {% elif not listed %}<p class="note">{% if span %}{{ t('このモードの試合はまだありません。') if mode else t('まだ試合がありません。') }}{% else %}{{ t('このモードの最近の試合はありません。') if mode else t('最近の試合がありません。') }}{% endif %}</p>
 {% else %}
-<p class="map-pick" hidden><label><span>{{ t('マップ') }}</span> <select id="map-pick"><option value="">{{ t('すべて') }}</option></select></label></p>
+<p class="map-pick" hidden><label><span>{{ t('マップ', one=True) }}</span> <select id="map-pick"><option value="">{{ t('すべて') }}</option></select></label></p>
 <ol class="match-list" data-day="{{ t('{wins} 勝 {losses} 敗') }}">
 {% for row in listed %}
 {% set outcome = 'win' if row.result.won is sameas true or (row.result.won is none and not row.result.rounds and row.placing.place == 1) else ('loss' if row.result.won is sameas false else 'draw') %}
@@ -224,7 +224,7 @@
 <a href="{{ url_for('match', region=row.region or region, match_id=row.id, me=name ~ '#' ~ tag) }}">
 <span class="pic">{% if row.agent_icon %}<img class="agent" src="{{ media(row.agent_icon) }}" alt="{{ row.agent_name }}" width="44" height="44">{% else %}<span class="agent">{{ row.agent_name[:2] }}</span>{% endif %}
 {% if row.placing.mvp %}<span class="mvp {{ row.placing.mvp }}" title="{{ t('マッチ MVP') if row.placing.mvp == 'match' else t('チーム MVP') }}">MVP<span class="sr">{{ t('マッチ MVP') if row.placing.mvp == 'match' else t('チーム MVP') }}</span></span>{% elif row.result.rounds and row.placing.place %}<span class="mvp place" title="{{ t('{count} 人中', count=row.placing.of) }} {{ t('{place} 位', place=row.placing.place) }}">{{ t('{place} 位', place=row.placing.place) }}</span>{% endif %}</span>
-<span class="what"><strong>{{ row.map.name }}</strong><small>{% if not mode %}{{ row.queue }}{% if row.started %} · {% endif %}{% endif %}{% if row.started %}<time datetime="{{ row.started.isoformat() }}">{{ row.when }}</time>{% endif %}{% if row.server %}<span class="srv"> · {{ row.server }}</span>{% endif %}</small></span>
+<span class="what"><strong>{{ row.map.name }}</strong><small class="bits">{% if not mode %}<span>{{ row.queue }}</span>{% endif %}{% if row.started %}<time datetime="{{ row.started.isoformat() }}">{{ row.when }}</time>{% endif %}{% if row.server %}<span class="srv">{{ row.server }}</span>{% endif %}</small></span>
 <span class="score">
 {% if row.result.rounds %}<strong>{{ row.result.us }}–{{ row.result.them }}</strong>
 {% elif row.result.won is none and row.placing.place %}<strong>{{ t('{place} 位', place=row.placing.place) }}</strong>
@@ -362,13 +362,13 @@
 {% if summary.roles|length > 1 %}
 <ul class="role-cards" aria-label="{{ t('ロール別') }}">
 {% for role in summary.roles %}
-<li>{% if role.icon %}<img src="{{ media(role.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<div><strong>{{ role.name }}</strong><small>{{ t('{games} 試合', games='{:,}'.format(role.games)) }}{% if role.wins + role.losses %} · {{ t('勝率') }} {{ role.win_rate }}%{% endif %}</small><small>K/D {{ '%.2f'|format(role.kd) }}{% if role.acs is not none %} · ACS {{ role.acs }}{% endif %}{% if role.kast is not none %} · KAST {{ role.kast }}%{% endif %}</small></div></li>
+<li>{% if role.icon %}<img src="{{ media(role.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<div><strong>{{ role.name }}</strong><small class="bits"><span>{{ t('{games} 試合', games='{:,}'.format(role.games)) }}</span>{% if role.wins + role.losses %}<span>{{ t('勝率') }} {{ role.win_rate }}%</span>{% endif %}</small><small class="bits"><span>K/D {{ '%.2f'|format(role.kd) }}</span>{% if role.acs is not none %}<span>ACS {{ role.acs }}</span>{% endif %}{% if role.kast is not none %}<span>KAST {{ role.kast }}%</span>{% endif %}</small></div></li>
 {% endfor %}
 </ul>
 {% endif %}
 <div class="table-wrap">
 <table class="board stats-table">
-<thead><tr><th scope="col">{{ t('エージェント') }}</th><th scope="col">{{ t('試合') }}</th>{% if summary.minutes %}<th scope="col">{{ t('時間') }}</th>{% endif %}<th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th>{% if summary.acs is not none %}<th scope="col">ACS</th><th scope="col">ADR</th><th scope="col">DDΔ</th>{% endif %}<th scope="col">{{ t('HS率') }}</th>{% if summary.kast is not none %}<th scope="col">KAST</th>{% endif %}</tr></thead>
+<thead><tr><th scope="col">{{ t('エージェント', one=True) }}</th><th scope="col">{{ t('試合') }}</th>{% if summary.minutes %}<th scope="col">{{ t('時間') }}</th>{% endif %}<th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th>{% if summary.acs is not none %}<th scope="col">ACS</th><th scope="col">ADR</th><th scope="col">DDΔ</th>{% endif %}<th scope="col">{{ t('HS率') }}</th>{% if summary.kast is not none %}<th scope="col">KAST</th>{% endif %}</tr></thead>
 <tbody>
 {% for agent in summary.agent_table %}
 <tr><th scope="row"><span class="who-cell">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ agent.name }}{% if agent.role %}<small>{{ agent.role }}</small>{% endif %}</span></span></th><td>{{ '{:,}'.format(agent.games) }}</td>{% if summary.minutes %}<td>{% if agent.minutes >= 60 %}{{ t('{hours}時間', hours='{:,}'.format(agent.minutes // 60)) }}{% elif agent.minutes %}{{ t('{minutes}分', minutes=agent.minutes) }}{% else %}–{% endif %}</td>{% endif %}<td>{% if agent.wins + agent.losses %}{{ agent.win_rate }}%<small>{{ agent.wins }}–{{ agent.losses }}</small>{% else %}–{% endif %}</td><td>{{ '%.2f'|format(agent.kd) }}</td>{% if summary.acs is not none %}<td>{{ agent.acs if agent.acs is not none else '–' }}</td><td>{{ agent.adr if agent.adr is not none else '–' }}</td><td>{{ '%+d'|format(agent.dd) if agent.dd is not none else '–' }}</td>{% endif %}<td>{{ agent.hs }}%</td>{% if summary.kast is not none %}<td>{{ (agent.kast ~ '%') if agent.kast is not none else '–' }}</td>{% endif %}</tr>
@@ -383,7 +383,7 @@
 <h2 id="map-title">{{ t('マップ別') }}</h2>
 <ul class="map-cards">
 {% for item in summary.maps %}
-<li>{% if item.image %}<img src="{{ media(item.image) }}" alt="" width="452" height="128" loading="lazy">{% endif %}<div><strong>{{ item.name }}</strong><span class="{{ 'up' if item.win_rate > 50 else ('down' if item.win_rate < 50 else '') }}">{{ item.win_rate }}%</span><small>{{ t('{wins} 勝 {losses} 敗', wins=item.wins, losses=item.losses) }}{% if item.atk_rate is not none %} · {{ t('攻撃') }} {{ item.atk_rate }}%{% endif %}{% if item.def_rate is not none %} · {{ t('防衛') }} {{ item.def_rate }}%{% endif %}</small><small>K/D {{ '%.2f'|format(item.kd) }}{% if item.acs is not none %} · ACS {{ item.acs }}{% endif %}{% if item.adr is not none %} · ADR {{ item.adr }}{% endif %}</small>{% if item.agent %}<small class="map-agent">{% if item.agent.icon %}<img src="{{ media(item.agent.icon) }}" alt="" width="20" height="20" loading="lazy">{% endif %}{{ t('得意: {agent}（{games} 試合 {rate}%）', agent=item.agent.name, games=item.agent.games, rate=item.agent.win_rate) }}</small>{% endif %}</div></li>
+<li>{% if item.image %}<img src="{{ media(item.image) }}" alt="" width="452" height="128" loading="lazy">{% endif %}<div><strong>{{ item.name }}</strong><span class="{{ 'up' if item.win_rate > 50 else ('down' if item.win_rate < 50 else '') }}">{{ item.win_rate }}%</span><small>{{ t('{wins} 勝 {losses} 敗', wins=item.wins, losses=item.losses) }}{% if item.atk_rate is not none %} · {{ t('攻撃') }} {{ item.atk_rate }}%{% endif %}{% if item.def_rate is not none %} · {{ t('防衛') }} {{ item.def_rate }}%{% endif %}</small><small>K/D {{ '%.2f'|format(item.kd) }}{% if item.acs is not none %} · ACS {{ item.acs }}{% endif %}{% if item.adr is not none %} · ADR {{ item.adr }}{% endif %}</small>{% if item.agent %}<small class="map-agent">{% if item.agent.icon %}<img src="{{ media(item.agent.icon) }}" alt="" width="20" height="20" loading="lazy">{% endif %}{{ t('得意: {agent}（{games} 試合 {rate}%）', agent=item.agent.name, games='{:,}'.format(item.agent.games), rate=item.agent.win_rate) }}</small>{% endif %}</div></li>
 {% endfor %}
 </ul>
 </section>
@@ -396,7 +396,7 @@
 {{ filters('p', heat_maps|selectattr('sides')|list) }}
 {% for heat in heat_maps %}
 <details class="heat-panel" name="heat-map"{% if loop.first %} open{% endif %}>
-<summary><strong>{{ heat.name }}</strong><small>{{ t('{kills} キル {deaths} デス', kills=heat.kills, deaths=heat.deaths) }}</small></summary>
+<summary><strong>{{ heat.name }}</strong><small>{{ t('{kills} キル {deaths} デス', kills='{:,}'.format(heat.kills), deaths='{:,}'.format(heat.deaths)) }}</small></summary>
 <div class="heat-body">
 {{ figure(heat, heat.name) }}
 {{ places(heat) }}
@@ -422,7 +422,7 @@
 <div class="player-more">
 {% if summary.habits %}{% set habit = summary.habits %}
 {%- macro habit_rows(cells, names, best) -%}
-{% for cell in cells %}{% if cell.games %}<tr{% if loop.index0 == best %} class="best"{% endif %}><th scope="row">{{ names[loop.index0] }}</th><td>{{ t('{games} 試合', games=cell.games) }}</td><td>{% if cell.win_rate is not none %}<span class="bar"><meter min="0" max="100" value="{{ cell.win_rate }}" aria-hidden="true"></meter>{{ cell.win_rate }}%</span>{% else %}–{% endif %}</td><td>{{ '%.2f'|format(cell.kd) if cell.kd is not none else '–' }}</td></tr>
+{% for cell in cells %}{% if cell.games %}<tr{% if loop.index0 == best %} class="best"{% endif %}><th scope="row">{{ names[loop.index0] }}</th><td>{{ cell.games }}</td><td>{% if cell.win_rate is not none %}<span class="bar"><meter min="0" max="100" value="{{ cell.win_rate }}" aria-hidden="true"></meter>{{ cell.win_rate }}%</span>{% else %}–{% endif %}</td><td>{{ '%.2f'|format(cell.kd) if cell.kd is not none else '–' }}</td></tr>
 {% endif %}{% endfor %}
 {%- endmacro %}
 <section class="by habits" aria-labelledby="habit-title">
@@ -435,17 +435,17 @@
 <div class="habit-tables">
 <table class="board">
 <caption>{{ t('時間帯') }}</caption>
-<thead><tr><th scope="col"></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
+<thead><tr><th scope="col"><span class="sr">{{ t('時間帯') }}</span></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
 <tbody>{{ habit_rows(habit.slots, [t('0〜6 時'), t('6〜12 時'), t('12〜18 時'), t('18〜24 時')], habit.best_slot) }}</tbody>
 </table>
 <table class="board">
 <caption>{{ t('曜日') }}</caption>
-<thead><tr><th scope="col"></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
+<thead><tr><th scope="col"><span class="sr">{{ t('曜日') }}</span></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
 <tbody>{{ habit_rows(habit.days, [t('月曜日'), t('火曜日'), t('水曜日'), t('木曜日'), t('金曜日'), t('土曜日'), t('日曜日')], habit.best_day) }}</tbody>
 </table>
 {% if habit.nth[1].games >= 3 %}<table class="board">
 <caption>{{ t('続けて何試合目か') }} <small>{{ t('1 時間あいたら 1 試合目から') }}</small></caption>
-<thead><tr><th scope="col"></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
+<thead><tr><th scope="col"><span class="sr">{{ t('続けて何試合目か') }}</span></th><th scope="col">{{ t('試合') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">K/D</th></tr></thead>
 <tbody>{{ habit_rows(habit.nth, [t('{nth} 試合目', nth=1), t('{nth} 試合目', nth=2), t('{nth} 試合目', nth=3), t('{nth} 試合目', nth=4), t('{nth} 試合目以降', nth=5)], none) }}
 {{ habit_rows([habit.after.win, habit.after.loss], [t('勝った直後'), t('負けた直後')], none) }}</tbody>
 </table>{% endif %}
@@ -457,7 +457,7 @@
 <h2 id="mate-title">{{ t('よく組むプレイヤー') }}</h2>
 <ul class="people-list">
 {% for mate in summary.mates %}
-<li><a class="person mate" href="{{ url_for('player', name=mate.name, tag=mate.tag) }}"><span class="pname">{{ mate.name }}</span><span class="ptag">#{{ mate.tag }}</span><small>{{ t('{games} 試合', games=mate.games) }}{% if mate.win_rate is not none %} · {{ t('勝率') }} {{ mate.win_rate }}%{% endif %}</small></a></li>
+<li><a class="person mate" href="{{ url_for('player', name=mate.name, tag=mate.tag) }}"><span class="pname">{{ mate.name }}</span><span class="ptag">#{{ mate.tag }}</span><small>{{ t('{games} 試合', games='{:,}'.format(mate.games)) }}{% if mate.win_rate is not none %} · {{ t('勝率') }} {{ mate.win_rate }}%{% endif %}</small></a></li>
 {% endfor %}
 </ul>
 </section>

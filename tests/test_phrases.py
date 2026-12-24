@@ -35,32 +35,68 @@ class PhrasesTest(unittest.TestCase):
             mark("成績を、Riot ID を入れるだけで。", "ja"), "成績を、<wbr>Riot\u00a0ID\u00a0を<wbr>入れるだけで。"
         )
         self.assertEqual(mark("Riot ID만 입력하면", "ko"), "Riot\u00a0ID만 입력하면")
-        self.assertIn("iThome\u00a0的報導", mark("韓聯社與 InfoQ、iThome 的報導", "zh-TW"))
+        self.assertIn("iThome\u00a0的", mark("韓聯社與 InfoQ、iThome 的報導", "zh-TW"))
         self.assertEqual(
             mark("One Riot ID. Lifetime stats.", "en-GB"), "One Riot ID. Lifetime stats."
         )  # English: as it is
         self.assertIn("Google Cloud Platform", mark("Google Cloud Platform の障害", "ja"))  # three words: not a name
 
+    def test_a_long_name_breaks_at_its_space(self):
+        """長い名前だけ、押さえた空白を 1 つ開ける（カードの幅より長いとはみ出した）。短い組は押さえたまま。"""
+        self.assertEqual(mark("タスクフォース 809 バディー", "ja"), "タスクフォース 809\u00a0バディー")
+        self.assertEqual(mark("コンペティティブ 10 試合", "ja"), "コンペティティブ 10\u00a0試合")
+        self.assertEqual(mark("資格 60 試験", "ja"), "資格\u00a060\u00a0試験")
+
+    def test_a_label_keeps_its_spaces(self):
+        """改行の印を入れない部品（ラベル、ボタン）でも、数字とその前後は分けない。"""
+        page = mark_page("<label>プレイヤー 3（任意）</label><button>あと 5 分</button>", "ja")
+        self.assertEqual(page, "<label>プレイヤー\u00a03（任意）</label><button>あと\u00a05\u00a0分</button>")
+
     def test_the_text_decides_the_model(self):
         # a Japanese news title on the English page, Chinese on the Korean one, kanji alone on the Japanese one
         self.assertEqual(
-            mark("Kubernetes 新版、スケジューラを改良", "en-GB"), "Kubernetes\u00a0新版、<wbr>スケジューラを<wbr>改良"
+            mark("Kubernetes 新版、スケジューラを改良", "en-GB"), "Kubernetes\u00a0新版、<wbr>スケジューラを改良"
         )
         self.assertEqual(mark("中央社報導颱風接近台灣", "ko"), "中央社<wbr>報導<wbr>颱風接近<wbr>台灣")
-        self.assertEqual(mark("翻訳して読み比べる", "zh-TW"), "翻訳して<wbr>読み<wbr>比べる")
+        self.assertEqual(mark("翻訳して読み比べる", "zh-TW"), "翻訳して<wbr>読み比べる")
 
     def test_kanji_words_numbers_and_particles_stay_whole(self):
-        self.assertEqual(mark("インストール不要・架空データ", "ja"), "インストール不要・架空データ")  # not 架|空
+        self.assertEqual(
+            mark("インストール不要・架空データ", "ja"), "インストール<wbr>不要・<wbr>架空データ"
+        )  # not 架|空
         self.assertEqual(mark("要新增網站，請在這裡", "zh-TW").split("<wbr>")[0], "要新增網站，")  # not 網|站
         self.assertIn("（資格\u00a060\u00a0試験）", mark("分野別の学習問題（資格 60 試験）", "ja"))
         self.assertIn("約\u00a01\u00a0分", mark("master に push して約 1 分", "ja"))
         self.assertIn("（Kubernetes）\u2060を", mark("復旧せよ（Kubernetes）を見る", "ja"))
         self.assertIn("[[site]]\u2060를", mark("sites.toml에 [[site]]를 하나", "ko"))
 
+    def test_words_of_the_game_stay_whole(self):
+        cut = lambda text, lang="ja": mark(text, lang).replace("\u2060", "").split("<wbr>")  # noqa: E731
+        self.assertEqual(cut("アカウントレベル"), ["アカウント", "レベル"])  # not 「アカウントレ / ベル」
+        self.assertEqual(cut("コンペティティブ"), ["コンペティティブ"])
+        self.assertIn("見た目を", cut("ゲームでの見た目を確かめたり、値を動かしたりできます。"))
+        self.assertIn("eスポーツ", "".join(cut("VALORANT eスポーツの日程と結果を見られます")))
+        for text, word in (
+            ("エージェント別の成績をまとめて見られます。", "エージェント別の"),
+            ("サイレンサー付きの武器だけを並べます。", "サイレンサー付きの"),
+            ("死んだあとに取り返そうとして急ぐと負けます。", "取り返そうと"),
+        ):
+            self.assertTrue(any(word in piece for piece in cut(text)), cut(text))
+        for text, word in (
+            ("取得對戰數據後會自動更新，請稍後再試。", "對戰"),
+            ("請先刪除不需要的套裝，再重新儲存一次。", "不需要"),
+            ("每隔幾秒重新連線到遊戲用戶端一次。", "幾秒"),
+        ):
+            self.assertTrue(any(word in piece for piece in cut(text, "zh-TW")), cut(text, "zh-TW"))
+        for piece in cut("這個武器的傷害和射速都已經更新了，請重新整理頁面。", "zh-TW"):
+            self.assertNotIn(piece[0], "的了嗎呢吧們")
+        self.assertIn("1〜3", mark("ランクは 1〜3 の段階に分かれています", "ja").replace("\u2060", ""))
+        self.assertIn("1\u2060〜\u20603", mark("ランクは 1〜3 の段階に分かれています", "ja"))
+
     def test_the_text_is_escaped(self):
         marked = mark("<b>タグ</b>&を含むテキストです", "ja")
         self.assertNotIn("<b>", marked)
-        self.assertTrue(marked.startswith("&lt;b&gt;タグ&lt;/b&gt;&amp;"))
+        self.assertTrue(marked.replace("<wbr>", "").startswith("&lt;b&gt;タグ&lt;/b&gt;&amp;"))
 
     def test_other_languages_and_short_words_stay_as_they_are(self):
         self.assertEqual(mark("인프라 운영 트레이닝 게임", "ko"), "인프라 운영 트레이닝 게임")

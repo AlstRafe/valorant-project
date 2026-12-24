@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import re
+import string
 from datetime import datetime
 from html import escape
 from http.cookies import SimpleCookie
@@ -49,10 +50,71 @@ def phrases(said) -> Markup:
     return Markup("").join(Markup('<span class="ph">{}</span>{}').format(piece, gap) for piece, gap in pieces if piece)
 
 
-def text(lang: str, ja: str, **values) -> str:
-    """``ja`` の ``lang`` での訳（無ければ日本語）。``{name}`` を埋める。"""
-    said = TEXTS.get(ja, {}).get(lang, ja) if lang != DEFAULT else ja
-    return said.format(**values) if values else said
+class _Plural(string.Formatter):
+    """英語の「1 match / 2 matches」: 訳の ``{count:match|matches}`` は、count が 1 なら前、ほかの数なら後ろの語。"""
+
+    def format_field(self, value, spec):
+        one, both, many = spec.partition("|")
+        return (one if str(value) == "1" else many) if both else super().format_field(value, spec)
+
+
+_PLURAL = _Plural()
+
+#: 韓国語の助詞は、前の字が子音で終わるかで形が変わる。訳には「이(가)」のように両方を書き、名前を埋めたあと前の字で選ぶ。
+_BOTH = {
+    "이(가)": ("이", "가"),
+    "을(를)": ("을", "를"),
+    "은(는)": ("은", "는"),
+    "와(과)": ("과", "와"),
+    "(으)로": ("으로", "로"),
+}
+_JOSA = re.compile(r"(\w)(['’\"”)\]]*)(" + "|".join(map(re.escape, _BOTH)) + ")")
+#: 数字の読みの終わりの子音（영 일 삼 육 칠 팔。ほかは母音で終わる）。8 = ㄹ。
+_DIGIT_ENDS = {"0": 21, "1": 8, "3": 16, "6": 1, "7": 8, "8": 8}
+
+
+def _josa(found: re.Match) -> str:
+    """「요원을(를)」→「요원을」、「제트이(가)」→「제트가」。ハングルでも数字でもない字のあとは、両方のまま。"""
+    char, marks, both = found.groups()
+    if "가" <= char <= "힣":
+        end = (ord(char) - ord("가")) % 28
+    elif char.isdigit():
+        end = _DIGIT_ENDS.get(char, 0)
+    else:
+        return found.group()
+    closed, opened = _BOTH[both]
+    # 「로」は ㄹ のあとでもそのまま（서울로）
+    return char + marks + (closed if end and not (end == 8 and opened == "로") else opened)
+
+
+#: 仮名と漢字。日本語と中国語は、語のあいだを空けない
+_KANJI = r"[\u3041-\u30ff\u3400-\u9fff々〆]"
+_STARTS = re.compile(rf"\A{_KANJI}")
+_ENDS = re.compile(rf"{_KANJI}\Z")
+_SPACE_BEFORE = re.compile(rf"(?<={_KANJI}) {{(\w+)}}")
+_SPACE_AFTER = re.compile(rf"{{(\w+)}} (?={_KANJI})")
+
+
+def _close_up(said: str, values: dict) -> str:
+    """「{place} でデスが多い」の空きは、英字や数字の名前のため。名前の端が仮名か漢字なら詰める（「C ベンドで…」）。"""
+    for space, edge in ((_SPACE_BEFORE, _STARTS), (_SPACE_AFTER, _ENDS)):
+        said = space.sub(
+            lambda found, edge=edge: found[0].strip() if edge.search(str(values.get(found[1], ""))) else found[0], said
+        )
+    return said
+
+
+def text(lang: str, ja: str, *, one: bool = False, **values) -> str:
+    """``ja`` の ``lang`` での訳（無ければ日本語）。``{name}`` を埋める。
+    ``one``: 1 つのものの名前（表の列、1 つを選ぶ欄）。英語の見出しは Maps、列は Map（locale.py の ``en-GB:1``）。"""
+    said = TEXTS.get(ja, {}) if lang != DEFAULT else {}
+    said = (one and said.get(f"{lang}:1")) or said.get(lang, ja)
+    if not values:
+        return said
+    if lang in ("ja", "zh-TW") and ("} " in said or " {" in said):
+        said = _close_up(said, values)
+    said = _PLURAL.vformat(said, (), values) if "|" in said else said.format(**values)
+    return _JOSA.sub(_josa, said) if lang == "ko" and "(" in said else said
 
 
 def chosen(environ) -> str:

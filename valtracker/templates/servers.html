@@ -2,7 +2,7 @@
 {% block title %}{{ t('サーバーの混雑状況') }} · {{ region_name }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('サーバー別の混雑する時間帯と待ち時間の推定。') }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
+<p class="crumb"><a href="{{ url_for('tools') }}">← {{ t('ツール') }}</a></p>
 <section class="hero">
 <h1>{{ t('サーバーの混雑状況') }}</h1>
 <p class="lead">{{ t('サーバー別の混雑する時間帯と待ち時間の推定。')|phrases }}</p>
@@ -30,7 +30,7 @@
 {% if server.peak is not none %}<p class="sub when">{{ t('ピーク: {hour} 時台', hour=server.peak) }}{% if server.quiet %} · {{ t('閑散: {start}〜{end} 時', start=server.quiet[0], end=server.quiet[1]) }}{% endif %}</p>
 {% else %}<p class="sub when">{{ t('{count} 試合たまると時間帯の傾向を表示します。', count=enough) }}</p>
 {% endif %}
-<p class="sub">{{ t('{count} 試合', count='{:,}'.format(server.matches)) }}{% if server.rank %} · {{ t('平均ランク') }} {{ server.rank.name }}{% endif %} · {{ t('現在の時間帯: {share}%', share=server.now) }}</p>
+<p class="sub bits"><span>{{ t('{count} 試合', count='{:,}'.format(server.matches)) }}</span>{% if server.rank %}<span>{{ t('平均ランク') }} {{ server.rank.name }}</span>{% endif %}<span>{{ t('現在の時間帯: {share}%', share=server.now) }}</span></p>
 </li>
 {% endfor %}</ul>
 <p class="note" data-offset="{{ offset_minutes }}">{{ t('時刻は{clock}。濃い棒が現在の時間帯。', clock=clock_name) }}</p>
@@ -42,7 +42,7 @@
 <div class="table-wrap"><table class="board plain waits">
 <thead><tr><th scope="col">{{ t('モード') }}</th><th scope="col">{{ t('ランク') }}</th><th scope="col">{{ t('中央値') }}</th></tr></thead>
 <tbody>
-{% for item in waits %}<tr><td>{{ item.queue_name }}</td><td>{{ item.band_name or t('すべて') }}</td><td><strong>{{ item.text }}</strong><small>{{ t('{count} 件', count=item.samples) }}</small></td></tr>
+{% for item in waits %}<tr><td>{{ item.queue_name }}</td><td class="words">{{ item.band_name or t('すべて') }}</td><td><strong>{{ item.text }}</strong><small>{{ t('{count} 件', count='{:,}'.format(item.samples)) }}</small></td></tr>
 {% endfor %}</tbody>
 </table></div>
 <p class="note">{{ t('連続した 2 試合の間隔です。マッチング・エージェント選択・ロード時間を含みます。') }}</p>

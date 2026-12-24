@@ -39,7 +39,7 @@
 {% if maps %}
 <h3>{{ t('マップ別') }}</h3>
 <div class="table-wrap"><table class="board plain">
-<thead><tr><th scope="col">{{ t('マップ') }}</th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>
+<thead><tr><th scope="col">{{ t('マップ', one=True) }}</th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>
 <tbody>
 {% for row in maps %}<tr{% if row.few %} class="few"{% endif %}><th scope="row"><a href="{{ url_for('map_page', uuid=row.uuid, queue=queue if queue != 'competitive' else None) }}">{{ row.name }}</a></th><td>{{ row.pick }}%</td><td>{% if row.few %}—{% else %}<strong class="{{ 'win' if row.win >= 50 else 'loss' }}">{{ row.win }}%</strong>{% endif %}</td><td>{{ row.picks }}</td></tr>
 {% endfor %}</tbody>

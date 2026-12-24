@@ -19,6 +19,7 @@
 <section class="help" id="search-help" aria-labelledby="find-title">
 <h2 id="find-title">{{ t('プレイヤー検索') }}</h2>
 <p>{{ t('Riot ID（名前#タグ）で検索します。例: Name#JP1。全角の # でも検索できます。') }}</p>
+<p>{{ t('エージェント、マップ、武器、スキンの名前でも探せます。') }}</p>
 <p>{{ t('☆ を押したプレイヤーはお気に入りに、開いたプレイヤーは履歴に残ります。保存先はこのブラウザだけです。') }}</p>
 {% if owner and not desktop %}<p>{{ t('持ち主としてサインインした端末では、お気に入りと履歴をサーバーに置くので、どの端末でも同じ一覧になります。') }}</p>{% endif %}
 <p><a class="button" href="{{ url_for('top') }}">{{ t('プレイヤー検索') }}</a></p>

@@ -22,6 +22,7 @@ from valtracker.archive import FILL_SECONDS, Archive, Filler
 from valtracker.cache import TTLCache
 from valtracker.content import Content
 from valtracker.diary import Diary
+from valtracker.find import Finder
 from valtracker.gallery import Gallery
 from valtracker.henrik import Henrik
 from valtracker.media import Media, outside_path
@@ -62,6 +63,7 @@ def create_app(
     henrik.keep_on_disk(instance / "kept.sqlite")
     app.config["VAL_RIOT_WEB"] = RiotWeb(fetch)
     app.config["VAL_CONTENT"] = Content(instance, fetch)
+    app.config["VAL_FIND"] = Finder(app.config["VAL_CONTENT"])  # 名前で探す（/search、全サイトの検索）
     app.config["VAL_MEDIA"] = Media(instance, fetch)
     app.config["VAL_LOCAL"] = local
     app.config["VAL_PUBLIC"] = (
