@@ -322,6 +322,10 @@ function inspect() {
   }
   for (const img of document.querySelectorAll("img:not([alt])"))
     found.push({ kind: "picture without alt", where: path(img) });
+  // 日付だけの <time>（リリースノートの日）に、app.js が時刻を付けていないか
+  for (const time of document.querySelectorAll("time[datetime]"))
+    if (!time.getAttribute("datetime").includes("T") && /\d:\d\d/.test(time.textContent))
+      found.push({ kind: "a day shown with a time", where: path(time), text: words(time) });
   const ids = new Map();
   for (const el of document.querySelectorAll("[id]")) ids.set(el.id, (ids.get(el.id) || 0) + 1);
   for (const [id, count] of ids)

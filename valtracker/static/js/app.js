@@ -696,7 +696,9 @@
       return;
     }
     document.querySelectorAll("time[datetime]").forEach(function (el) {
-      var moment = new Date(el.getAttribute("datetime"));
+      var written = el.getAttribute("datetime");
+      if (written.indexOf("T") < 0) return; // 日付だけ（リリースノートの日）: 時刻は無いのでサーバーの文のまま
+      var moment = new Date(written);
       if (!isNaN(moment)) el.textContent = format.format(moment);
     });
   }
