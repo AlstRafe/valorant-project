@@ -6,6 +6,7 @@
 
   var FAVORITES = "val.favorites";
   var RECENT = "val.recent";
+  var NUMBERS = "val.numbers";
   var RECENT_MAX = 8;
   var FAVORITES_MAX = 50;
 
@@ -122,6 +123,22 @@
   }
 
   // プレイヤーページ: 訪問を覚え、☆ ボタン。
+  // 診断（/survey、survey-page.js）が答えと見比べる数字: 最近見た人の「同じランク帯の下から何 %」。このブラウザーだけ。
+  function numbers(box, person) {
+    if (!box.hasAttribute("data-aim")) return;
+    try {
+      var all = JSON.parse(localStorage.getItem(NUMBERS) || "[]");
+      if (!Array.isArray(all)) all = [];
+      var found = { name: person.name, tag: person.tag, at: person.at };
+      ["aim", "sense", "games"].forEach(function (key) {
+        found[key] = Number(box.getAttribute("data-" + key));
+      });
+      localStorage.setItem(NUMBERS, JSON.stringify([found].concat(without(all, person)).slice(0, RECENT_MAX)));
+    } catch (e) {
+      // 保存できない: 診断は答えだけで出す
+    }
+  }
+
   function profile() {
     var box = document.getElementById("profile");
     if (!box) return;
@@ -132,6 +149,7 @@
     }
     person.at = Date.now();
     write(RECENT, [person].concat(without(read(RECENT), person)).slice(0, RECENT_MAX));
+    numbers(box, person);
     // お気に入りは最後に見たときのランクを持つ
     var kept = read(FAVORITES);
     if (
@@ -2524,21 +2542,11 @@
   // ウィンドウはグラフィックカードを使わず、スクロールの間ずっと描き直すと CPU を使う（app.css の body.app.reveal）。
   // 見ているのは要素が画面に入ったかどうかだけで、入ったら見るのをやめる。
   var REVEAL = [
-    ".feature > .eyebrow",
-    ".feature > .headline",
-    ".feature > .desc",
-    ".feature > .go",
-    ".feature > .aside",
-    ".feature > .accounts",
-    ".tiles li",
     ".me-links li",
     'main[data-page="tools"] .tool-grid li',
     ':is(main[data-page="tools"], main[data-page="help_page"], main[data-page="agents"], main[data-page="maps"], ' +
       'main[data-page="weapons"], main[data-page="changes_page"]) > section:not(.hero) > h2',
-    ".feature > .view",
     ".note-line",
-    ".view-rows li",
-    ".flow",
   ].join(",");
   function reveal() {
     var body = document.body;

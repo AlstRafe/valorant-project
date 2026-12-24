@@ -12,7 +12,7 @@ entry = "valtracker.hosting:site"
 
 from __future__ import annotations
 
-from valtracker import NAME, create_app, paths
+from valtracker import NAME, create_app, home, paths
 
 #: クローラーに触らせないマウント下のパス。
 DISALLOW = (
@@ -23,6 +23,7 @@ DISALLOW = (
     "/collection",
     "/leaderboard/part",
     "/status/notice",
+    "/home/next",
     "/crosshair?",
     "/sensitivity?",
     "/economy?",
@@ -39,8 +40,10 @@ DISALLOW = (
 
 def site(mount: str = "/val", host: dict | None = None) -> dict:
     """WSGI の ``app`` と、Home Page のトップに出すもの。``host``（ホストの答える場所）は使わない。"""
+    app = create_app(mount=mount)
     return {
-        "app": create_app(mount=mount),
+        "app": app,
+        "preview": home.preview(app),
         "name": NAME,
         "subtitle": "VALORANT の戦績トラッカー",
         "disallow": DISALLOW,

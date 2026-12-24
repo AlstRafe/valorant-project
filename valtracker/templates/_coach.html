@@ -1,0 +1,18 @@
+{#- 次の試合の目標（coach.py）: 今の数字、何の数字か、1 試合でできたと言える目標、直し方、直近でできた回数。 #}
+<section class="coach" aria-labelledby="coach-title">
+<h2 id="coach-title">{{ t('次の試合の目標') }}</h2>
+<ol>
+{% for point in coach %}<li>
+<b class="coach-now{{ ' ahead' if point.ahead }}">{{ point.big }}{% if point.key == 'place' %}<small>{{ t('回') }}</small>{% endif %}</b>
+<div class="coach-goal">
+<h3>{{ t(point.goal[0], **point.goal[1]) }}</h3>
+<p>{% if point.to %}<a href="#{{ point.to }}">{{ t(point.what[0], **point.what[1]) }}</a>{% else %}{{ t(point.what[0], **point.what[1]) }}{% endif %}</p>
+</div>
+<div class="coach-how">
+<p class="how">{{ t(point.how) }}</p>
+{% if point.of %}<p class="met"><span class="marks" aria-hidden="true">{% for done in point.met|reverse %}<i class="{{ 'yes' if done else 'no' }}"></i>{% endfor %}</span>{{ t('直近 {of} 回のうち {hit} 回できた', of=point.of, hit=point.hit) }}</p>{% endif %}
+</div>
+</li>
+{% endfor %}</ol>
+<p class="note">{% set numbers = coach|selectattr('stat')|list %}{% if numbers %}{{ t('同じ試合の人の平均より低い数字はありません。差が一番小さいものを、いまより 1 割上の目標にしています。') if numbers|selectattr('ahead')|list|length == numbers|length else t('数字の目標は、いまの自分と同じ試合の人の平均のあいだ。追いつくと次の目標に替わります。') }}{% endif %} <a href="{{ url_for('analysis', name=name, tag=tag) }}">{{ t('くわしい分析') }}</a></p>
+</section>

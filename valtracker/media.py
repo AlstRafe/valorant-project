@@ -23,6 +23,8 @@ PATH = re.compile(
 )
 PNG = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 4 * 1024 * 1024
+#: 軽くした絵（light）の高さ（px）。
+LIGHT_HEIGHT = 900
 #: /pic/<key>/<path>: 取りに行くアドレス（小さい絵を頼むための付け足しも含む）と、そこで頼むパスの形。
 OUTSIDE = {
     "rgpub": (
@@ -81,6 +83,33 @@ class Media:
         if not PATH.fullmatch(path):
             return None
         return self._kept(path, self.folder / path, content.MEDIA + path, png_only=True)
+
+    def light(self, path: str) -> Path | None:
+        """``path`` の絵を高さ LIGHT_HEIGHT の WebP にしたもの（1 枚 1 MB ほどの全身の絵が 60 KB ほどになる）。
+        Pillow が無い所（PC アプリ）や作れないときは元の PNG。"""
+        whole = self.file(path)
+        if whole is None:
+            return None
+        target = self.folder / "light" / path.replace(".png", ".webp")
+        if target.is_file():
+            return target
+        try:
+            from PIL import Image
+        except ImportError:
+            return whole
+        try:
+            with Image.open(whole) as picture:
+                box = picture.getbbox()  # まわりの透明な余白を落とす
+                small = picture.convert("RGBA").crop(box) if box else picture.convert("RGBA")
+                small.thumbnail((LIGHT_HEIGHT * 2, LIGHT_HEIGHT))
+                target.parent.mkdir(parents=True, exist_ok=True)
+                temporary = target.with_suffix(f".{os.getpid()}.tmp")
+                small.save(temporary, "WEBP", quality=82, method=4)
+            temporary.replace(target)
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
+            print(f"VAL Tracker: {path} を小さくできませんでした: {error!r}", flush=True)
+            return whole
+        return target
 
     def outside(self, path: str) -> Path | None:
         """ニュース・eスポーツの絵（OUTSIDE の ``<key>/<path>``）。まだ無ければ先に取る。"""

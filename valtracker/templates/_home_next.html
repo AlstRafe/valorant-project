@@ -1,0 +1,16 @@
+{#- トップページの「大会」と「Riot の新着」（home.coming）。どちらも読めなければ何も出さない。 #}
+{% if coming.games %}<section class="next" aria-labelledby="games-title">
+<h2 id="games-title"><a href="{{ url_for('esports') }}">{{ t('これからの大会') }}</a></h2>
+<ul>
+{% for game in coming.games %}<li><p class="next-when">{% if game.state == 'inProgress' %}<b class="on-air">{{ t('試合中') }}</b>{% elif game.when %}<time datetime="{{ game.when.iso }}">{{ game.when.text }}</time>{% endif %} <span>{{ game.league.name }}</span></p>
+{% if game.count|default(1) > 1 %}<p>{{ game.tournament or game.league.name }}<small>{{ t('{count} 試合', count=game.count) }}</small></p>
+{% else %}<p>{% for team in game.teams[:2] %}{% if not loop.first %}<i>{{ t('対') }}</i>{% endif %}<span class="side">{{ t('未定') if team.name|upper in ('TBD', 'TBA', '') else team.name }}{% if game.state == 'inProgress' %} <b>{{ team.wins }}</b>{% endif %}</span>{% endfor %}</p>{% endif %}</li>
+{% endfor %}</ul>
+</section>{% endif %}
+{% if coming.news %}<section class="next" aria-labelledby="riot-title">
+<h2 id="riot-title"><a href="{{ url_for('news') }}">{{ t('Riot の新着') }}</a></h2>
+<ul>
+{% for item in coming.news %}<li><p class="next-when">{% if item.when %}<time datetime="{{ item.when.iso }}">{{ item.when.text }}</time>{% endif %} <span>{{ item.category_name }}</span></p>
+<p><a href="{{ item.url }}" rel="noopener" target="_blank">{{ item.title }}</a></p></li>
+{% endfor %}</ul>
+</section>{% endif %}

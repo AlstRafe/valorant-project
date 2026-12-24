@@ -2,6 +2,42 @@
   "changes": [
     {
       "day": "2026-12-24",
+      "kind": "new",
+      "pr": [123],
+      "ja": "戦績ページに「次の試合の目標」ができました。同じ試合の人の平均と比べて弱いところ、同じ場所で繰り返すデス、続けて遊ぶと落ちる勝率などから、次の 1 試合で目指す数字と直し方を 3 つまで出し、直近の試合で何回できたかも数えます。",
+      "ko": "전적 페이지에 ‘다음 경기 목표’가 생겼습니다. 같은 경기에 있던 사람들 평균보다 약한 부분, 같은 곳에서 반복되는 데스, 이어서 하면 떨어지는 승률 등을 바탕으로 다음 한 경기에서 노릴 수치와 고치는 방법을 세 개까지 보여 주고, 최근 경기에서 몇 번 달성했는지도 셉니다.",
+      "en-GB": "Player pages now set goals for the next match: up to three numbers to aim for and how to get there, picked from what is below your lobbies' average, places you keep dying in and win rates that drop in long sessions. It also counts how often you met each goal lately.",
+      "zh-TW": "戰績頁新增「下一場的目標」：根據低於同場玩家平均的項目、反覆陣亡的位置、連續遊玩後下滑的勝率等，列出最多 3 個下一場要達成的數字與改善方法，也會統計最近達成了幾次。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "better",
+      "pr": [123],
+      "ja": "デザインを作り直しました。トップページは検索のほかに、いま強いエージェント・マップごとの攻めの勝率・ランク帯ごとの真ん中の成績・大会の予定・サーバーの混み具合が最初の画面から見られます。",
+      "ko": "디자인을 새로 만들었습니다. 첫 페이지에서 검색과 함께 지금 강한 요원, 맵별 공격 승률, 랭크대별 중간 성적, 대회 일정, 서버 혼잡도를 바로 볼 수 있습니다.",
+      "en-GB": "A new design. Next to the search, the top page now shows the agents winning right now, attack win rates by map, the middle of each rank band, coming esports matches and how busy the servers are.",
+      "zh-TW": "重新設計外觀。首頁除了搜尋，也能直接看到目前勝率高的特務、各地圖進攻勝率、各牌位段的中間成績、賽事預定與伺服器擁擠程度。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "better",
+      "pr": [123],
+      "ja": "戦績ページは、広い画面で試合と数字を左、RR の推移・アクトランク・時間帯を右に並べました。スクロールせずに見比べられます。",
+      "ko": "전적 페이지는 넓은 화면에서 경기와 수치를 왼쪽에, RR 추이·액트 랭크·시간대를 오른쪽에 나란히 놓았습니다. 스크롤하지 않고 비교할 수 있습니다.",
+      "en-GB": "On wide screens, player pages now put matches and numbers on the left and the RR graph, act rank and times of day on the right, so you can compare them without scrolling.",
+      "zh-TW": "戰績頁在寬螢幕上，左邊是對戰與數據，右邊是 RR 走勢、幕牌位與時段，不必捲動就能對照。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "better",
+      "pr": [123],
+      "ja": "プレイスタイル診断の結果に、弱いところから順に組んだ 7 日間の練習を付けました。1 日 1 つ、どうなったら終わりかも書いてあります。自分のアカウントを選ぶと、実際の戦績の数字も合わせて弱いところを決めます。",
+      "ko": "플레이 스타일 진단 결과에 약한 부분부터 짠 7일 연습을 붙였습니다. 하루에 하나씩, 어떻게 되면 끝인지도 적혀 있습니다. 내 계정을 고르면 실제 전적 수치도 함께 보고 약한 부분을 정합니다.",
+      "en-GB": "The playstyle quiz now ends with a 7-day practice plan that starts from your weakest habit: one task a day, each with a clear finish line. Pick your account and your real match numbers count towards it too.",
+      "zh-TW": "遊戲風格診斷的結果新增 7 天練習，從最弱的地方開始安排，每天一項，並寫明做到什麼程度算完成。選擇自己的帳號後，也會參考實際戰績數據來判斷弱點。"
+    },
+    {
+      "day": "2026-12-24",
       "kind": "fix",
       "pr": [122],
       "ja": "リリースノートの日付に、意味のない「9:00」が付いていたのを直しました。",

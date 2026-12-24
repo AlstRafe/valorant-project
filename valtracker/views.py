@@ -28,8 +28,22 @@ from flask import (
 )
 
 from valtracker import archive as archive_module
+from valtracker import (
+    coach,
+    habits,
+    heatmap,
+    i18n,
+    insights,
+    pc,
+    pdmatch,
+    release,
+    score,
+    security,
+    smurf,
+    stats,
+    wishes,
+)
 from valtracker import collection as owned_items
-from valtracker import habits, heatmap, i18n, insights, pc, pdmatch, release, score, security, smurf, stats, wishes
 from valtracker import rounds as rounds_module
 from valtracker.activity import BANDS, LINE_QUEUES, LINE_STATS, RANKS_ENOUGH
 from valtracker.content import todays_tier
@@ -454,6 +468,15 @@ def _scores(rows: list[dict]) -> dict | None:
         if len(scored) > 1
         else None,
     }
+
+
+def _measured(scores: dict | None) -> dict | None:
+    """診断（/survey）に渡す数字: 撃ち合い（HS率・ADR・K/D）と立ち回り（KAST）が、同じランク帯の下から何 % か。"""
+    tops = (scores or {}).get("tops") or {}
+    aim = [tops[key] for key in ("hs", "adr", "kd") if tops.get(key)]
+    if not aim or not tops.get("kast") or scores["games"] < 5:
+        return None
+    return {"aim": 100 - round(sum(aim) / len(aim)), "sense": 100 - tops["kast"], "games": scores["games"]}
 
 
 def _averages(values: list[int], most: int) -> list[int]:
@@ -919,6 +942,7 @@ def player_page(
         summary["habits"] = habits.habits(rows, offset)
         if summary["habits"]:
             summary["habits"]["clock"] = clock
+    heats = heat_maps if life else _heat_maps(spots)
     return {
         "name": name,
         "tag": tag,
@@ -940,7 +964,10 @@ def player_page(
         "listed": shown,
         "rows": rows,  # 一覧のページに分けない全部（分析ページ、書き出し）
         "summary": summary,
-        "heat_maps": heat_maps if life else _heat_maps(spots),
+        "heat_maps": heats,
+        "measured": None if life else _measured(scores),
+        # 目標は「次の 1 試合」のもの: 直近の試合を出しているときだけ
+        "coach": [] if life else coach.points(rows, summary, heats),
         "matches_problem": matches_problem,
         "mode": mode,
         "modes": _modes(mode),
@@ -1521,13 +1548,20 @@ def _wish() -> list[str]:
     return wishes.names(found, current_app.config["VAL_CONTENT"], g.lang)
 
 
+def _board() -> dict:
+    """トップページのデータ盤（home.py）。"""
+    from valtracker import home
+
+    return {"board": home.board(), "coming": home.coming() if current_app.config["VAL_LOCAL"] is None else None}
+
+
 def register(app: Flask) -> None:
     @app.get("/")
     def top():
         # PC アプリの持ち主: 宣伝のページではなく、自分のアカウント・ゲームの状態・フレンドのホーム（app_home.html）
         if current_app.config["VAL_LOCAL"] is not None and security.is_owner():
             return render_template("app_home.html", me=_me(), no_key=_no_key(), wish=_wish())
-        return render_template("home.html", query="", problem="", me=_me(), no_key=_no_key(), wish=_wish())
+        return render_template("home.html", query="", problem="", me=_me(), no_key=_no_key(), wish=_wish(), **_board())
 
     @app.get("/search")
     def search():
@@ -1546,7 +1580,7 @@ def register(app: Flask) -> None:
                 problem = tr("「名前#タグ」の形式で入力してください（例: Name#JP1）。") if query else ""
             values = {"query": query, "problem": problem, "name_only": name_only, "guess": guess, "me": _me()}
             values["no_key"] = _no_key()
-            return render_template("home.html", **values), 400 if query else 200
+            return render_template("home.html", **values, **_board()), 400 if query else 200
         return redirect(url_for("player", name=found[0], tag=found[1]), 303)
 
     @app.get("/p/<name>/<tag>")
@@ -1832,7 +1866,7 @@ def register(app: Flask) -> None:
             },
         )
 
-    from valtracker import analysis, compare, gallery, maps, owner, seasons, skinlib, tools, weapons, world
+    from valtracker import analysis, compare, gallery, home, maps, owner, seasons, skinlib, tools, weapons, world
 
     tools.register(app)
     analysis.register(app)
@@ -1844,6 +1878,7 @@ def register(app: Flask) -> None:
     compare.register(app)
     weapons.register(app)
     maps.register(app)
+    home.register(app)
 
     @app.errorhandler(404)
     def not_found(error):

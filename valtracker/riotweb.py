@@ -81,6 +81,12 @@ class RiotWeb:
                 raise
             return self._get(("esports", "en-US"), ESPORTS.format(locale="en-US"), KEEP["esports"], _slim_schedule)
 
+    def has(self, lang: str, country: str) -> bool:
+        """eスポーツの予定（``lang``）とニュース（``country``）の両方が手元にあるか（聞きに行かずに答えられるか）。"""
+        locale = ESPORTS_LOCALES.get(lang, "en-US")
+        games = any(self.cache.get(("esports", known)) is not None for known in (locale, "en-US"))
+        return games and self.cache.get(("news", LOCALES.get(country))) is not None
+
     def _get(self, key, url: str, seconds: float, shape):
         """``shape`` で答え（JSON オブジェクト、ページならその本文）を残す形にする。"""
         kept = self.cache.get(key)

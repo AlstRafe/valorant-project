@@ -595,12 +595,12 @@ class PagesTest(unittest.TestCase):
         self.assertIn('class="app-home"', text)
         self.assertIn('data-home="/home/part"', text, "the game and the friends, asked once the page is drawn")
         self.assertIn('<a href="/settings"><strong>設定</strong>', text)
-        self.assertNotIn('id="stats"', text, "none of the site's sections about what it can do")
+        self.assertNotIn('class="index"', text, "none of the site's list of pages")
         site, _, _ = make_app()
         self.addCleanup(site._test_folder.cleanup)
         page = site.test_client().get("/").get_data(as_text=True)
         self.assertNotIn("app-home", page, "the site keeps its own top page")
-        self.assertIn('id="stats"', page)
+        self.assertIn('class="index"', page)
 
     def test_the_homes_moving_part(self):
         self.api.friends.append({"puuid": OTHER, "game_name": "Gone", "game_tag": "JP3"})

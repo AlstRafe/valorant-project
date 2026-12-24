@@ -159,11 +159,11 @@ def create_app(
     def _caching(response):
         if request.endpoint == "static" and request.args.get("v"):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
-        elif request.endpoint not in ("media", "picture"):
+        elif request.endpoint not in ("media", "picture", "art"):
             response.headers.setdefault("Cache-Control", "no-cache")
         # 絵とファイルは全員同じ: cookie にかかわらずブラウザーに残す（"Vary: Cookie" の答えはセッション cookie
         # が変わるまでしか残らず、/live の絵が何度も取り直されていた）
-        if request.endpoint not in ("static", "media", "picture"):
+        if request.endpoint not in ("static", "media", "picture", "art"):
             response.headers.add("Vary", "Cookie, Accept-Language")
         return response
 
@@ -200,7 +200,7 @@ def create_app(
 
     def _updated_once() -> bool:
         """アプリを更新した直後か: 更新後に最初に描くページだけ true。"""
-        if not app.config["VAL_UPDATED"] or request.endpoint in ("static", "media", "picture"):
+        if not app.config["VAL_UPDATED"] or request.endpoint in ("static", "media", "picture", "art"):
             return False
         app.config["VAL_UPDATED"] = False
         return True

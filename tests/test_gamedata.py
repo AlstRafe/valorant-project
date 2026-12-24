@@ -234,8 +234,11 @@ class GameDataPagesTest(unittest.TestCase):
 
     def test_the_game_data_pages_light_their_tab(self):
         for path in ("/weapons", "/maps", f"/maps/{ASCENT}", f"/weapons/{VANDAL}"):
-            text = self.page(path)
-            self.assertIn('<a href="/agents" aria-current="page">', text.replace("\n", ""), path)
+            text = self.page(path).replace("\n", "")
+            # 広い画面には自分のタブ、狭い画面ではエージェントのタブ（.within は広い画面で印を消す）
+            own = "/maps" if "maps" in path else "/weapons"
+            self.assertIn(f'<a class="wide" href="{own}" aria-current="page">', text, path)
+            self.assertIn('<a href="/agents" aria-current="page" class="within">', text, path)
         self.assertIn('<a href="/tools" aria-current="page">', self.page("/ranks").replace("\n", ""))
 
 

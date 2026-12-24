@@ -663,6 +663,18 @@ class Activity:
                 kept = self._build(key, build)
         return kept[2]
 
+    def ready(self, key: tuple) -> bool:
+        """この集計（_summarize のキー）で今すぐ答えられるか。サイトでは作り終わるまで False（起動直後）、テストでは
+        その場で作るのでいつも True。待たせられないトップページ（home.py）用。"""
+        return not self.behind or key in self._summary
+
+    def sticks_ready(self) -> bool:
+        """物差し（yardstick）で今すぐ答えられるか。まだなら裏で読み始める。"""
+        if self.behind and self._yardsticks is None:
+            self.warm()
+            return False
+        return True
+
     def _due(self, kept: tuple, seconds: float) -> bool:
         age = self.clock() - kept[0]
         if age >= seconds or age < 0:

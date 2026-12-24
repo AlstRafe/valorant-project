@@ -226,6 +226,104 @@
 .sv .sv-line circle {
   fill: var(--link, #1f5fd1);
 }
+.sv .sv-bars.aimed .sv-fill,
+.sv .sv-bars.aimed li:first-child .sv-fill {
+  stroke: var(--link, #1f5fd1);
+}
+.sv .sv-bars.aimed .ok .sv-fill {
+  stroke: var(--ink, #1a1a1c);
+}
+.sv .sv-bars .sv-aim {
+  stroke: var(--sv-aim, var(--ink, #1a1a1c));
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.sv .sv-bars.aimed svg {
+  height: 12px;
+}
+.sv .sv-says {
+  grid-column: 2 / -1;
+  color: var(--soft, #5f6166);
+  font-size: 0.875rem;
+}
+.sv .sv-first {
+  font-weight: 700;
+}
+.sv .sv-days {
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.sv .sv-days li {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr) auto;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0.95rem 0;
+  border: 0;
+  border-top: 1px solid var(--line, #d6d6d3);
+}
+.sv .sv-days li.now {
+  margin: 0 -0.9rem;
+  padding-right: 0.9rem;
+  padding-left: 0.9rem;
+  border-top-color: transparent;
+  background: var(--sv-now, var(--alt, #f0f0ee));
+}
+.sv .sv-when {
+  font-weight: 800;
+  line-height: 1.5;
+}
+.sv .sv-when small {
+  display: block;
+  color: var(--soft, #5f6166);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+.sv .sv-days .now small {
+  color: var(--ink, #1a1a1c);
+  font-weight: 700;
+}
+.sv .sv-task {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  gap: 0.7rem;
+  margin: 0;
+  line-height: 1.5;
+  cursor: pointer;
+}
+.sv .sv-task input {
+  width: 1.35rem;
+  height: 1.35rem;
+  min-height: 0;
+  margin: 0.08rem 0 0;
+  accent-color: var(--link, #1f5fd1);
+}
+.sv .sv-task:has(input:checked) b {
+  color: var(--soft, #5f6166);
+  text-decoration: line-through;
+}
+.sv .sv-do > :not(label) {
+  margin: 0.15rem 0 0 2.05rem;
+}
+.sv .sv-do p {
+  max-width: 36rem;
+  line-height: 1.65;
+}
+.sv .sv-link {
+  display: inline-block;
+  width: auto;
+  min-height: 0;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  color: var(--link, #1f5fd1);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
 .sv .sv-links li,
 .sv .sv-missed li {
   margin: 0;
@@ -251,6 +349,39 @@
 }
 .sv .sv-foot {
   margin-top: 2.5rem;
+}
+/* 結果: 幅があれば、左に結論と 7 日間の課題、右にその根拠（棒・傾向・次にすること） */
+.sv:has(.sv-report) {
+  max-width: none;
+  container-type: inline-size;
+}
+.sv .sv-lead,
+.sv .sv-side {
+  max-width: 46rem;
+}
+@container (min-width: 58rem) {
+  .sv .sv-report {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 0 clamp(2rem, 5cqi, 4.5rem);
+  }
+  .sv .sv-report > :not(.sv-lead, .sv-side) {
+    grid-column: 1 / -1;
+  }
+  .sv .sv-side .sv-bars li {
+    grid-template-columns: minmax(6rem, 9rem) minmax(4rem, 1fr) 2.5rem;
+  }
+  .sv .sv-side .sv-lean {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0.15rem 0.85rem;
+  }
+  .sv .sv-side .sv-line {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .sv .sv-side .sv-end:last-child {
+    text-align: right;
+  }
 }
 @media (max-width: 30rem) {
   .sv .sv-lean {
