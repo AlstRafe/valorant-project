@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [126],
+      "ja": "小さいスマホで文字をいちばん大きくすると、下のタブや表、対戦チームの名前が画面の外へ出るのを直しました。長い名前やかっこの途中で行が折れる所も減らしました。",
+      "ko": "작은 스마트폰에서 글자를 가장 크게 하면 아래 탭과 표, 팀 이름이 화면 밖으로 나가던 문제를 고쳤습니다.",
+      "en-GB": "On small phones with the largest text, the tabs at the bottom, some tables and team names ran off the screen; now they fit.",
+      "zh-TW": "修正在小尺寸手機把文字調到最大時，下方分頁、表格與隊伍名稱超出畫面的問題，也減少在長名稱或括號中間換行的情況。"
+    },
+    {
       "day": "2026-12-24",
       "kind": "new",
       "pr": [125],
