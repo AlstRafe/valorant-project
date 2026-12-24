@@ -67,7 +67,7 @@
 <table class="board heat-grid">
 <thead><tr><th scope="col">{{ t('エージェント', one=True) }}</th>{% for name in grid.maps %}<th scope="col">{{ name }}</th>{% endfor %}</tr></thead>
 <tbody>
-{% for agent in grid.agents %}<tr><th scope="row"><span class="who-cell">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}<span>{{ agent.name }}<small>{{ t('{games} 試合', games='{:,}'.format(agent.games)) }}</small></span></span></th>{% for cell in agent.cells %}{% if cell %}<td class="heat-{{ cell.level }}" title="{{ t('{wins} 勝 / {games} 試合', wins='{:,}'.format(cell.wins), games='{:,}'.format(cell.games)) }}">{{ cell.win_rate }}%<small>{{ cell.games }}</small></td>{% else %}<td class="heat-none">–</td>{% endif %}{% endfor %}</tr>
+{% for agent in grid.agents %}<tr><th scope="row"><span class="who-cell">{% if agent.icon %}<img src="{{ media(agent.icon, 24) }}" alt="" width="24" height="24" loading="lazy">{% endif %}<span>{{ agent.name }}<small>{{ t('{games} 試合', games='{:,}'.format(agent.games)) }}</small></span></span></th>{% for cell in agent.cells %}{% if cell %}<td class="heat-{{ cell.level }}" title="{{ t('{wins} 勝 / {games} 試合', wins='{:,}'.format(cell.wins), games='{:,}'.format(cell.games)) }}">{{ cell.win_rate }}%<small>{{ cell.games }}</small></td>{% else %}<td class="heat-none">–</td>{% endif %}{% endfor %}</tr>
 {% endfor %}</tbody>
 </table>
 </div>
@@ -113,7 +113,7 @@
 <table class="board plain">
 <thead><tr><th scope="col">{{ t('エージェント', one=True) }}</th>{% for key in ('C', 'Q', 'E', 'X') %}<th scope="col">{{ key }}</th>{% endfor %}<th scope="col">{{ t('試合') }}</th></tr></thead>
 <tbody>
-{% for agent in abilities %}<tr><th scope="row"><span class="who-cell">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}<span>{{ agent.name }}</span></span></th>{% for slot in agent.slots %}<td title="{{ slot.name }}"><span class="who-cell">{% if slot.icon %}<img class="ability-icon" src="{{ media(slot.icon) }}" alt="{{ slot.name }}" width="20" height="20" loading="lazy">{% endif %}<span>{{ '%.2f'|format(slot.per_round) }}</span></span></td>{% endfor %}<td>{{ agent.games }}</td></tr>
+{% for agent in abilities %}<tr><th scope="row"><span class="who-cell">{% if agent.icon %}<img src="{{ media(agent.icon, 24) }}" alt="" width="24" height="24" loading="lazy">{% endif %}<span>{{ agent.name }}</span></span></th>{% for slot in agent.slots %}<td title="{{ slot.name }}"><span class="who-cell">{% if slot.icon %}<img class="ability-icon" src="{{ media(slot.icon, 20) }}" alt="{{ slot.name }}" width="20" height="20" loading="lazy">{% endif %}<span>{{ '%.2f'|format(slot.per_round) }}</span></span></td>{% endfor %}<td>{{ agent.games }}</td></tr>
 {% endfor %}</tbody>
 </table>
 </div>

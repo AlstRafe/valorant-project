@@ -11,8 +11,8 @@
 {% else %}
 <section class="profile mine">
 <div class="banner">
-{% if card.wide %}<img class="wide" src="{{ media(card.wide) }}" alt="" width="452" height="128">{% endif %}
-{% if card.small %}<img class="card" src="{{ media(card.small) }}" alt="" width="64" height="64">{% endif %}
+{% if card.wide %}<img class="wide" src="{{ media(card.wide, 452) }}" alt="" width="452" height="128">{% endif %}
+{% if card.small %}<img class="card" src="{{ media(card.small, 64) }}" alt="" width="64" height="64">{% endif %}
 <div class="who">
 <h1>{{ name }}<span class="tag">#{{ tag }}</span></h1>
 <p class="meta">{% if title %}{{ title }}{% endif %}{% if title and level %} · {% endif %}{% if level %}<span>{{ t('レベル {level}', level=level) }}</span>{% endif %}</p>
@@ -20,7 +20,7 @@
 </div>
 {% if wallet %}
 <ul class="wallet" aria-label="{{ t('残高') }}">
-{% for coin in wallet %}<li title="{{ coin.name }}">{% if coin.icon %}<img src="{{ media(coin.icon) }}" alt="" width="24" height="24">{% endif %}<span class="sr">{{ coin.name }}</span><strong>{{ '{:,}'.format(coin.amount) }}</strong></li>
+{% for coin in wallet %}<li title="{{ coin.name }}">{% if coin.icon %}<img src="{{ media(coin.icon, 24) }}" alt="" width="24" height="24">{% endif %}<span class="sr">{{ coin.name }}</span><strong>{{ '{:,}'.format(coin.amount) }}</strong></li>
 {% endfor %}</ul>
 {% endif %}
 </section>
@@ -42,7 +42,7 @@
 {% if items %}
 <ul class="sets">
 {% for item in items %}<li class="set{% if item.same %} on{% endif %}" data-name="{{ item.search }}">
-{% if item.card %}<img src="{{ media(item.card) }}" alt="" width="64" height="64" loading="lazy">{% endif %}
+{% if item.card %}<img src="{{ media(item.card, 64) }}" alt="" width="64" height="64" loading="lazy">{% endif %}
 <div class="set-text">
 <p class="set-name">{{ item.name }}{% if item.same %} <span class="badge">{{ t('現在の装備') }}</span>{% endif %}</p>
 <p class="set-meta">{% if item.title %}<span>{{ item.title }}</span>{% endif %}<span>{{ t('スキン {count}', count=item.skins) }}</span><span>{{ t('ガンバディー {count}', count=item.buddies) }}</span>{% if item.when %}<span>{{ t('{when} 保存', when=item.when) }}</span>{% endif %}</p>
@@ -67,7 +67,7 @@
 <div class="armory{% if picked %} picked{% endif %}">
 <ul class="guns" aria-label="{{ t('武器') }}">
 {% for group in items %}<li data-name="{{ group.search }}"><a href="{{ url_for('collection', weapon=group.uuid) }}#gun" title="{{ group.name }}{% if worn_read %}: {{ group.worn or t('標準') }}{% endif %}"{% if picked and picked.uuid == group.uuid %} aria-current="true"{% endif %}>
-{% if group.image %}<img src="{{ media(group.image) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
+{% if group.image %}<img src="{{ media(group.image, 256) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ group.name }}</span>
 {% if worn_read %}<small class="worn">{{ group.worn or t('標準') }}</small>{% endif %}
 <small class="count" aria-label="{{ t('{count} 個', count=group['items']|length) }}">{{ group['items']|length }}</small>
@@ -79,7 +79,7 @@
 {% set now = picked.now %}
 {% if not worn_read %}
 <div class="worn-now">
-{% if picked.icon %}<img src="{{ media(picked.icon) }}" alt="" width="512" height="192">{% endif %}
+{% if picked.icon %}<img src="{{ media(picked.icon, 512) }}" alt="" width="512" height="192">{% endif %}
 <div class="worn-text">
 <p class="worn-label">{{ t('装備中') }}</p>
 <p class="worn-name">{{ t('取得できませんでした') }}</p>
@@ -88,11 +88,11 @@
 </div>
 {% else %}
 <div class="worn-now{% if now.tier.key %} tier-{{ now.tier.key }}{% endif %}">
-{% if now.image %}<img src="{{ media(now.image) }}" alt="" width="512" height="192">{% endif %}
+{% if now.image %}<img src="{{ media(now.image, 512) }}" alt="" width="512" height="192">{% endif %}
 <div class="worn-text">
 <p class="worn-label">{{ t('装備中') }}</p>
 <p class="worn-name">{{ now.name or picked.name }}{% if now.standard %} <small>{{ t('（標準）') }}</small>{% endif %}</p>
-<p class="worn-meta">{% if now.tier.name %}<span>{% if now.tier.icon %}<img class="tier" src="{{ media(now.tier.icon) }}" alt="" width="16" height="16">{% endif %}{{ now.tier.name }}</span>{% endif %}{% if now.variant %}<span>{{ now.variant }}</span>{% endif %}{% if now.level %}<span>{{ t('レベル {level}/{levels}', level=now.level, levels=now.levels) }}</span>{% endif %}{% if now.buddy %}<span>{% if now.buddy.icon %}<img class="buddy" src="{{ media(now.buddy.icon) }}" alt="" width="20" height="20">{% endif %}{{ t('バディー：{name}', name=now.buddy.name) }}</span>{% endif %}</p>
+<p class="worn-meta">{% if now.tier.name %}<span>{% if now.tier.icon %}<img class="tier" src="{{ media(now.tier.icon, 16) }}" alt="" width="16" height="16">{% endif %}{{ now.tier.name }}</span>{% endif %}{% if now.variant %}<span>{{ now.variant }}</span>{% endif %}{% if now.level %}<span>{{ t('レベル {level}/{levels}', level=now.level, levels=now.levels) }}</span>{% endif %}{% if now.buddy %}<span>{% if now.buddy.icon %}<img class="buddy" src="{{ media(now.buddy.icon, 20) }}" alt="" width="20" height="20">{% endif %}{{ t('バディー：{name}', name=now.buddy.name) }}</span>{% endif %}</p>
 </div>
 </div>
 {% endif %}
@@ -102,9 +102,9 @@
 {% endif %}
 <ul class="items skins rows">
 {% for item in picked['items'] %}<li class="item{% if item.tier.key %} tier-{{ item.tier.key }}{% endif %}{% if item.equipped %} on{% endif %}" data-name="{{ item.name|lower }}">
-{% if item.image %}<img src="{{ media(item.image) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
+{% if item.image %}<img src="{{ media(item.image, 256) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ item.name }}{% if item.equipped %} <span class="badge">{{ t('装備中') }}</span>{% endif %}</span>
-<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon) }}" alt="" width="16" height="16">{% endif %}<span title="{{ item.tier.name }}">{{ item.tier.short }}</span>{% if item.variants %} · {{ t('バリエーション {count}/{of}', count=item.variants, of=item.of) }}{% endif %}</small>
+<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon, 16) }}" alt="" width="16" height="16">{% endif %}<span title="{{ item.tier.name }}">{{ item.tier.short }}</span>{% if item.variants %} · {{ t('バリエーション {count}/{of}', count=item.variants, of=item.of) }}{% endif %}</small>
 {% if item.wearable or not item.equipped %}<span class="wear">{% if item.wearable %}<select name="chroma.{{ item.uuid }}" aria-label="{{ t('{name} のバリエーション', name=item.name) }}">{% for part in item.wearable %}<option value="{{ part.uuid }}"{% if part.current %} selected{% endif %}>{{ part.name }}</option>{% endfor %}</select>{% endif %}<button type="submit" class="quiet" name="item" value="{{ item.uuid }}" aria-label="{{ t('{name} を装備する', name=item.name) }}">{{ t('装備') }}</button></span>{% endif %}
 </li>
 {% endfor %}</ul>
@@ -119,7 +119,7 @@
 {% endfor %}</ul>
 {% elif show == 'agents' %}
 <ul class="items agents">
-{% for item in items %}<li class="item{% if not item.owned %} locked{% endif %}" data-name="{{ item.name|lower }}">{% if item.image %}<img src="{{ media(item.image) }}" alt="" width="64" height="64" loading="lazy">{% endif %}<span class="iname">{{ item.name }}</span>{% if not item.owned %}<small>{{ t('未獲得') }}</small>{% endif %}</li>
+{% for item in items %}<li class="item{% if not item.owned %} locked{% endif %}" data-name="{{ item.name|lower }}">{% if item.image %}<img src="{{ media(item.image, 64) }}" alt="" width="64" height="64" loading="lazy">{% endif %}<span class="iname">{{ item.name }}</span>{% if not item.owned %}<small>{{ t('未獲得') }}</small>{% endif %}</li>
 {% endfor %}</ul>
 {% else %}
 <ul class="items {{ show }}">
@@ -127,7 +127,7 @@
 {# カードは押すと装備する（ゲームと同じ） #}
 {% set press = show == 'cards' and not item.equipped %}
 {% if press %}<button type="submit" class="tile" name="item" value="{{ item.uuid }}" aria-label="{{ t('{name} を装備する', name=item.name) }}">{% endif %}
-{% if item.image %}<img src="{{ media(item.image) }}" alt="" width="96" height="96" loading="lazy">{% endif %}
+{% if item.image %}<img src="{{ media(item.image, 96) }}" alt="" width="96" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ item.name }}</span>
 {% if item.copies > 1 %}<small>{{ t('{count} 個', count=item.copies) }}</small>{% endif %}
 {% if press %}</button>{% endif %}

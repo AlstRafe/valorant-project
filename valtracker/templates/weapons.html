@@ -17,7 +17,7 @@
 <ul class="gun-grid">
 {% for item in group['items'] %}
 <li><a href="{{ url_for('weapon', uuid=item.uuid) }}">
-<span class="gun-pic">{% if item.icon %}<img src="{{ media(item.icon) }}" alt="" width="160" height="56" loading="lazy">{% endif %}</span>
+<span class="gun-pic">{% if item.icon %}<img src="{{ media(item.icon, 160) }}" alt="" width="160" height="56" loading="lazy">{% endif %}</span>
 <span class="gun-name"><strong>{{ item.name }}</strong><small>{{ '{:,}'.format(item.cost) if item.cost else t('無料') }}</small></span>
 {% if item.damage %}<span class="gun-hits"><span><small>{{ t('頭') }}</small>{{ item.damage.head }}</span><span><small>{{ t('体') }}</small>{{ item.damage.body }}</span><span><small>{{ t('脚') }}</small>{{ item.damage.leg }}</span>{% if item.pellets > 1 %}<span class="gun-pellets"><small>{{ t('ペレット') }}</small>×{{ item.pellets }}</span>{% endif %}</span>{% endif %}
 {% if item.body %}<span class="gun-ttk">{{ t('アーマー 150 に体 {count} 発', count=item.body.shots) }}{% if item.body.ms is not none %} · TTK {{ item.body.ms }} ms{% endif %}</span>{% endif %}

@@ -11,7 +11,7 @@ from unittest import mock
 
 from helpers import make_app
 
-from valtracker import weapons
+from valtracker import maps, weapons
 from valtracker.activity import COMPS_MIN, FEW, WARM_REGIONS, Activity
 
 VISITOR = {"homepage.visitor": True}
@@ -199,6 +199,19 @@ class GameDataPagesTest(unittest.TestCase):
         self.assertIn("65.0%", text)
         self.assertIn('<th scope="row">A</th>', text)
         self.assertIn("プール", self.page("/maps"))
+        self.assertIn("<title>アセント · ピック率と勝率 · ", self.page(f"/agents/stats?map={ASCENT}"))
+
+    def test_names_close_together_on_the_map(self):
+        """近い所の名前は重ならない高さまで離し、離れている名前と横の位置はそのまま。"""
+        near = [("ガレージ", 49.0, 61.6), ("ウィンドウ", 41.6, 63.0), ("リンク", 34.0, 65.0), ("ロング", 57.3, 17.6)]
+        labels = [{"name": name, "x": x, "y": y, "kind": "c"} for name, x, y in near]
+        maps._apart(labels)
+        garage, window, link, far = labels
+        self.assertGreaterEqual(window["y"] - garage["y"], maps.LINE - 0.02)
+        self.assertGreaterEqual(link["y"] - window["y"], maps.LINE - 0.02)
+        self.assertEqual(far["y"], 17.6)
+        self.assertEqual([label["x"] for label in labels], [x for _, x, _ in near])
+        self.assertLess(max(abs(label["y"] - y) for label, (_, _, y) in zip(labels, near, strict=True)), 2)
 
     def test_an_agent_page_with_its_numbers_and_comps(self):
         text = self.page(f"/agents/{JETT}")

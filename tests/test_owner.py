@@ -205,9 +205,11 @@ class OwnerTest(unittest.TestCase):
         found = self.state()
         self.assertEqual((found["phase"], found["every"]), ("queue", 2), "matchmaking: every two seconds")
         self.assertTrue(found["icons"], "the agents' pictures to fetch ahead")
-        self.assertTrue(all(url.startswith("/media/agents/") for url in found["icons"]), found["icons"])
+        for url in found["icons"]:
+            self.assertRegex(url, r"^/media/(\d+/)?agents/")
         self.assertIn('data-refresh="2"', self.page("/live"))
-        self.assertIn('data-warm="/media/agents/', self.page("/live"))
+        warm = re.search(r'data-warm="([^"]*)"', self.page("/live"))
+        self.assertEqual(warm.group(1).split(" "), found["icons"], "the same addresses: fetched once")
         party["State"] = "MATCHMADE_GAME_STARTING"  # 試合が見つかった。エージェント選択はまだ作られていない
         found = self.state()
         self.assertEqual((found["phase"], found["words"], found["every"]), ("found", "試合が見つかりました", 1))

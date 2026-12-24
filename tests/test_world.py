@@ -12,6 +12,7 @@ from valtracker.hosting import DISALLOW
 from valtracker.media import outside_path
 
 VISITOR = {"homepage.visitor": True}
+VANDAL = "9c82e19d-4575-0200-1a81-3eacf00cf872"
 
 
 class WorldTest(unittest.TestCase):
@@ -36,7 +37,7 @@ class WorldTest(unittest.TestCase):
         self.assertIn("&lt;b&gt;開発&lt;/b&gt;の話", text, "titles are text, never HTML")
         self.assertNotIn("javascript:", text, "only https links")
         self.assertIn('href="https://valorantesports.com/news/champions"', text, "the article's own link first")
-        self.assertIn('src="/pic/rgpub/sanity/images/', text)
+        self.assertRegex(text, r'src="/pic/(\d+/)?rgpub/sanity/images/')
         self.assertNotIn("example.com", text, "pictures only from the known addresses")
         self.assertIn('href="https://playvalorant.com/ja-jp/news/game-updates/valorant-patch-notes-11-10"', text)
         self.assertIn('href="https://www.youtube.com/watch?v=abcdefghijk"', text, "a video's own page")
@@ -54,6 +55,19 @@ class WorldTest(unittest.TestCase):
         self.client.set_cookie("lang", "en-GB")
         self.assertIn("Patch notes", self.page("/news"))
         self.assertTrue(any("locale=en_GB" in url for url, _ in self.fetch.asked))
+
+    def test_a_page_narrowed_down_says_so_in_its_title(self):
+        """ブラウザーのタブと履歴で、どの絞り込みだったかが分かる。"""
+        for path, title in (
+            ("/news?category=esports", "eスポーツ · ニュース · VAL Tracker"),
+            ("/news?q=<b>", "&lt;b&gt; · ニュース · VAL Tracker"),
+            ("/agents?role=dbe8757e-9e92-4ed4-b39f-9dfc589691d4", "デュエリスト · エージェント · VAL Tracker"),
+            ("/agents?role=nothing", "エージェント · VAL Tracker"),
+            (f"/skins?weapon={VANDAL}", "ヴァンダル · スキン図鑑 · VAL Tracker"),
+            ("/skins", "スキン図鑑 · VAL Tracker"),
+        ):
+            with self.subTest(path=path):
+                self.assertIn(f"<title>{title}</title>", self.page(path))
 
     def test_news_from_henrikdev_when_riot_does_not_answer(self):
         self.fetch.riot_web_status = 503
@@ -220,7 +234,7 @@ class WorldTest(unittest.TestCase):
         self.assertNotIn("Only one", text, "a match needs two teams")
         self.assertIn("&lt;i&gt;Gen.G&lt;/i&gt;", text)
         self.assertLess(text.index("Paper Rex"), text.index("Sentinels"), "live matches first")
-        self.assertIn('src="/pic/lolesports/teams/prx.png"', text)
+        self.assertRegex(text, r'src="/pic/(\d+/)?lolesports/teams/prx\.png"')
         text = self.page("/esports?show=results")
         self.assertIn("ZETA DIVISION", text)
         self.assertIn('href="https://www.youtube.com/watch?v=abc"', text)
@@ -240,8 +254,9 @@ class WorldTest(unittest.TestCase):
         self.assertIn("Bo5", text)
         self.assertIn("&lt;i&gt;Fnatic&lt;/i&gt;", text, "names are text, never HTML")
         self.assertNotIn("example.com", text, "pictures only from the known addresses")
-        self.assertIn('src="/pic/lolesports/teams/th.png"', text)
-        self.assertIn('src="/pic/lolesports/leagues/1789037825209_valorant-logo.png"', text, "http:// made https")
+        self.assertRegex(text, r'src="/pic/(\d+/)?lolesports/teams/th\.png"')
+        league = r'src="/pic/(\d+/)?lolesports/leagues/1789037825209_valorant-logo\.png"'
+        self.assertRegex(text, league, "http:// made https")
         self.assertNotIn("Only one", text)
         self.assertEqual(
             text.count('<div class="team-row tbd">'), 2, "each match once (a team not decided yet: 未定, no star)"

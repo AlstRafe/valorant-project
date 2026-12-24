@@ -8,6 +8,7 @@ WINDOW_DAYS 日、標本からの推定なので試合数を出す）。射撃�
 from __future__ import annotations
 
 import math
+import unicodedata
 
 from flask import Flask, abort, current_app, g, render_template, request, url_for
 
@@ -113,8 +114,37 @@ def _callouts(item: dict, drawn: dict) -> tuple[list[dict], list[dict]]:
         kind = (kind if kind in ("a", "b", "c", "mid") else "other") + edge
         labels.append({"name": name, "x": place[0], "y": place[1], "kind": kind})
         groups.setdefault(area or tr("ほか"), []).append(name)
+    _apart(labels)
     listed = [{"area": area, "names": sorted(set(names))} for area, names in groups.items()]
     return labels, listed
+
+
+#: ミニマップの名前の文字の大きさと、1 行の高さ（絵の %。app.css の .callout-svg text と、まわりの縁取り）。
+LETTER, LINE = 2.1, 2.5
+
+
+def _apart(labels: list[dict]) -> None:
+    """重なる名前を、上下に半分ずつ離す（「ガレージ」と「ウィンドウ」のような、近い所のもの）。"""
+    spans = []
+    for label in labels:
+        wide = sum(LETTER * (1 if unicodedata.east_asian_width(letter) in "WF" else 0.6) for letter in label["name"])
+        side = label["kind"][-2:]
+        middle = label["x"] + (wide / 2 if side == " l" else -wide / 2 if side == " r" else 0)
+        spans.append((middle - wide / 2, middle + wide / 2))
+    for _ in range(20):  # 離した先でほかと重なることがある: 落ち着くまで（ふつうは 2〜3 回）
+        still = True
+        for index, one in enumerate(labels):
+            for further, other in enumerate(labels[index + 1 :], index + 1):
+                beside = min(spans[index][1], spans[further][1]) - max(spans[index][0], spans[further][0])
+                over = LINE - abs(one["y"] - other["y"])
+                if beside <= 0 or over <= 0.01:
+                    continue
+                upper, lower = (one, other) if one["y"] <= other["y"] else (other, one)
+                upper["y"] = round(upper["y"] - over / 2, 2)
+                lower["y"] = round(lower["y"] + over / 2, 2)
+                still = False
+        if still:
+            break
 
 
 def _map_page(uuid: str) -> dict:

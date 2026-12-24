@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t('エージェント') }} · {{ site_name }}{% endblock %}
+{% block title %}{% for key, item in roles if key == role %}{{ item.displayName }} · {% endfor %}{{ t('エージェント') }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('VALORANT の全エージェントのロールとアビリティ。') }}{% endblock %}
 {% block main %}
 <section class="hero">
@@ -15,7 +15,7 @@
 {% endfor %}</nav>{% endif %}
 <ul class="agent-grid">
 {% for agent in agents %}
-<li><a href="{{ url_for('agent', uuid=agent.uuid) }}">{% if agent.displayIcon %}<img src="{{ media(agent.displayIcon) }}" alt="" width="96" height="96" loading="lazy">{% endif %}<strong>{{ agent.displayName }}</strong><small>{{ (agent.role or {}).displayName }}</small></a></li>
+<li><a href="{{ url_for('agent', uuid=agent.uuid) }}">{% if agent.displayIcon %}<img src="{{ media(agent.displayIcon, 96) }}" alt="" width="96" height="96" loading="lazy">{% endif %}<strong>{{ agent.displayName }}</strong><small>{{ (agent.role or {}).displayName }}</small></a></li>
 {% endfor %}
 </ul>
 {% endif %}

@@ -48,6 +48,7 @@ from valtracker import rounds as rounds_module
 from valtracker.activity import BANDS, LINE_QUEUES, LINE_STATS, RANKS_ENOUGH
 from valtracker.content import todays_tier
 from valtracker.henrik import FRESH_AFTER, MODES, NAME, REGIONS, HenrikError, shows_rr, slim_match, split_riot_id
+from valtracker.media import WIDTHS
 from valtracker.media import kind as media_kind
 from valtracker.pdmatch import MODE_TYPES
 from valtracker.riot import ACCOUNTS_MAX, AUTHORIZE, RiotError
@@ -1734,26 +1735,33 @@ def register(app: Flask) -> None:
         answer.headers["Cache-Control"] = "public, max-age=300"
         return answer
 
-    @app.get("/media/<path:path>")
-    def media(path: str):
-        found = current_app.config["VAL_MEDIA"].file(path)
+    def _picture(find, path: str, width: int):
+        """ディスクの絵 1 枚（``width`` があれば、その幅までの軽い WebP）。"""
+        if width and width not in WIDTHS:
+            abort(404)
+        found, last = find(path), True
         if found is None:
             abort(404)
-        response = send_file(found, mimetype="image/png", max_age=30 * 24 * 3600, conditional=True)
-        response.headers["Cache-Control"] = "public, max-age=2592000"
-        return response
-
-    @app.get("/pic/<path:path>")
-    def picture(path: str):
-        """ニュース・eスポーツの絵（media.OUTSIDE）。ゲームの絵と同じくここに残す。"""
-        found = current_app.config["VAL_MEDIA"].outside(path)
-        if found is None:
-            abort(404)
+        if width:
+            found, last = current_app.config["VAL_MEDIA"].small(found, width)
         with open(found, "rb") as file:
             kind = media_kind(file.read(16)) or "image/png"
-        response = send_file(found, mimetype=kind, max_age=30 * 24 * 3600, conditional=True)
-        response.headers["Cache-Control"] = "public, max-age=2592000"
+        # 軽い絵がまだ無いときは元の絵で答え、すぐ聞き直してもらう
+        keep = 30 * 24 * 3600 if last else 60
+        response = send_file(found, mimetype=kind, max_age=keep, conditional=True)
+        response.headers["Cache-Control"] = f"public, max-age={keep}"
         return response
+
+    @app.get("/media/<path:path>")
+    @app.get("/media/<int:width>/<path:path>")
+    def media(path: str, width: int = 0):
+        return _picture(current_app.config["VAL_MEDIA"].file, path, width)
+
+    @app.get("/pic/<path:path>")
+    @app.get("/pic/<int:width>/<path:path>")
+    def picture(path: str, width: int = 0):
+        """ニュース・eスポーツの絵（media.OUTSIDE）。ゲームの絵と同じくここに残す。"""
+        return _picture(current_app.config["VAL_MEDIA"].outside, path, width)
 
     @app.get("/collection")
     def collection():

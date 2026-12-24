@@ -17,9 +17,9 @@
 <ul class="items offers">
 {% for item in day.daily %}<li class="item{% if item.tier and item.tier.key %} tier-{{ item.tier.key }}{% endif %}{% if item.wanted %} want{% endif %}">
 {% if item.skin %}<a class="skin-link" href="{{ url_for('skin', uuid=item.skin) }}">{% endif %}
-{% if item.image %}<img src="{{ media(item.image) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
+{% if item.image %}<img src="{{ media(item.image, 256) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ item.name or '—' }}</span>
-{% if item.price %}<span class="price">{% if vp_icon %}<img src="{{ media(vp_icon) }}" alt="" width="16" height="16">{% endif %}<strong>{{ '{:,}'.format(item.price) }}</strong></span>{% endif %}
+{% if item.price %}<span class="price">{% if vp_icon %}<img src="{{ media(vp_icon, 16) }}" alt="" width="16" height="16">{% endif %}<strong>{{ '{:,}'.format(item.price) }}</strong></span>{% endif %}
 {% if item.skin and seen[item.skin] > 1 %}<small>{{ t('{count} 回目', count=seen[item.skin]) }}</small>{% endif %}
 {% if item.skin %}</a>{% endif %}
 {% if item.wanted %}<span class="badge">{{ t('欲しい') }}</span>{% endif %}
@@ -30,9 +30,9 @@
 <ul class="items offers night">
 {% for item in day.night %}<li class="item{% if item.tier and item.tier.key %} tier-{{ item.tier.key }}{% endif %}{% if item.wanted %} want{% endif %}">
 {% if item.skin %}<a class="skin-link" href="{{ url_for('skin', uuid=item.skin) }}">{% endif %}
-{% if item.image %}<img src="{{ media(item.image) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
+{% if item.image %}<img src="{{ media(item.image, 256) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ item.name or '—' }}</span>
-{% if item.price %}<span class="price">{% if vp_icon %}<img src="{{ media(vp_icon) }}" alt="" width="16" height="16">{% endif %}<strong>{{ '{:,}'.format(item.price) }}</strong></span>{% endif %}
+{% if item.price %}<span class="price">{% if vp_icon %}<img src="{{ media(vp_icon, 16) }}" alt="" width="16" height="16">{% endif %}<strong>{{ '{:,}'.format(item.price) }}</strong></span>{% endif %}
 {% if item.skin %}</a>{% endif %}
 {% if item.discount %}<span class="badge">−{{ item.discount }}%</span>{% elif item.wanted %}<span class="badge">{{ t('欲しい') }}</span>{% endif %}
 </li>

@@ -18,7 +18,7 @@
 <thead><tr><th scope="col">{{ t('ランク') }}</th><th scope="col">{{ t('割合') }}</th><th scope="col">{{ t('上位') }}</th></tr></thead>
 <tbody>
 {% for row in rows %}<tr{% if not row.count %} class="few"{% endif %}>
-<th scope="row"><span class="agent-cell">{% if row.rank.icon %}<img src="{{ media(row.rank.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ row.rank.name }}</span></span></th>
+<th scope="row"><span class="agent-cell">{% if row.rank.icon %}<img src="{{ media(row.rank.icon, 28) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ row.rank.name }}</span></span></th>
 <td><svg class="share-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="back"/><rect width="{{ row.bar }}" height="6" rx="3"/></svg><strong>{{ row.share }}%</strong></td>
 <td>{% if row.top != '0' %}{{ row.top }}%{% else %}—{% endif %}</td>
 </tr>

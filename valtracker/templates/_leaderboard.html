@@ -4,7 +4,7 @@
 {% else %}
 {% if thresholds and not searched %}
 <ul class="thresholds" aria-label="{{ t('ランクに必要な RR') }}">
-{% for item in thresholds %}<li>{% if item.rank_shown.icon %}<img src="{{ media(item.rank_shown.icon) }}" alt="" width="32" height="32">{% endif %}<span><strong>{{ item.rank_shown.name }}</strong><small>{{ t('{rr} RR から', rr=item.rr) }}{% if item['from'] %} · {{ t('{place} 位から', place='{:,}'.format(item['from'])) }}{% endif %}</small></span></li>
+{% for item in thresholds %}<li>{% if item.rank_shown.icon %}<img src="{{ media(item.rank_shown.icon, 32) }}" alt="" width="32" height="32">{% endif %}<span><strong>{{ item.rank_shown.name }}</strong><small>{{ t('{rr} RR から', rr=item.rr) }}{% if item['from'] %} · {{ t('{place} 位から', place='{:,}'.format(item['from'])) }}{% endif %}</small></span></li>
 {% endfor %}</ul>
 {% endif %}
 {% if not players %}
@@ -18,7 +18,7 @@
 {% for item in players %}<tr>
 <td class="place">{{ '{:,}'.format(item.rank) }}</td>
 <th scope="row">{% if item.url %}<a href="{{ item.url }}"><span class="pn" title="{{ item.name }}#{{ item.tag }}">{{ item.name }}<small>#{{ item.tag }}</small></span></a>{% else %}<span class="pn hidden-name" title="{{ t('非公開のプレイヤー') }}">{{ t('非公開') }}</span>{% endif %}</th>
-<td class="tier-cell">{% if item.rank_shown %}{% if item.rank_shown.icon %}<img class="tier" src="{{ media(item.rank_shown.icon) }}" alt="{{ item.rank_shown.name }}" title="{{ item.rank_shown.name }}" width="24" height="24" loading="lazy">{% else %}{{ item.rank_shown.name }}{% endif %}{% endif %}</td>
+<td class="tier-cell">{% if item.rank_shown %}{% if item.rank_shown.icon %}<img class="tier" src="{{ media(item.rank_shown.icon, 24) }}" alt="{{ item.rank_shown.name }}" title="{{ item.rank_shown.name }}" width="24" height="24" loading="lazy">{% else %}{{ item.rank_shown.name }}{% endif %}{% endif %}</td>
 <td><strong>{{ '{:,}'.format(item.rr) }}</strong></td>
 <td class="wins">{{ '{:,}'.format(item.wins) }}</td>
 </tr>

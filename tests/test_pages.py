@@ -377,7 +377,7 @@ class PagesTest(unittest.TestCase):
         self.assertIn('id="ag-title"', text)
         self.assertIn('id="map-title"', text)
         self.assertIn("ヴァンダル", text)  # valorant-api.com の名前の武器
-        self.assertIn("/media/weapons/9c82e19d-4575-0200-1a81-3eacf00cf872/killstreamicon.png", text)
+        self.assertRegex(text, r"/media/(\d+/)?weapons/9c82e19d-4575-0200-1a81-3eacf00cf872/killstreamicon\.png")
         self.assertIn('href="/p/Mate/0001"', text)  # パーティー
         self.assertIn('data-rank="Tier 21"', text)  # お気に入りと一緒に保存
         self.assertIn('data-day="{wins} 勝 {losses} 敗"', text)

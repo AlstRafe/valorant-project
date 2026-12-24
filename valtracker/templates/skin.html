@@ -5,8 +5,8 @@
 <p class="crumb"><a href="{{ url_for('skins') }}">{{ t('スキン図鑑') }}</a> › <a href="{{ weapon.url }}">{{ weapon.name }}</a></p>
 <section class="hero skin-hero{% if tier.key %} tier-{{ tier.key }}{% endif %}">
 <h1>{{ name }}</h1>
-<p class="meta">{% if tier.icon %}<img class="tier" src="{{ media(tier.icon) }}" alt="" width="20" height="20">{% endif %}{% if tier.name %}{{ tier.name }} · {% endif %}{{ weapon.name }}{% if theme %} · {{ t('シリーズ: {name}', name=theme) }}{% endif %}</p>
-{% if image %}<img class="skin-art" src="{{ media(image) }}" alt="" width="512" height="160">{% endif %}
+<p class="meta">{% if tier.icon %}<img class="tier" src="{{ media(tier.icon, 20) }}" alt="" width="20" height="20">{% endif %}{% if tier.name %}{{ tier.name }} · {% endif %}{{ weapon.name }}{% if theme %} · {{ t('シリーズ: {name}', name=theme) }}{% endif %}</p>
+{% if image %}<img class="skin-art" src="{{ media(image, 512) }}" alt="" width="512" height="160">{% endif %}
 {% if owner %}<form class="want-form" id="want" method="post" action="{{ url_for('want_skin', uuid=uuid) }}">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="on" value="{{ '0' if wanted else '1' }}">
 <button type="submit"{% if wanted %} class="quiet"{% endif %} aria-pressed="{{ 'true' if wanted else 'false' }}">{{ t('欲しいリストから外す') if wanted else t('欲しいリストに追加') }}</button>
@@ -18,9 +18,9 @@
 <section aria-labelledby="chroma-title">
 <h2 id="chroma-title">{{ t('バリエーション') }}</h2>
 <ul class="chromas">
-{% for item in chromas %}<li><a href="{{ item.url }}#chroma-title"{% if item.current %} aria-current="true"{% endif %}>{% if item.swatch %}<img src="{{ media(item.swatch) }}" alt="" width="28" height="28">{% else %}<span class="no-swatch" aria-hidden="true"></span>{% endif %}<span>{{ item.name }}</span></a></li>
+{% for item in chromas %}<li><a href="{{ item.url }}#chroma-title"{% if item.current %} aria-current="true"{% endif %}>{% if item.swatch %}<img src="{{ media(item.swatch, 28) }}" alt="" width="28" height="28">{% else %}<span class="no-swatch" aria-hidden="true"></span>{% endif %}<span>{{ item.name }}</span></a></li>
 {% endfor %}</ul>
-{% if chroma_video %}<video class="skin-video" controls preload="none" playsinline width="640" height="360"{% if image %} poster="{{ media(image) }}"{% endif %} aria-label="{{ t('{name} の動画', name=name) }}"><source src="{{ chroma_video }}" type="video/mp4"></video>{% endif %}
+{% if chroma_video %}<video class="skin-video" controls preload="none" playsinline width="640" height="360"{% if image %} poster="{{ media(image, 512) }}"{% endif %} aria-label="{{ t('{name} の動画', name=name) }}"><source src="{{ chroma_video }}" type="video/mp4"></video>{% endif %}
 </section>
 {% endif %}
 
@@ -31,7 +31,7 @@
 {% for level in levels %}<li>
 <p class="level-head"><strong>{{ t('レベル {number}', number=level.number) }}</strong>{% if level.item %}<span>{{ level.item }}</span>{% elif level.number == 1 %}<span>{{ t('基本スキン') }}</span>{% endif %}</p>
 {% if level.about %}<p class="level-about">{{ level.about }}</p>{% endif %}
-{% if level.video %}<details class="level-video"><summary>{{ t('動画を見る') }}</summary><video controls preload="none" playsinline width="640" height="360"{% if level.poster %} poster="{{ media(level.poster) }}"{% endif %} aria-label="{{ t('レベル {number} の動画', number=level.number) }}"><source src="{{ level.video }}" type="video/mp4"></video></details>{% endif %}
+{% if level.video %}<details class="level-video"><summary>{{ t('動画を見る') }}</summary><video controls preload="none" playsinline width="640" height="360"{% if level.poster %} poster="{{ media(level.poster, 512) }}"{% endif %} aria-label="{{ t('レベル {number} の動画', number=level.number) }}"><source src="{{ level.video }}" type="video/mp4"></video></details>{% endif %}
 </li>
 {% endfor %}</ol>
 </section>
@@ -57,7 +57,7 @@
 <h2 id="series-title">{{ t('同じシリーズ') }}</h2>
 <ul class="items skins">
 {% for item in series %}<li class="item{% if item.tier.key %} tier-{{ item.tier.key }}{% endif %}"><a class="skin-link" href="{{ item.url }}">
-<img src="{{ media(item.image) }}" alt="" width="256" height="96" loading="lazy">
+<img src="{{ media(item.image, 256) }}" alt="" width="256" height="96" loading="lazy">
 <span class="iname">{{ item.name }}</span>
 <small>{{ item.weapon.name }}</small>
 </a></li>

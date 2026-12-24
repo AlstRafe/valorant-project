@@ -2,6 +2,24 @@
   "changes": [
     {
       "day": "2026-12-25",
+      "kind": "better",
+      "pr": [128],
+      "ja": "スマホでページが軽くなりました。エージェントや武器の絵を、画面に出す大きさに合わせて配ります。エージェント一覧の絵は 12 MB から 0.4 MB になりました。",
+      "ko": "스마트폰에서 페이지가 가벼워졌습니다. 요원과 무기 그림을 화면에 나오는 크기에 맞춰 보냅니다. 요원 목록의 그림은 12 MB에서 0.4 MB로 줄었습니다.",
+      "en-GB": "Pages are much lighter on phones: pictures of agents and weapons now come in the size they are shown at. The pictures of the agent list went from 12 MB to 0.4 MB.",
+      "zh-TW": "手機上的頁面變輕了。特務與武器的圖片會依畫面顯示的大小傳送，特務一覽的圖片從 12 MB 減到 0.4 MB。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [128],
+      "ja": "マップのページで、ミニマップの上の場所の名前が重なって読めない所を直しました。エージェント、ニュース、スキンを絞り込むと、ブラウザーのタブと履歴の名前にもその条件が入ります。",
+      "ko": "맵 페이지의 미니맵에서 장소 이름이 서로 겹쳐 읽기 어렵던 곳을 고쳤습니다. 요원, 뉴스, 스킨을 골라 보면 브라우저 탭과 방문 기록의 이름에도 그 조건이 표시됩니다.",
+      "en-GB": "On the map pages, names of places no longer lie over each other. When you filter agents, news or skins, the browser's tab and history show the filter too.",
+      "zh-TW": "修正地圖頁面的小地圖上，地點名稱互相重疊而看不清楚的問題。篩選特務、新聞或造型時，瀏覽器的分頁與瀏覽紀錄也會顯示篩選條件。"
+    },
+    {
+      "day": "2026-12-25",
       "kind": "fix",
       "pr": [127],
       "ja": "スマホのトップページで、ランク帯ごとの成績の表が画面の右へはみ出していたのを直しました。文字を大きくしても上のメニューが収まり、検索のボタンも残ります。マップごとの攻めの勝率は、狭い画面でも名前が途中で折れません。",

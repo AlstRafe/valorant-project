@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 {% macro price(amount, icon, base=0) -%}
-<span class="price">{% if icon %}<img src="{{ media(icon) }}" alt="" width="16" height="16">{% endif %}{% if base and base > amount %}<s>{{ '{:,}'.format(base) }}</s> {% endif %}<strong>{{ '{:,}'.format(amount) }}</strong></span>
+<span class="price">{% if icon %}<img src="{{ media(icon, 16) }}" alt="" width="16" height="16">{% endif %}{% if base and base > amount %}<s>{{ '{:,}'.format(base) }}</s> {% endif %}<strong>{{ '{:,}'.format(amount) }}</strong></span>
 {%- endmacro %}
 {% macro left(found) -%}
 {% if found %}<span class="left" data-until="{{ found.until }}" data-days="{{ t('残り {days} 日') }}" data-hours="{{ t('残り {hours} 時間 {minutes} 分') }}" data-over="{{ t('終了') }}">{{ found.text }}</span>{% endif %}
 {%- endmacro %}
 {% macro things(items, icon) -%}
 <ul class="items offers">
-{% for item in items %}{% set picture = media(item.image) if item.image else '' %}<li class="item{% if item.tier and item.tier.key %} tier-{{ item.tier.key }}{% endif %}{% if item.owned %} have{% endif %}{% if item.wanted %} want{% endif %}"{% if item.flip %} data-flip="{{ item.flip }}"{% endif %}>
+{% for item in items %}{% set picture = media(item.image, 256) if item.image else '' %}<li class="item{% if item.tier and item.tier.key %} tier-{{ item.tier.key }}{% endif %}{% if item.owned %} have{% endif %}{% if item.wanted %} want{% endif %}"{% if item.flip %} data-flip="{{ item.flip }}"{% endif %}>
 {% if item.skin %}<a class="skin-link" href="{{ url_for('skin', uuid=item.skin) }}">{% endif %}
 {% if picture %}<img src="{{ picture }}" alt="" width="256" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ item.name or '—' }}{% if item.amount and item.amount > 1 %} ×{{ item.amount }}{% endif %}</span>
@@ -20,7 +20,7 @@
 {% macro bundles(listed, icon) -%}
 {% for bundle in listed %}
 <section class="bundle">
-{% if bundle.image %}<img class="bundle-art" src="{{ media(bundle.image) }}" alt="" width="640" height="300" loading="lazy">{% endif %}
+{% if bundle.image %}<img class="bundle-art" src="{{ media(bundle.image, 640) }}" alt="" width="640" height="300" loading="lazy">{% endif %}
 <div class="bundle-head">
 <h3>{{ bundle.name or t('バンドル') }}</h3>
 <p>{{ price(bundle.price, icon, bundle.base) }} {{ left(bundle.left) }}</p>
@@ -45,7 +45,7 @@
 {% elif own %}
 {% if own.wallet %}
 <ul class="wallet" aria-label="{{ t('残高') }}">
-{% for coin in own.wallet %}<li title="{{ coin.name }}">{% if coin.icon %}<img src="{{ media(coin.icon) }}" alt="" width="24" height="24">{% endif %}<span class="sr">{{ coin.name }}</span><strong>{{ '{:,}'.format(coin.amount) }}</strong></li>
+{% for coin in own.wallet %}<li title="{{ coin.name }}">{% if coin.icon %}<img src="{{ media(coin.icon, 24) }}" alt="" width="24" height="24">{% endif %}<span class="sr">{{ coin.name }}</span><strong>{{ '{:,}'.format(coin.amount) }}</strong></li>
 {% endfor %}</ul>
 {% endif %}
 {% if own.wanted %}<p class="verdict ok" role="status">{{ t('欲しいスキンが入荷: {skins}', skins=own.wanted|join(t('、'))) }}</p>{% endif %}

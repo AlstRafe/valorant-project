@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% macro bar(entry) -%}
 <li class="contract{% if entry.complete %} complete{% endif %}">
-{% if entry.icon %}<img src="{{ media(entry.icon) }}" alt="" width="40" height="40" loading="lazy">{% endif %}
+{% if entry.icon %}<img src="{{ media(entry.icon, 40) }}" alt="" width="40" height="40" loading="lazy">{% endif %}
 <div class="contract-text">
 <p class="contract-head"><strong>{{ entry.name }}</strong> <span>{% if entry.complete %}{{ t('完了') }}{% else %}{{ t('レベル {reached} / {main}', reached=entry.reached, main=entry.main) }}{% if entry.epilogue %}{{ t('（エピローグ）') }}{% endif %}{% endif %}</span></p>
 <meter min="0" max="100" value="{{ entry.share }}" aria-label="{{ t('{name} の進行状況', name=entry.name) }}">{{ entry.share }}%</meter>

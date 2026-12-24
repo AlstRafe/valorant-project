@@ -6,7 +6,7 @@
 <div class="session-sum">
 <p class="session-net"><strong class="{{ 'up' if run.net > 0 else ('down' if run.net < 0 else '') }}">{{ '%+d'|format(run.net) if run.net else '±0' }}</strong><span>RR</span></p>
 <p class="session-record"><strong>{{ t('{wins} 勝 {losses} 敗', wins=run.wins, losses=run.losses) }}</strong>{% if run.even %}<small>{{ t('±0 が {count} 試合', count=run.even) }}</small>{% endif %}</p>
-<p class="session-rank">{% if run.rank.icon %}<img src="{{ media(run.rank.icon) }}" alt="" width="40" height="40">{% endif %}<span><strong>{{ run.rank.name }}</strong> <span>{{ run.rr }} RR</span>{% if run.to_next is not none %}<small>{{ t('次のランクまで {rr} RR', rr=run.to_next) }}</small>{% endif %}</span></p>
+<p class="session-rank">{% if run.rank.icon %}<img src="{{ media(run.rank.icon, 40) }}" alt="" width="40" height="40">{% endif %}<span><strong>{{ run.rank.name }}</strong> <span>{{ run.rr }} RR</span>{% if run.to_next is not none %}<small>{{ t('次のランクまで {rr} RR', rr=run.to_next) }}</small>{% endif %}</span></p>
 </div>
 {% if run.to_next is not none %}<progress class="rr-bar session-bar" max="100" value="{{ [run.rr, 100]|min }}" aria-label="RR {{ run.rr }} / 100"></progress>{% endif %}
 <ol class="session-games" aria-label="{{ t('試合ごとの RR（古い順）') }}">{% for row in run.matches %}<li class="{{ 'up' if row.change > 0 else ('down' if row.change < 0 else 'even') }}">{% if row.link %}<a href="{{ row.link }}">{% else %}<span>{% endif %}<strong>{{ '%+d'|format(row.change) if row.change else '±0' }}</strong><small>{{ row.when }}</small>{% if row.link %}</a>{% else %}</span>{% endif %}</li>{% endfor %}</ol>
