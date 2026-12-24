@@ -468,20 +468,12 @@
     });
   }
 
-  // 不自然な改行を避ける（全言語、どの画面幅でも）: 「Riot ID」の間、数字とその単位（"15 試合"、"15 matches"、
-  // "레벨 120"、"全 12 件"）、空白のあとのひらがなと句読点（"VALORANT の"、"ID を"）の前では行を分けない。
-  // その空白を改行しない空白（U+00A0）に置き換えるだけで、間隔は変わらない。日本語の文節での改行と見出しの
-  // 行の長さは CSS（word-break: auto-phrase、text-wrap）。コード・入力欄・コピーするもの・ライブ（20 秒ごとに
-  // 読み直す）は触らない。
-  var CJK = "\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af";
-  var GLUE = new RegExp(
-    "(\\bRiot) (?=ID\\b)|(\\d) (?=[A-Za-z%" +
-      CJK +
-      "])|([" +
-      CJK +
-      "]) (?=\\d)|(\\S) (?=[\u3041-\u3096\u3001\u3002\uff0c\uff09\u300d])",
-    "g",
-  );
+  // 不自然な改行を避ける（英語と韓国語、どの画面幅でも）: 「Riot ID」の間、数字とその単位（"15 matches"、"레벨 120"）の
+  // 間では行を分けない。その空白を改行しない空白（U+00A0）に置き換えるだけで、間隔は変わらない。日本語と中国語は
+  // サーバーが済ませている（phrases/）: 重ねると、長い名前の開けておいた空白まで閉じて枠からはみ出す。
+  // コード・入力欄・コピーするもの・ライブ（20 秒ごとに読み直す）は触らない。
+  var GLUE = /(\bRiot) (?=ID\b)|(\d) (?=[A-Za-z%\uac00-\ud7af])|([\uac00-\ud7af]) (?=\d)/g;
+  var MARKED = /[\u3041-\u30ff\u3400-\u9fff]/;
   var KEEP = "script, style, textarea, code, pre, kbd, samp, [data-copy], [contenteditable], .pname, .ptag";
   function glue(root) {
     root = root || document.body;
@@ -490,11 +482,12 @@
     var found = [];
     for (var node = walker.nextNode(); node; node = walker.nextNode()) {
       GLUE.lastIndex = 0;
-      if (node.data.indexOf(" ") >= 0 && GLUE.test(node.data) && !node.parentElement.closest(KEEP)) found.push(node);
+      if (node.data.indexOf(" ") < 0 || MARKED.test(node.data) || !GLUE.test(node.data)) continue;
+      if (!node.parentElement.closest(KEEP)) found.push(node);
     }
     found.forEach(function (text) {
-      text.data = text.data.replace(GLUE, function (all, riot, digit, letter, before) {
-        return (riot || digit || letter || before) + "\u00a0";
+      text.data = text.data.replace(GLUE, function (all, riot, digit, letter) {
+        return (riot || digit || letter) + "\u00a0";
       });
     });
   }
@@ -703,6 +696,7 @@
   function times() {
     if (!window.Intl || !Intl.DateTimeFormat) return;
     var format;
+    var clock;
     try {
       format = new Intl.DateTimeFormat(document.documentElement.lang, {
         month: "short",
@@ -710,6 +704,7 @@
         hour: "numeric",
         minute: "2-digit",
       });
+      clock = new Intl.DateTimeFormat(document.documentElement.lang, { hour: "numeric", minute: "2-digit" });
     } catch (e) {
       return;
     }
@@ -717,7 +712,11 @@
       var written = el.getAttribute("datetime");
       if (written.indexOf("T") < 0) return; // 日付だけ（リリースノートの日）: 時刻は無いのでサーバーの文のまま
       var moment = new Date(written);
-      if (!isNaN(moment)) el.textContent = format.format(moment);
+      if (isNaN(moment)) return;
+      // 日ごとの見出しの下の試合は時刻だけ（日付は見出しにある。スマホで「7月14日 3:0…」と切れていた）
+      var under = el.closest(".match-list[data-day]");
+      el.textContent = (under ? clock : format).format(moment);
+      if (under) el.title = format.format(moment);
     });
   }
 
@@ -2346,19 +2345,23 @@
     var source = document.getElementById("palette");
     if (!source || !window.HTMLDialogElement) return;
     var words = (source.getAttribute("data-words") || "").split("|");
-    var heads = { page: words[3], person: words[4], act: words[5] };
+    var heads = { page: words[3], person: words[4], act: words[5], game: words[7] };
     var dialog = null;
     var input = null;
     var list = null;
     var pages = [];
     var shown = [];
     var active = 0;
+    var game = []; // エージェント・マップ・武器・スキンなど、打った言葉に合うもの（サーバーの find.py）
+    var gameFor = "";
+    var preparing = false; // 初めて開いた直後: 名前の一覧がまだできていない
+    var gameTimer = null;
 
     function folded(text) {
       return text.toLocaleLowerCase().normalize("NFKC").replace(/\s+/g, "");
     }
 
-    // kind: page・person・search（href へ移動）、act（操作の名前）
+    // kind: page・person・search・game（href へ移動）、act（操作の名前）
     function entry(kind, target, label, more) {
       return { kind: kind, target: target, label: label, more: more, key: folded(label + more) };
     }
@@ -2388,11 +2391,14 @@
         .filter(function (item) {
           return !asked || item.key.indexOf(asked) !== -1;
         })
+        .concat(gameFor === typed ? game : [])
         .slice(0, PALETTE_MAX);
       if (/[#＃]./.test(typed)) {
         var href = source.getAttribute("data-search") + "?q=" + encodeURIComponent(typed);
         shown.unshift(entry("search", href, (words[2] || "{id}").replace("{id}", typed), ""));
       }
+      var waiting = asksGame(typed);
+      if (!shown.length && waiting && !preparing) return; // 答えを待つ間は前の一覧のまま（「見つかりません」を一瞬出さない）
       var rows = [];
       var last = "";
       shown.forEach(function (item, index) {
@@ -2422,11 +2428,51 @@
         var none = document.createElement("li");
         none.className = "palette-none";
         none.setAttribute("role", "presentation");
-        none.textContent = words[1] || "";
+        none.textContent = (waiting ? words[8] : words[1]) || "";
         rows.push(none);
       }
       list.replaceChildren.apply(list, rows);
       mark();
+    }
+
+    function asksGame(typed) {
+      return typed.length > 1 && typed !== gameFor && !/[#＃]/.test(typed);
+    }
+
+    // 打つ手が止まったらゲームの名前も聞く。ページの名前（pages）と同じものは出さない
+    function askGame() {
+      clearTimeout(gameTimer);
+      var typed = input.value.trim();
+      if (!asksGame(typed)) return;
+      function ask() {
+        fetch(source.getAttribute("data-find") + "?q=" + encodeURIComponent(typed), { credentials: "same-origin" })
+          .then(function (answer) {
+            return answer.ok ? answer.json() : {};
+          })
+          .catch(function () {
+            return {};
+          })
+          .then(function (said) {
+            if (input.value.trim() !== typed) return;
+            var known = pages.map(address);
+            game = (said.found || [])
+              .map(function (item) {
+                return entry("game", item[1], item[0], item[2]);
+              })
+              .filter(function (item) {
+                return known.indexOf(address(item)) === -1;
+              });
+            preparing = said.ready === false;
+            if (preparing) gameTimer = setTimeout(ask, 1000);
+            else gameFor = typed;
+            draw();
+          });
+      }
+      gameTimer = setTimeout(ask, 120);
+    }
+
+    function address(item) {
+      return new URL(item.target, location.href).href;
     }
 
     function mark() {
@@ -2478,6 +2524,7 @@
       input.addEventListener("input", function () {
         active = 0;
         draw();
+        askGame();
       });
       input.addEventListener("keydown", function (e) {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
@@ -2504,7 +2551,10 @@
     }
 
     function open() {
-      if (!dialog) build();
+      if (!dialog) {
+        build();
+        fetch(source.getAttribute("data-find"), { credentials: "same-origin" }).catch(function () {}); // 作り始める
+      }
       if (dialog.open) return dialog.close();
       input.value = "";
       active = 0;

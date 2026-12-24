@@ -3,7 +3,7 @@
 {% block title %}{{ t('クロスヘア') }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('クロスヘアコードを貼ってゲームでの見た目を確かめたり、値を動かして自分で作ったりできます。') }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
+<p class="crumb"><a href="{{ url_for('tools') }}">← {{ t('ツール') }}</a></p>
 <section class="hero">
 <h1>{{ t('クロスヘア') }}</h1>
 <p class="lead">{{ t('クロスヘアコードを貼ってゲームでの見た目を確かめたり、値を動かして自分で作ったりできます。')|phrases }}</p>
@@ -43,7 +43,7 @@
 <p class="note">{{ t('値を変えると、プレビューとコードがすぐ変わります。ADS とスコープの設定はそのまま残ります。')|phrases }}</p>
 {% set m = making %}
 {% macro slider(key, label, low, high, step=1) -%}
-<label class="xh-slider"><span>{{ label }} <output for="mk-{{ key }}">{{ m[key] }}</output></span><input id="mk-{{ key }}" name="{{ key }}" type="range" min="{{ low }}" max="{{ high }}" step="{{ step }}" value="{{ m[key] }}"></label>
+<label class="xh-slider" for="mk-{{ key }}"><span>{{ label }} <output for="mk-{{ key }}">{{ m[key] }}</output></span><input id="mk-{{ key }}" name="{{ key }}" type="range" min="{{ low }}" max="{{ high }}" step="{{ step }}" value="{{ m[key] }}"></label>
 {%- endmacro %}
 {% macro toggle(key, label) -%}
 <label class="xh-toggle"><input name="{{ key }}" type="checkbox" value="1"{% if m[key]|int %} checked{% endif %}> {{ label }}</label>

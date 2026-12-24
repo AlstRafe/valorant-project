@@ -1492,9 +1492,9 @@ def _recap(timeline: list[dict], teams: list[dict], people: list[dict], half: in
             them += item["winner"] != first
             deficit = max(deficit, them - us)
         if best >= 3:
-            said.append(tr("{team} が {count} ラウンド連取", team=_team_word(holder), count=best))
+            said.append(tr("{team}が {count} ラウンド連取", team=_team_word(holder), count=best))
         if deficit >= 3 and teams[0]["result"]["won"] is True:
-            said.append(tr("{team} が最大 {count} ラウンド差から逆転", team=_team_word(first), count=deficit))
+            said.append(tr("{team}が最大 {count} ラウンド差から逆転", team=_team_word(first), count=deficit))
     mvp = next((person for person in people if person["mvp"] == "match"), None)
     if mvp and mvp["name"]:
         line = mvp["line"]
@@ -1566,8 +1566,10 @@ def register(app: Flask) -> None:
     @app.get("/search")
     def search():
         query = from_link(request.args.get("q", "").strip())[:40]
-        found = split_riot_id(query)
-        if not found:
+        riot_id = split_riot_id(query)
+        if not riot_id:
+            # 「ジェット」「ヴァンダル」: プレイヤーでなく、このサイトのページの名前（find.py）
+            pages = current_app.config["VAL_FIND"].search(query, g.lang)
             # タグの無い名前: 足りないものを、その名前を例にして言う。"Name JP1"（# の場所に空白、たぶん。
             # 名前に空白が入ることもあるので Riot ID は候補として出すだけ）
             name_only = query if query and "#" not in query.replace("＃", "#") and NAME.fullmatch(query) else ""
@@ -1579,9 +1581,9 @@ def register(app: Flask) -> None:
             else:
                 problem = tr("「名前#タグ」の形式で入力してください（例: Name#JP1）。") if query else ""
             values = {"query": query, "problem": problem, "name_only": name_only, "guess": guess, "me": _me()}
-            values["no_key"] = _no_key()
-            return render_template("home.html", **values, **_board()), 400 if query else 200
-        return redirect(url_for("player", name=found[0], tag=found[1]), 303)
+            values |= {"no_key": _no_key(), "pages": pages}
+            return render_template("home.html", **values, **_board()), 400 if query and not pages else 200
+        return redirect(url_for("player", name=riot_id[0], tag=riot_id[1]), 303)
 
     @app.get("/p/<name>/<tag>")
     def player(name: str, tag: str):
@@ -1866,7 +1868,7 @@ def register(app: Flask) -> None:
             },
         )
 
-    from valtracker import analysis, compare, gallery, home, maps, owner, seasons, skinlib, tools, weapons, world
+    from valtracker import analysis, compare, find, gallery, home, maps, owner, seasons, skinlib, tools, weapons, world
 
     tools.register(app)
     analysis.register(app)
@@ -1879,6 +1881,7 @@ def register(app: Flask) -> None:
     weapons.register(app)
     maps.register(app)
     home.register(app)
+    find.register(app)
 
     @app.errorhandler(404)
     def not_found(error):

@@ -7,7 +7,7 @@
 <ol class="match-list"><li class="match {{ outcome }}"><a href="{{ last_match }}">
 <span class="pic">{% if row.agent_icon %}<img class="agent" src="{{ media(row.agent_icon) }}" alt="{{ row.agent_name }}" width="44" height="44">{% else %}<span class="agent">{{ row.agent_name[:2] }}</span>{% endif %}
 {% if row.placing.mvp %}<span class="mvp {{ row.placing.mvp }}" title="{{ t('マッチ MVP') if row.placing.mvp == 'match' else t('チーム MVP') }}">MVP<span class="sr">{{ t('マッチ MVP') if row.placing.mvp == 'match' else t('チーム MVP') }}</span></span>{% elif row.result.rounds and row.placing.place %}<span class="mvp place" title="{{ t('{count} 人中', count=row.placing.of) }} {{ t('{place} 位', place=row.placing.place) }}">{{ t('{place} 位', place=row.placing.place) }}</span>{% endif %}</span>
-<span class="what"><strong>{{ row.map.name }}</strong><small>{{ row.queue }}{% if row.started %} · <time datetime="{{ row.started.isoformat() }}">{{ row.when }}</time>{% endif %}</small></span>
+<span class="what"><strong>{{ row.map.name }}</strong><small class="bits"><span>{{ row.queue }}</span>{% if row.started %}<time datetime="{{ row.started.isoformat() }}">{{ row.when }}</time>{% endif %}</small></span>
 <span class="score">
 {% if row.result.rounds %}<strong>{{ row.result.us }}–{{ row.result.them }}</strong>
 {% elif row.result.won is none and row.placing.place %}<strong>{{ t('{place} 位', place=row.placing.place) }}</strong>

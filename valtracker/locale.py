@@ -1,7 +1,9 @@
 """サイトの文の韓国語・イギリス英語・繁体字中国語（台湾）。日本語の文で引く。
 
 1 項目に日本語の文 1 つ。ここに無い文は日本語のまま出る（ページが使う文は tests/test_i18n.py が探す）。
-持ち主専用ページも同じ。"""
+持ち主専用ページも同じ。
+英語の単数と複数: ``{count} {count:match|matches}`` は count が 1 なら match（i18n.text）。1 つのものの名前が見出しと
+違うときは ``en-GB:1`` にも書く（見出しは Maps、表の列は Map。テンプレートでは ``t('マップ', one=True)``）。"""
 
 TEXTS = {
     # ヘッダー、フッター、どのページにもある部分
@@ -18,7 +20,7 @@ TEXTS = {
     "本文へスキップ": {"ko": "본문으로 이동", "en-GB": "Skip to content", "zh-TW": "跳到主要內容"},
     "メニュー": {"ko": "메뉴", "en-GB": "Menu", "zh-TW": "選單"},
     "検索": {"ko": "검색", "en-GB": "Search", "zh-TW": "搜尋"},
-    "エージェント": {"ko": "요원", "en-GB": "Agents", "zh-TW": "特務"},
+    "エージェント": {"ko": "요원", "en-GB": "Agents", "en-GB:1": "Agent", "zh-TW": "特務"},
     "設定": {"ko": "설정", "en-GB": "Settings", "zh-TW": "設定"},
     "サイト一覧へ戻る": {"ko": "사이트 목록으로 돌아가기", "en-GB": "Back to all sites", "zh-TW": "回到網站列表"},
     "サイト一覧": {"ko": "사이트 목록", "en-GB": "All sites", "zh-TW": "網站列表"},
@@ -115,7 +117,11 @@ TEXTS = {
     "現在のランク": {"ko": "현재 랭크", "en-GB": "Current rank", "zh-TW": "目前牌位"},
     "最高ランク": {"ko": "최고 랭크", "en-GB": "Peak rank", "zh-TW": "最高牌位"},
     "ランクなし": {"ko": "랭크 없음", "en-GB": "Unranked", "zh-TW": "無牌位"},
-    "直近 {count} 試合": {"ko": "최근 {count}경기", "en-GB": "Last {count} matches", "zh-TW": "最近 {count} 場"},
+    "直近 {count} 試合": {
+        "ko": "최근 {count}경기",
+        "en-GB": "Last {count} {count:match|matches}",
+        "zh-TW": "最近 {count} 場",
+    },
     "勝率": {"ko": "승률", "en-GB": "Win rate", "zh-TW": "勝率"},
     "{wins} 勝 {losses} 敗": {
         "ko": "{wins}승 {losses}패",
@@ -135,7 +141,7 @@ TEXTS = {
     "リーダーボード": {"ko": "리더보드", "en-GB": "Leaderboard", "zh-TW": "排行榜"},
     "ランク決定まであと {count} 試合": {
         "ko": "랭크 배치까지 {count}경기",
-        "en-GB": "{count} placement matches left",
+        "en-GB": "{count} {count:placement match|placement matches} left",
         "zh-TW": "還需 {count} 場定位賽",
     },
     "アクトランク": {"ko": "액트 랭크", "en-GB": "Act rank", "zh-TW": "賽季階段牌位"},
@@ -180,7 +186,7 @@ TEXTS = {
     },
     "平均 +{gain} で約 {wins} 勝": {
         "ko": "평균 +{gain} 기준 약 {wins}승",
-        "en-GB": "about {wins} wins at +{gain} each",
+        "en-GB": "about {wins} {wins:win|wins} at +{gain} each",
         "zh-TW": "平均 +{gain} 約需 {wins} 勝",
     },
     "RR の推移": {"ko": "RR 변화", "en-GB": "RR over time", "zh-TW": "RR 走勢"},
@@ -191,8 +197,8 @@ TEXTS = {
     },
     "ページ内リンク": {"ko": "이 페이지 안", "en-GB": "On this page", "zh-TW": "本頁內容"},
     "概要": {"ko": "개요", "en-GB": "Overview", "zh-TW": "概覽"},
-    "マップ": {"ko": "맵", "en-GB": "Maps", "zh-TW": "地圖"},
-    "武器": {"ko": "무기", "en-GB": "Weapons", "zh-TW": "武器"},
+    "マップ": {"ko": "맵", "en-GB": "Maps", "en-GB:1": "Map", "zh-TW": "地圖"},
+    "武器": {"ko": "무기", "en-GB": "Weapons", "en-GB:1": "Weapon", "zh-TW": "武器"},
     "キル・アシスト・生存・トレードがあったラウンドの割合": {
         "ko": "킬·어시스트·생존·트레이드가 있었던 라운드 비율",
         "en-GB": "Rounds with a kill, assist, survival or trade",
@@ -240,7 +246,7 @@ TEXTS = {
     "エージェント別": {"ko": "요원별", "en-GB": "By agent", "zh-TW": "依特務"},
     "マップ別": {"ko": "맵별", "en-GB": "By map", "zh-TW": "依地圖"},
     "武器別キル": {"ko": "무기별 킬", "en-GB": "Kills by weapon", "zh-TW": "各武器擊殺"},
-    "{count} キル": {"ko": "{count}킬", "en-GB": "{count} kills", "zh-TW": "{count} 殺"},
+    "{count} キル": {"ko": "{count}킬", "en-GB": "{count} {count:kill|kills}", "zh-TW": "{count} 殺"},
     "よく組むプレイヤー": {"ko": "자주 함께한 플레이어", "en-GB": "Played with", "zh-TW": "常一起組隊的玩家"},
     # 試合: ラウンド、パーティー、撃ち合い、キル
     "{name} の戦績": {"ko": "{name}의 전적", "en-GB": "{name}'s matches", "zh-TW": "{name} 的戰績"},
@@ -276,7 +282,7 @@ TEXTS = {
     },
     "ラウンドごとのキル": {"ko": "라운드별 킬", "en-GB": "Kills round by round", "zh-TW": "各回合擊殺"},
     # 試合
-    "試合": {"ko": "경기", "en-GB": "Match", "zh-TW": "對戰"},
+    "試合": {"ko": "경기", "en-GB": "Matches", "en-GB:1": "Match", "zh-TW": "對戰"},
     "{minutes}分": {"ko": "{minutes}분", "en-GB": "{minutes} min", "zh-TW": "{minutes} 分鐘"},
     "レッド": {"ko": "레드", "en-GB": "Red", "zh-TW": "紅隊"},
     "ブルー": {"ko": "블루", "en-GB": "Blue", "zh-TW": "藍隊"},
@@ -506,11 +512,11 @@ TEXTS = {
     "黄": {"ko": "노란색", "en-GB": "Yellow", "zh-TW": "黃色"},
     "黄緑": {"ko": "연두색", "en-GB": "Yellow green", "zh-TW": "黃綠色"},
     "今日": {"ko": "오늘", "en-GB": "Today", "zh-TW": "今天"},
-    "{count} 試合": {"ko": "{count}경기", "en-GB": "{count} matches", "zh-TW": "{count} 場"},
+    "{count} 試合": {"ko": "{count}경기", "en-GB": "{count} {count:match|matches}", "zh-TW": "{count} 場"},
     "サーバー": {"ko": "서버", "en-GB": "Server", "zh-TW": "伺服器"},
     "今のペースで約 {matches} 試合": {
         "ko": "지금 추세로 약 {matches}경기",
-        "en-GB": "about {matches} matches at this pace",
+        "en-GB": "about {matches} {matches:match|matches} at this pace",
         "zh-TW": "照目前節奏約 {matches} 場",
     },
     "今のペースでは横ばい（平均 −{loss}）": {
@@ -520,7 +526,7 @@ TEXTS = {
     },
     "{act} 終了まであと {days} 日": {
         "ko": "{act} 종료까지 {days}일",
-        "en-GB": "{act} ends in {days} days",
+        "en-GB": "{act} ends in {days} {days:day|days}",
         "zh-TW": "{act} 還剩 {days} 天",
     },
     "{act} 終了まであと {hours} 時間": {
@@ -635,11 +641,15 @@ TEXTS = {
         "en-GB": "{player}'s rank, RR, recent matches and stats by agent.",
         "zh-TW": "{player} 的牌位、RR、近期對戰與各特務戰績。",
     },
-    "{count} 連勝中": {"ko": "{count}연승 중", "en-GB": "{count} wins in a row", "zh-TW": "{count} 連勝中"},
-    "{count} 連敗中": {"ko": "{count}연패 중", "en-GB": "{count} losses in a row", "zh-TW": "{count} 連敗中"},
+    "{count} 連勝中": {"ko": "{count}연승 중", "en-GB": "{count} {count:win|wins} in a row", "zh-TW": "{count} 連勝中"},
+    "{count} 連敗中": {
+        "ko": "{count}연패 중",
+        "en-GB": "{count} {count:loss|losses} in a row",
+        "zh-TW": "{count} 連敗中",
+    },
     "ロール": {"ko": "역할", "en-GB": "Role", "zh-TW": "角色"},
     "非公開": {"ko": "비공개", "en-GB": "Hidden", "zh-TW": "未公開"},
-    "{count} 件": {"ko": "{count}건", "en-GB": "{count} samples", "zh-TW": "{count} 筆"},
+    "{count} 件": {"ko": "{count}건", "en-GB": "{count} {count:sample|samples}", "zh-TW": "{count} 筆"},
     "連続した 2 試合の間隔です。マッチング・エージェント選択・ロード時間を含みます。": {
         "ko": "연속된 두 경기 사이의 간격입니다. 매칭·요원 선택·로딩 시간을 포함합니다.",
         "en-GB": "The gap between two matches in a row: queue, agent select and loading together.",
@@ -672,7 +682,7 @@ TEXTS = {
     "最も低いランク": {"ko": "가장 낮은 랭크", "en-GB": "Lowest rank", "zh-TW": "最低牌位"},
     "組める上限": {"ko": "함께할 수 있는 상한", "en-GB": "Highest allowed", "zh-TW": "可組隊的上限"},
     "現在のマッププール": {"ko": "현재 맵 로테이션", "en-GB": "Map pool now", "zh-TW": "目前的地圖池"},
-    "{count} マップ": {"ko": "맵 {count}개", "en-GB": "{count} maps", "zh-TW": "{count} 張地圖"},
+    "{count} マップ": {"ko": "맵 {count}개", "en-GB": "{count} {count:map|maps}", "zh-TW": "{count} 張地圖"},
     "パーティー {low}〜{high} 人": {
         "ko": "파티 {low}~{high}명",
         "en-GB": "party of {low}–{high}",
@@ -926,12 +936,12 @@ TEXTS = {
     },
     "{count} 人が評価（平均は 3 人から表示）": {
         "ko": "{count}명이 평가(평균은 3명부터 표시)",
-        "en-GB": "{count} ratings (the average shows from three)",
+        "en-GB": "{count} {count:rating|ratings} (the average shows from three)",
         "zh-TW": "{count} 人評價（滿 3 人後顯示平均）",
     },
     "{count} 人の評価": {
         "ko": "{count}명의 평가",
-        "en-GB": "from {count} ratings",
+        "en-GB": "from {count} {count:rating|ratings}",
         "zh-TW": "{count} 人評分",
     },
     "{found} 件（全 {total} 件）": {
@@ -1031,7 +1041,7 @@ TEXTS = {
     },
     "動画 {count}": {
         "ko": "영상 {count}",
-        "en-GB": "{count} videos",
+        "en-GB": "{count} {count:video|videos}",
         "zh-TW": "影片 {count}",
     },
     "動画を見る": {
@@ -1057,7 +1067,7 @@ TEXTS = {
     "基本スキン": {"ko": "기본 외형", "en-GB": "Base look", "zh-TW": "基本造型"},
     "星 {count}": {
         "ko": "별 {count}개",
-        "en-GB": "{count} stars",
+        "en-GB": "{count} {count:star|stars}",
         "zh-TW": "{count} 顆星",
     },
     "標準": {
@@ -1161,7 +1171,7 @@ TEXTS = {
     },
     "直近 {days} 日・{count} 試合の集計": {
         "ko": "최근 {days}일·{count}경기 집계",
-        "en-GB": "From {count} matches over the last {days} days",
+        "en-GB": "From {count} {count:match|matches} over the last {days} {days:day|days}",
         "zh-TW": "近 {days} 天、{count} 場的統計",
     },
     "集計できる試合がまだ足りません。": {
@@ -1287,7 +1297,7 @@ TEXTS = {
     },
     "得意: {agent}（{games} 試合 {rate}%）": {
         "ko": "주력: {agent} ({games}경기 {rate}%)",
-        "en-GB": "Best: {agent} ({games} matches, {rate}%)",
+        "en-GB": "Best: {agent} ({games} {games:match|matches}, {rate}%)",
         "zh-TW": "拿手：{agent}（{games} 場 {rate}%）",
     },
     "ランクの分布": {"ko": "랭크 분포", "en-GB": "Rank distribution", "zh-TW": "牌位分布"},
@@ -1345,7 +1355,7 @@ TEXTS = {
     },
     "{count} 試合の平均。{band}の {lines} 試合分と比較。": {
         "ko": "{count}경기 평균. {band} {lines}경기분과 비교.",
-        "en-GB": "Average of {count} matches, against {lines} matches at {band}.",
+        "en-GB": "Average of {count} {count:match|matches}, against {lines} {lines:match|matches} at {band}.",
         "zh-TW": "{count} 場平均，與{band}的 {lines} 場相比。",
     },
     "すべてのランク": {
@@ -1441,7 +1451,7 @@ TEXTS = {
     "ラウンド最初": {"ko": "라운드 첫 교전", "en-GB": "first of the round", "zh-TW": "回合首次交火"},
     "{map} のキル {kills}、デス {deaths}": {
         "ko": "{map} 킬 {kills}, 데스 {deaths}",
-        "en-GB": "{map}: {kills} kills, {deaths} deaths",
+        "en-GB": "{map}: {kills} {kills:kill|kills}, {deaths} {deaths:death|deaths}",
         "zh-TW": "{map}：擊殺 {kills}、死亡 {deaths}",
     },
     "{kills} キル {deaths} デス": {
@@ -1451,7 +1461,7 @@ TEXTS = {
     },
     "{place} でデスが多い（{kills} キル {deaths} デス）": {
         "ko": "{place}에서 데스가 많음({kills}킬 {deaths}데스)",
-        "en-GB": "You die a lot at {place} ({kills} kills, {deaths} deaths)",
+        "en-GB": "You die a lot at {place} ({kills} {kills:kill|kills}, {deaths} {deaths:death|deaths})",
         "zh-TW": "在 {place} 死亡偏多（{kills} 殺 {deaths} 死）",
     },
     "試合の前に": {"ko": "경기 전에", "en-GB": "Before a match", "zh-TW": "對戰之前"},
@@ -1644,6 +1654,28 @@ TEXTS = {
         "en-GB": "Add the tag too, e.g. {example}",
         "zh-TW": "請一併輸入標籤，例如：{example}",
     },
+    # 検索欄にタグの無い言葉（find.py）: 名前の合うページ
+    "「{words}」のページ": {
+        "ko": "'{words}' 관련 페이지",
+        "en-GB": "Pages for '{words}'",
+        "zh-TW": "「{words}」的頁面",
+    },
+    "プレイヤーを探すとき:": {
+        "ko": "플레이어를 찾는다면:",
+        "en-GB": "Looking for a player?",
+        "zh-TW": "想找玩家的話：",
+    },
+    "エージェント、マップ、武器、スキンの名前でも探せます。": {
+        "ko": "요원, 맵, 무기, 스킨 이름으로도 찾을 수 있습니다.",
+        "en-GB": "Agent, map, weapon and skin names work too.",
+        "zh-TW": "也可以用特務、地圖、武器、造型的名稱搜尋。",
+    },
+    "ゲームの名前": {"ko": "게임 정보", "en-GB": "In the game", "zh-TW": "遊戲內容"},
+    "名前の一覧を読み込んでいます…": {
+        "ko": "이름 목록을 불러오는 중…",
+        "en-GB": "Loading the list of names…",
+        "zh-TW": "正在載入名稱列表…",
+    },
     "タグの確認方法": {"ko": "태그 찾는 법", "en-GB": "Finding the tag", "zh-TW": "如何找到標籤"},
     "最近見た「{name}」:": {
         "ko": "최근 본 '{name}':",
@@ -1669,12 +1701,12 @@ TEXTS = {
     },
     "通算 {count} 試合": {
         "ko": "통산 {count}경기",
-        "en-GB": "Lifetime · {count} matches",
+        "en-GB": "Lifetime · {count} {count:match|matches}",
         "zh-TW": "生涯 {count} 場",
     },
     "{since} からの {count} 試合を集計": {
         "ko": "{since}부터 {count}경기 집계",
-        "en-GB": "{count} matches since {since}",
+        "en-GB": "{count} {count:match|matches} since {since}",
         "zh-TW": "統計自 {since} 起的 {count} 場",
     },
     "集計できる試合がまだありません。": {
@@ -1689,7 +1721,7 @@ TEXTS = {
     },
     "残りの試合を取得中（あと約 {left} 試合・{minutes} 分）": {
         "ko": "나머지 경기 불러오는 중(약 {left}경기·{minutes}분 남음)",
-        "en-GB": "Loading the rest (about {left} matches, {minutes} min to go)",
+        "en-GB": "Loading the rest (about {left} {left:match|matches}, {minutes} min to go)",
         "zh-TW": "正在取得其餘對戰（約剩 {left} 場、{minutes} 分鐘）",
     },
     "残りの試合を取得中…": {
@@ -1700,7 +1732,7 @@ TEXTS = {
     "再集計": {"ko": "다시 집계", "en-GB": "Count again", "zh-TW": "重新統計"},
     "{count} 試合分": {
         "ko": "{count}경기분",
-        "en-GB": "over {count} matches",
+        "en-GB": "over {count} {count:match|matches}",
         "zh-TW": "{count} 場的份",
     },
     "すべての試合": {
@@ -1740,12 +1772,12 @@ TEXTS = {
     },
     "通算の平均（{a} 試合と {b} 試合）。": {
         "ko": "통산 평균({a}경기와 {b}경기).",
-        "en-GB": "Lifetime averages ({a} and {b} matches).",
+        "en-GB": "Lifetime averages ({a} and {b} {b:match|matches}).",
         "zh-TW": "生涯平均（{a} 場與 {b} 場）。",
     },
     "{name} の残りの試合を取得中（あと約 {left} 試合・{minutes} 分）": {
         "ko": "{name}: 나머지 경기 불러오는 중(약 {left}경기·{minutes}분 남음)",
-        "en-GB": "{name}: loading the rest (about {left} matches, {minutes} min to go)",
+        "en-GB": "{name}: loading the rest (about {left} {left:match|matches}, {minutes} min to go)",
         "zh-TW": "{name}：正在取得其餘對戰（約剩 {left} 場、{minutes} 分鐘）",
     },
     "{name} の残りの試合を取得中…": {
@@ -1760,7 +1792,7 @@ TEXTS = {
     },
     "{name}: うち {thin} 試合は簡易データのため、KAST・ファーストキル率・クラッチ成功率・経済効率は残り {whole} 試合から集計。": {
         "ko": "{name}: 그중 {thin}경기는 요약 데이터뿐이라 KAST·퍼스트 킬 비율·클러치 성공률·경제 효율은 나머지 {whole}경기로 집계.",
-        "en-GB": "{name}: {thin} matches have summary data only, so KAST, first-kill rate, clutch win rate and econ rating use the other {whole}.",
+        "en-GB": "{name}: {thin} {thin:match has|matches have} summary data only, so KAST, first-kill rate, clutch win rate and econ rating use the other {whole}.",
         "zh-TW": "{name}：其中 {thin} 場只有簡易資料，KAST、首殺率、殘局勝率、經濟效率以其餘 {whole} 場統計。",
     },
     # 持ち主専用のページと枠: ヘッダーのライブタブ、トップの自分、ツールの自分のアカウント
@@ -1917,7 +1949,7 @@ TEXTS = {
     "今回のセッション": {"ko": "이번 세션", "en-GB": "This session", "zh-TW": "這次的遊玩"},
     "{time} から · {count} 試合": {
         "ko": "{time}부터 · {count}경기",
-        "en-GB": "Since {time} · {count} matches",
+        "en-GB": "Since {time} · {count} {count:match|matches}",
         "zh-TW": "{time} 起 · {count} 場",
     },
     "±0 が {count} 試合": {
@@ -2050,7 +2082,7 @@ TEXTS = {
     "このマップの勝率上位:": {"ko": "이 맵 승률 상위:", "en-GB": "Winning on this map:", "zh-TW": "此地圖勝率較高："},
     "（{count} 試合の集計）": {
         "ko": "({count}경기 집계)",
-        "en-GB": " ({count} matches)",
+        "en-GB": " ({count} {count:match|matches})",
         "zh-TW": "（統計 {count} 場）",
     },
     "{agent} を選ぶ": {
@@ -2163,7 +2195,7 @@ TEXTS = {
     "未選択": {"ko": "미선택", "en-GB": "Not picked yet", "zh-TW": "尚未選擇"},
     "今アクト {wins} 勝 / {games} 試合（{rate}%）": {
         "ko": "이번 액트 {wins}승 / {games}경기 ({rate}%)",
-        "en-GB": "This act: {wins} wins in {games} matches ({rate}%)",
+        "en-GB": "This act: {wins} {wins:win|wins} in {games} {games:match|matches} ({rate}%)",
         "zh-TW": "本階段 {wins} 勝 / {games} 場（{rate}%）",
     },
     # /live のボタンを押した後の文（owner.py の LIVE_SAID）
@@ -2271,7 +2303,7 @@ TEXTS = {
     },
     "{days} 日連続でチェック中。": {
         "ko": "{days}일 연속 확인 중.",
-        "en-GB": " {days} days in a row so far.",
+        "en-GB": " {days} {days:day|days} in a row so far.",
         "zh-TW": "已連續查看 {days} 天。",
     },
     "まだ記録がありません。ストアのページを開くと記録されます。": {
@@ -2311,7 +2343,7 @@ TEXTS = {
     },
     "{count} 回目": {
         "ko": "{count}번째",
-        "en-GB": "Seen {count} times",
+        "en-GB": "Seen {count} {count:time|times}",
         "zh-TW": "第 {count} 次",
     },
     "欲しい": {
@@ -2351,7 +2383,7 @@ TEXTS = {
     },
     "{days} 日連続でチェック": {
         "ko": "{days}일 연속 확인",
-        "en-GB": "{days} days in a row",
+        "en-GB": "{days} {days:day|days} in a row",
         "zh-TW": "連續查看 {days} 天",
     },
     "欲しいリスト": {
@@ -2846,7 +2878,7 @@ TEXTS = {
     "ラウンドの {share}%": {"ko": "라운드의 {share}%", "en-GB": "{share}% of rounds", "zh-TW": "回合的 {share}%"},
     "機会 {tried} · 成功 {rate}%": {
         "ko": "기회 {tried} · 성공 {rate}%",
-        "en-GB": "{tried} chances · {rate}% won",
+        "en-GB": "{tried} {tried:chance|chances} · {rate}% won",
         "zh-TW": "機會 {tried} · 成功 {rate}%",
     },
     "エース": {"ko": "에이스", "en-GB": "Aces", "zh-TW": "ACE"},
@@ -2854,7 +2886,7 @@ TEXTS = {
     "最多キル": {"ko": "최다 킬", "en-GB": "Most kills", "zh-TW": "最多擊殺"},
     "経済効率": {"ko": "경제 효율", "en-GB": "Econ rating", "zh-TW": "經濟效率"},
     "設置 / 解除": {"ko": "설치 / 해제", "en-GB": "Plants / defuses", "zh-TW": "安裝 / 拆除"},
-    "{count} 発": {"ko": "{count}발", "en-GB": "{count} hits", "zh-TW": "{count} 發"},
+    "{count} 発": {"ko": "{count}발", "en-GB": "{count} {count:hit|hits}", "zh-TW": "{count} 發"},
     "相手の人数別の成功 / 機会": {
         "ko": "상대 인원별 성공 / 기회",
         "en-GB": "Won / chances, by enemies left",
@@ -2871,7 +2903,7 @@ TEXTS = {
     "（現在）": {"ko": "(현재)", "en-GB": "(now)", "zh-TW": "（目前）"},
     "{act}（{since}〜）の {count} 試合を集計": {
         "ko": "{act}({since}~) {count}경기 집계",
-        "en-GB": "{count} matches from {act} (since {since})",
+        "en-GB": "{count} {count:match|matches} from {act} (since {since})",
         "zh-TW": "統計 {act}（{since} 起）的 {count} 場",
     },
     "{act}（{since}〜）の試合はまだ取得できていません。": {
@@ -2881,7 +2913,7 @@ TEXTS = {
     },
     "{act} · {count} 試合": {
         "ko": "{act} · {count}경기",
-        "en-GB": "{act} · {count} matches",
+        "en-GB": "{act} · {count} {count:match|matches}",
         "zh-TW": "{act} · {count} 場",
     },
     "過去の試合（通算）": {
@@ -2926,7 +2958,7 @@ TEXTS = {
     "今のアクト": {"ko": "현재 액트", "en-GB": "This act", "zh-TW": "目前的賽季階段"},
     "今アクトの平均（{a} 試合と {b} 試合）。": {
         "ko": "이번 액트 평균({a}경기와 {b}경기).",
-        "en-GB": "Averages for this act ({a} and {b} matches).",
+        "en-GB": "Averages for this act ({a} and {b} {b:match|matches}).",
         "zh-TW": "本賽季階段的平均（{a} 場與 {b} 場）。",
     },
     # PC アプリ（desktop.py）: 専用のボタン、設定のパネル、初回起動、新しいビルド
@@ -3154,7 +3186,7 @@ TEXTS = {
     },
     "エージェント {agents}・マップ {maps}": {
         "ko": "요원 {agents}·맵 {maps}",
-        "en-GB": "{agents} agents, {maps} maps",
+        "en-GB": "{agents} {agents:agent|agents}, {maps} {maps:map|maps}",
         "zh-TW": "特務 {agents} · 地圖 {maps}",
     },
     "オフライン": {
@@ -3209,7 +3241,7 @@ TEXTS = {
     },
     "フレンド {total} 人": {
         "ko": "친구 {total}명",
-        "en-GB": "{total} friends",
+        "en-GB": "{total} {total:friend|friends}",
         "zh-TW": "好友 {total} 人",
     },
     "フレンドがいません。": {"ko": "친구가 없습니다.", "en-GB": "No friends yet.", "zh-TW": "沒有好友。"},
@@ -3351,12 +3383,12 @@ TEXTS = {
     },
     "直近の対戦: {total} 人中 {known} 人のパーティーがわかりました（自分とフレンドの分。ほかの人の分は Riot が送りません）": {
         "ko": "최근 경기: {total}명 중 {known}명의 파티를 알 수 있었습니다(나와 친구의 파티. 다른 플레이어의 파티는 Riot이 보내지 않습니다)",
-        "en-GB": "Last match: parties known for {known} of {total} players (yours and your friends'; Riot does not send anyone else's)",
+        "en-GB": "Last match: parties known for {known} of {total} {total:player|players} (yours and your friends'; Riot does not send anyone else's)",
         "zh-TW": "最近一場對戰：{total} 人中得知 {known} 人的隊伍（你和好友的隊伍；Riot 不會傳送其他玩家的隊伍）",
     },
     "直近のエージェント選択: 味方 {total} 人中 {known} 人のパーティーがわかりました（自分とフレンドの分）": {
         "ko": "최근 요원 선택: 아군 {total}명 중 {known}명의 파티를 알 수 있었습니다(나와 친구의 파티)",
-        "en-GB": "Last agent select: parties known for {known} of {total} teammates (yours and your friends')",
+        "en-GB": "Last agent select: parties known for {known} of {total} {total:teammate|teammates} (yours and your friends')",
         "zh-TW": "最近一次選角：隊友 {total} 人中得知 {known} 人的隊伍（你和好友的隊伍）",
     },
     "試合中か試合のあとにチェックできます": {
@@ -3598,27 +3630,27 @@ TEXTS = {
     },
     "ランク戦は {count} アクトだけ": {
         "ko": "랭크전은 {count}개 액트뿐",
-        "en-GB": "Ranked in only {count} acts",
+        "en-GB": "Ranked in only {count} {count:act|acts}",
         "zh-TW": "只打過 {count} 章牌位戰",
     },
     "ランク戦 {count} アクト": {
         "ko": "랭크전 {count}개 액트",
-        "en-GB": "Ranked in {count} acts",
+        "en-GB": "Ranked in {count} {count:act|acts}",
         "zh-TW": "打過 {count} 章牌位戰",
     },
     "ランク戦 {count} アクト（長い経歴）": {
         "ko": "랭크전 {count}개 액트(긴 경력)",
-        "en-GB": "Ranked in {count} acts (a long history)",
+        "en-GB": "Ranked in {count} {count:act|acts} (a long history)",
         "zh-TW": "打過 {count} 章牌位戰（資歷長）",
     },
     "最近の勝率 {rate}%（{games} 試合）": {
         "ko": "최근 승률 {rate}%({games}경기)",
-        "en-GB": "Recent win rate {rate}% ({games} matches)",
+        "en-GB": "Recent win rate {rate}% ({games} {games:match|matches})",
         "zh-TW": "近期勝率 {rate}%（{games} 場）",
     },
     "今アクトの勝率 {rate}%（{games} 試合）": {
         "ko": "이번 액트 승률 {rate}%({games}경기)",
-        "en-GB": "Win rate this act {rate}% ({games} matches)",
+        "en-GB": "Win rate this act {rate}% ({games} {games:match|matches})",
         "zh-TW": "本章勝率 {rate}%（{games} 場）",
     },
     "同じランク帯の中で VAL スコア {score}": {
@@ -3658,7 +3690,7 @@ TEXTS = {
     "ペレット": {"ko": "펠릿", "en-GB": "Pellets", "zh-TW": "彈丸"},
     "アーマー 150 に体 {count} 発": {
         "ko": "방어력 150에 몸 {count}발",
-        "en-GB": "{count} body shots vs 150",
+        "en-GB": "{count} {count:body shot|body shots} vs 150",
         "zh-TW": "對 150 需身體 {count} 發",
     },
     "計算方法": {"ko": "계산 방법", "en-GB": "How it's worked out", "zh-TW": "計算方式"},
@@ -3797,7 +3829,7 @@ TEXTS = {
     },
     "ラウンド勝率（{rounds} ラウンド・{count} 試合）。": {
         "ko": "라운드 승률({rounds}라운드, {count}경기).",
-        "en-GB": "Round win rate ({rounds} rounds, {count} matches).",
+        "en-GB": "Round win rate ({rounds} {rounds:round|rounds}, {count} {count:match|matches}).",
         "zh-TW": "回合勝率（{rounds} 回合、{count} 場）。",
     },
     "サイト": {"ko": "사이트", "en-GB": "Site", "zh-TW": "據點"},
@@ -3807,7 +3839,7 @@ TEXTS = {
         "en-GB": "Attack wins after the plant",
         "zh-TW": "裝包後進攻勝率",
     },
-    "{count} 回": {"ko": "{count}회", "en-GB": "{count} times", "zh-TW": "{count} 次"},
+    "{count} 回": {"ko": "{count}회", "en-GB": "{count} {count:time|times}", "zh-TW": "{count} 次"},
     "コールアウト": {"ko": "콜아웃", "en-GB": "Callouts", "zh-TW": "點位名稱"},
     "{map} のミニマップとコールアウト": {
         "ko": "{map} 미니맵과 콜아웃",
@@ -3822,7 +3854,11 @@ TEXTS = {
         "en-GB": "Teams that used these five agents and how often they won. No win rate under {few} matches.",
         "zh-TW": "使用相同 5 名特務的隊伍數與勝率。未滿 {few} 場不顯示勝率。",
     },
-    "{count} 試合のうち": {"ko": "{count}경기 중", "en-GB": "of {count} matches", "zh-TW": "共 {count} 場"},
+    "{count} 試合のうち": {
+        "ko": "{count}경기 중",
+        "en-GB": "of {count} {count:match|matches}",
+        "zh-TW": "共 {count} 場",
+    },
     "直近 {days} 日の{queue}（当サイト集計）。{few} 試合未満は勝率を表示しません。": {
         "ko": "최근 {days}일 {queue}(이 사이트 집계). {few}경기 미만은 승률을 표시하지 않습니다.",
         "en-GB": "{queue}, last {days} days (this site's count). No win rate under {few} picks.",
@@ -4040,7 +4076,7 @@ TEXTS = {
     "時間帯と連戦": {"ko": "시간대와 연속 플레이", "en-GB": "Time of day and streaks", "zh-TW": "時段與連續遊玩"},
     "勝ち負けのある {count} 試合": {
         "ko": "승패가 있는 {count} 경기",
-        "en-GB": "{count} matches with a result",
+        "en-GB": "{count} {count:match|matches} with a result",
         "zh-TW": "{count} 場有勝負的對戰",
     },
     "いちばん勝てる時間帯: {slot}（{rate}%）": {
@@ -4170,12 +4206,12 @@ TEXTS = {
     },
     "{games} 試合から計算（試合の多い分析ほど確か）。": {
         "ko": "{games}경기로 계산했습니다(경기가 많을수록 정확합니다).",
-        "en-GB": "Worked out from {games} matches (more matches, more reliable).",
+        "en-GB": "Worked out from {games} {games:match|matches} (more matches, more reliable).",
         "zh-TW": "根據 {games} 場對戰計算（對戰越多越準確）。",
     },
     "うち {count} 試合はラウンドとキルが無いため、一部の分析に入っていません。": {
         "ko": "그중 {count}경기는 라운드와 킬 정보가 없어 일부 분석에서 빠졌습니다.",
-        "en-GB": "{count} of them have no rounds or kills, so they're left out of some sections.",
+        "en-GB": "{count} of them {count:has|have} no rounds or kills, so {count:it's|they're} left out of some sections.",
         "zh-TW": "其中 {count} 場沒有回合與擊殺資料，因此未納入部分分析。",
     },
     "練習メニュー": {"ko": "연습 메뉴", "en-GB": "Practice plan", "zh-TW": "練習菜單"},
@@ -4184,7 +4220,7 @@ TEXTS = {
         "en-GB": "Based on numbers below the other players in your matches and the situations you lose most.",
         "zh-TW": "根據低於同場玩家的數據，以及較難取勝的情況。",
     },
-    "目標": {"ko": "목표", "en-GB": "Goals", "zh-TW": "目標"},
+    "目標": {"ko": "목표", "en-GB": "Goals", "en-GB:1": "Goal", "zh-TW": "目標"},
     "目標はこのブラウザーにだけ保存されます。": {
         "ko": "목표는 이 브라우저에만 저장됩니다.",
         "en-GB": "Goals are saved in this browser only.",
@@ -4212,23 +4248,23 @@ TEXTS = {
     },
     "{wins} 勝 / {games} 試合": {
         "ko": "{wins}승 / {games}경기",
-        "en-GB": "{wins} won / {games} matches",
+        "en-GB": "{wins} won / {games} {games:match|matches}",
         "zh-TW": "{wins} 勝 / {games} 場",
     },
     "命中部位の推移": {"ko": "명중 부위 추이", "en-GB": "Hit locations over time", "zh-TW": "命中部位走勢"},
     "{games} 試合、古い順。": {
         "ko": "{games}경기, 오래된 순.",
-        "en-GB": "{games} matches, oldest first.",
+        "en-GB": "{games} {games:match|matches}, oldest first.",
         "zh-TW": "{games} 場，由舊到新。",
     },
     "後半の HS率は前半より {value} ポイント高い": {
         "ko": "후반 헤드샷 비율이 전반보다 {value}%p 높습니다",
-        "en-GB": "Headshot % is {value} points higher in the later half",
+        "en-GB": "Headshot % is {value} {value:point|points} higher in the later half",
         "zh-TW": "後半的爆頭率比前半高 {value} 個百分點",
     },
     "後半の HS率は前半より {value} ポイント低い": {
         "ko": "후반 헤드샷 비율이 전반보다 {value}%p 낮습니다",
-        "en-GB": "Headshot % is {value} points lower in the later half",
+        "en-GB": "Headshot % is {value} {value:point|points} lower in the later half",
         "zh-TW": "後半的爆頭率比前半低 {value} 個百分點",
     },
     "経済の履歴": {"ko": "경제 기록", "en-GB": "Economy history", "zh-TW": "經濟紀錄"},
@@ -4240,7 +4276,7 @@ TEXTS = {
     "エコレーティングの推移": {"ko": "에코 레이팅 추이", "en-GB": "Econ rating over time", "zh-TW": "經濟評分走勢"},
     "1000 クレジットあたりのダメージ。平均 {average}、最新 {latest}（{games} 試合）。": {
         "ko": "1000크레딧당 피해량. 평균 {average}, 최근 {latest}({games}경기).",
-        "en-GB": "Damage per 1,000 credits. Average {average}, latest {latest} ({games} matches).",
+        "en-GB": "Damage per 1,000 credits. Average {average}, latest {latest} ({games} {games:match|matches}).",
         "zh-TW": "每 1000 點數造成的傷害。平均 {average}，最新 {latest}（{games} 場）。",
     },
     "アビリティの使用回数": {"ko": "스킬 사용 횟수", "en-GB": "Ability use", "zh-TW": "技能使用次數"},
@@ -4263,7 +4299,7 @@ TEXTS = {
     },
     "今日 {count} 連敗中です。5〜10 分の休憩をはさむと、次の試合で集中が戻りやすくなります。": {
         "ko": "오늘 {count}연패 중입니다. 5~10분 쉬면 다음 경기에서 집중력이 돌아오기 쉽습니다.",
-        "en-GB": "{count} losses in a row today. A 5–10 minute break makes it easier to focus in the next match.",
+        "en-GB": "{count} {count:loss|losses} in a row today. A 5–10 minute break makes it easier to focus in the next match.",
         "zh-TW": "今天已連敗 {count} 場。休息 5～10 分鐘，下一場比較容易恢復專注。",
     },
     "出来事": {"ko": "이벤트", "en-GB": "Events", "zh-TW": "事件"},
@@ -4357,18 +4393,18 @@ TEXTS = {
     "{names} の比較": {"ko": "{names} 비교", "en-GB": "Comparing {names}", "zh-TW": "{names} 的比較"},
     "{name} の一番のラウンド: 第 {number} ラウンドで {count} キル": {
         "ko": "{name}의 최고 라운드: {number}라운드 {count}킬",
-        "en-GB": "{name}'s best round: {count} kills in round {number}",
+        "en-GB": "{name}'s best round: {count} {count:kill|kills} in round {number}",
         "zh-TW": "{name} 的最佳回合：第 {number} 回合 {count} 殺",
     },
-    "{team} が {count} ラウンド連取": {
-        "ko": "{team}이(가) {count}라운드 연속 획득",
-        "en-GB": "{team} won {count} rounds in a row",
-        "zh-TW": "{team} 連拿 {count} 回合",
+    "{team}が {count} ラウンド連取": {
+        "ko": "{team}: {count}라운드 연속 획득",
+        "en-GB": "{team} won {count} {count:round|rounds} in a row",
+        "zh-TW": "{team}連拿 {count} 回合",
     },
-    "{team} が最大 {count} ラウンド差から逆転": {
-        "ko": "{team}이(가) 최대 {count}라운드 차이에서 역전",
-        "en-GB": "{team} came back from {count} rounds down",
-        "zh-TW": "{team} 從最多落後 {count} 回合逆轉",
+    "{team}が最大 {count} ラウンド差から逆転": {
+        "ko": "{team}: 최대 {count}라운드 차이에서 역전",
+        "en-GB": "{team} came back from {count} {count:round|rounds} down",
+        "zh-TW": "{team}從最多落後 {count} 回合逆轉",
     },
     "{team}: 前半 {early}–{early_them}、後半 {late}–{late_them}": {
         "ko": "{team}: 전반 {early}–{early_them}, 후반 {late}–{late_them}",
@@ -4456,17 +4492,17 @@ TEXTS = {
     # サブ垢の推定の経歴（smurf.py）
     "記録の最初の試合は {days} 日前（{count} 試合）": {
         "ko": "기록상 첫 경기는 {days}일 전({count}경기)",
-        "en-GB": "First recorded match {days} days ago ({count} matches)",
+        "en-GB": "First recorded match {days} {days:day|days} ago ({count} {count:match|matches})",
         "zh-TW": "紀錄中的第一場是 {days} 天前（{count} 場）",
     },
     "{days} 日前からの記録（{count} 試合）": {
         "ko": "{days}일 전부터의 기록({count}경기)",
-        "en-GB": "Records from {days} days ago ({count} matches)",
+        "en-GB": "Records from {days} {days:day|days} ago ({count} {count:match|matches})",
         "zh-TW": "{days} 天前起的紀錄（{count} 場）",
     },
     "{days} 日前からの記録（{count} 試合、長い経歴）": {
         "ko": "{days}일 전부터의 기록({count}경기, 긴 경력)",
-        "en-GB": "Records from {days} days ago ({count} matches, a long history)",
+        "en-GB": "Records from {days} {days:day|days} ago ({count} {count:match|matches}, a long history)",
         "zh-TW": "{days} 天前起的紀錄（{count} 場，資歷長）",
     },
     "過去の試合を読み込み中なので、経歴はまだ使っていない": {
@@ -4490,7 +4526,11 @@ TEXTS = {
     "空き": {"ko": "여유", "en-GB": "Quiet", "zh-TW": "空閒"},
     "ふつう": {"ko": "보통", "en-GB": "Normal", "zh-TW": "普通"},
     "待ち": {"ko": "대기", "en-GB": "wait", "zh-TW": "等待"},
-    "直近 {days} 日の集計": {"ko": "최근 {days}일 집계", "en-GB": "Last {days} days", "zh-TW": "近 {days} 天統計"},
+    "直近 {days} 日の集計": {
+        "ko": "최근 {days}일 집계",
+        "en-GB": "Last {days} {days:day|days}",
+        "zh-TW": "近 {days} 天統計",
+    },
     "マップごとの攻めの勝率": {"ko": "맵별 공격 승률", "en-GB": "Attack win rate by map", "zh-TW": "各地圖進攻勝率"},
     "右の 3 人は、そのマップで勝率の高いエージェント": {
         "ko": "오른쪽 세 명은 그 맵에서 승률이 높은 요원",
@@ -4608,7 +4648,7 @@ TEXTS = {
     },
     "攻撃側で {goal} ラウンド以上取る": {
         "ko": "공격에서 {goal}라운드 이상 따기",
-        "en-GB": "Win {goal} rounds or more on attack",
+        "en-GB": "Win {goal} {goal:round|rounds} or more on attack",
         "zh-TW": "進攻方拿下 {goal} 回合以上",
     },
     "防衛側のラウンド勝率。攻撃側は {other}": {
@@ -4618,7 +4658,7 @@ TEXTS = {
     },
     "防衛側で {goal} ラウンド以上取る": {
         "ko": "수비에서 {goal}라운드 이상 따기",
-        "en-GB": "Win {goal} rounds or more on defence",
+        "en-GB": "Win {goal} {goal:round|rounds} or more on defence",
         "zh-TW": "防守方拿下 {goal} 回合以上",
     },
     "続けて遊んだときの {count} 試合目の勝率。全体は {other}": {

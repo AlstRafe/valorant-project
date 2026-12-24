@@ -38,12 +38,18 @@ DISALLOW = (
 )
 
 
+#: 起動から、名前の一覧（find.py）を作り始めるまでの秒: 起動直後の忙しい間は待つ。
+FIND_AFTER = 45.0
+
+
 def site(mount: str = "/val", host: dict | None = None) -> dict:
     """WSGI の ``app`` と、Home Page のトップに出すもの。``host``（ホストの答える場所）は使わない。"""
     app = create_app(mount=mount)
+    app.config["VAL_FIND"].warm(FIND_AFTER)
     return {
         "app": app,
         "preview": home.preview(app),
+        "find": app.config["VAL_FIND"].search,
         "name": NAME,
         "subtitle": "VALORANT の戦績トラッカー",
         "disallow": DISALLOW,

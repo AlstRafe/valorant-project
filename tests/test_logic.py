@@ -1,6 +1,7 @@
 import json
 import unittest
 from datetime import datetime
+from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
 from helpers import FakeFetch, fixture
@@ -536,7 +537,8 @@ class CurrentRankTest(unittest.TestCase):
 
 class HostingTest(unittest.TestCase):
     def test_site(self):
-        made = site(mount="/val", host={"port": 5000})
+        with mock.patch("valtracker.find.Finder.warm"):  # 本物の valorant-api.com に聞きに行かない
+            made = site(mount="/val", host={"port": 5000})
         self.assertTrue(callable(made["app"]))
         self.assertEqual(made["name"], "VAL Tracker")
         self.assertIsInstance(made["version"](), str)

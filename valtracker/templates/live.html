@@ -93,7 +93,7 @@
 <p class="note">{{ t('パーティーを読み込めませんでした。') }}</p>
 {% endif %}
 {% else %}
-<p class="live-head">{% if map.image %}<img src="{{ media(map.image) }}" alt="" width="160" height="60">{% endif %}<span><strong>{{ map.name or t('マップ') }}</strong>{% if queue %} · {{ queue }}{% endif %} · {{ t('エージェント選択') if phase == 'pregame' else t('対戦中') }}{% if left %} · {{ t('残り {seconds} 秒', seconds=left) }}{% endif %}</span></p>
+<p class="live-head">{% if map.image %}<img src="{{ media(map.image) }}" alt="" width="160" height="60">{% endif %}<span><strong>{{ map.name or t('マップ', one=True) }}</strong>{% if queue %} · {{ queue }}{% endif %} · {{ t('エージェント選択') if phase == 'pregame' else t('対戦中') }}{% if left %} · {{ t('残り {seconds} 秒', seconds=left) }}{% endif %}</span></p>
 {% if phase == 'pregame' %}
 <div class="live-cols pregame-cols">
 <section class="live-ally" aria-labelledby="ally-title">
@@ -109,7 +109,7 @@
 {% else %}
 {% if picker.current %}<form method="post" action="{{ url_for('live_act') }}" class="live-act lock-row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="value" value="{{ picker.current }}"><button type="submit" name="do" value="lock">{{ t('{agent} で確定', agent=picker.current_name) }}</button></form>{% endif %}
 <form method="post" action="{{ url_for('live_act') }}" class="live-act"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="do" value="select">
-{% if picker.best %}<p class="note pick-best">{{ t('このマップの勝率上位:') }} {% for agent in picker.best %}<strong>{{ agent.name }}</strong> {{ agent.win|round|int }}%{% if not loop.last %}{{ t('、') }}{% endif %}{% endfor %}{{ t('（{count} 試合の集計）', count=picker.matches) }}</p>{% endif %}
+{% if picker.best %}<p class="note pick-best">{{ t('このマップの勝率上位:') }} {% for agent in picker.best %}<strong>{{ agent.name }}</strong> {{ agent.win|round|int }}%{% if not loop.last %}{{ t('、') }}{% endif %}{% endfor %}{{ t('（{count} 試合の集計）', count='{:,}'.format(picker.matches)) }}</p>{% endif %}
 <ul class="pick-grid">{% for agent in picker.agents %}<li><button type="submit" name="value" value="{{ agent.id }}" class="pick{% if agent.id == picker.current %} on{% endif %}"{% if agent.taken %} disabled aria-disabled="true"{% endif %} aria-label="{{ t('{agent} を選ぶ（味方が確定済み）', agent=agent.name) if agent.taken else t('{agent} を選ぶ', agent=agent.name) }}">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="48" height="48">{% endif %}<span>{{ agent.name }}</span>{% if agent.win is not none %}<small class="pick-win">{{ agent.win|round|int }}%</small>{% endif %}</button></li>{% endfor %}</ul>
 </form>
 <p class="note">{{ t('選択はまだ仮です。「確定」でロックされます。') }}</p>

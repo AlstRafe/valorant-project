@@ -25,7 +25,14 @@
 <button type="submit">{{ t('検索') }}</button>
 <datalist id="known"></datalist>
 </form>
-{% if problem %}<p class="problem" id="q-problem" role="alert">{{ problem }}{% if name_only %} <a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a>{% endif %}</p>{% endif %}
+{#- 「ジェット」「ヴァンダル」のようなページの名前（find.py）。プレイヤーのつもりなら、足りないものをその下に #}
+{% if pages %}<section class="found" aria-labelledby="found-title">
+<h2 id="found-title">{{ t('「{words}」のページ', words=query) }}</h2>
+<ul>
+{% for title, path, note in pages %}<li><a href="{{ request.script_root }}{{ path }}"><b>{{ title }}</b><small>{{ note }}</small></a></li>
+{% endfor %}</ul>
+</section>{% endif %}
+{% if problem %}<p class="{{ 'note' if pages else 'problem' }}" id="q-problem"{% if not pages %} role="alert"{% endif %}>{% if pages %}{{ t('プレイヤーを探すとき:') }} {% endif %}{{ problem }}{% if name_only %} <a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a>{% endif %}</p>{% endif %}
 {% if guess %}<p class="guess"><a class="button quiet" href="{{ url_for('player', name=guess[0], tag=guess[1]) }}">{{ t('「{id}」で検索', id=guess[0] ~ '#' ~ guess[1]) }}</a></p>{% endif %}
 {% if name_only %}<div class="same-name" hidden>
 <p class="note">{{ t('最近見た「{name}」:', name=name_only) }}</p>
@@ -42,7 +49,8 @@
 <ul class="people-list" id="recent" data-base="{{ request.script_root }}/p/" data-empty="{{ t('まだありません。') }}"></ul>
 </section>
 </div>
-<p class="hint">{{ t('例: Name#JP1') }} <a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a></p>
+{% if not problem %}<p class="hint">{{ t('例: Name#JP1') }} <a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a></p>
+{% endif %}<p class="hint">{{ t('エージェント、マップ、武器、スキンの名前でも探せます。') }}</p>
 <p class="hint">{{ t('ID がなくても') }} <a href="{{ url_for('sensitivity') }}">{{ t('感度変換') }}</a> <a href="{{ url_for('crosshair') }}">{{ t('クロスヘア') }}</a> <a href="{{ url_for('survey_page') }}">{{ t('プレイスタイル診断') }}</a></p>
 </div>
 {% if star %}<a class="desk-star" href="{{ url_for('agent', uuid=star.uuid) }}"><img src="{{ url_for('art', agent=star.uuid) }}" alt="" loading="lazy" decoding="async"><span>{{ star.name }}<b>{{ star.win }}%</b></span></a>{% endif %}

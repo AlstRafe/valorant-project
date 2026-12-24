@@ -4,7 +4,7 @@
 {% macro side_form(key, label) -%}
 <fieldset class="loadout-side">
 <legend>{{ label }}</legend>
-<label><span>{{ t('武器') }}</span>
+<label><span>{{ t('武器', one=True) }}</span>
 <select name="{{ key }}">
 <option value="">{{ t('選ぶ') }}</option>
 {% for item in choices %}<option value="{{ item.uuid }}"{% if item.uuid == picked[key] %} selected{% endif %}>{{ item.name }}</option>
@@ -19,7 +19,7 @@
 {{ t('{count} 発', count=cell.shots) }}{% if cell.ms is not none %}<small>{{ cell.ms }} ms</small>{% endif %}
 {%- endmacro %}
 {% block main %}
-<p class="crumb"><a href="{{ url_for('weapons') }}">{{ t('武器') }}</a></p>
+<p class="crumb"><a href="{{ url_for('weapons') }}">← {{ t('武器') }}</a></p>
 <section class="hero">
 <h1>{{ t('ロードアウト比較') }}</h1>
 <p class="lead">{{ t('武器とアーマーの組み合わせを 2 つ選んで、距離と部位ごとにどちらが先に倒せるかと値段を比べます。')|phrases }}</p>

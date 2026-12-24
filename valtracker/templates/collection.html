@@ -104,7 +104,7 @@
 {% for item in picked['items'] %}<li class="item{% if item.tier.key %} tier-{{ item.tier.key }}{% endif %}{% if item.equipped %} on{% endif %}" data-name="{{ item.name|lower }}">
 {% if item.image %}<img src="{{ media(item.image) }}" alt="" width="256" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ item.name }}{% if item.equipped %} <span class="badge">{{ t('装備中') }}</span>{% endif %}</span>
-<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon) }}" alt="" width="16" height="16">{% endif %}{{ item.tier.name }}{% if item.variants %} · {{ t('バリエーション {count}/{of}', count=item.variants, of=item.of) }}{% endif %}</small>
+<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon) }}" alt="" width="16" height="16">{% endif %}<span title="{{ item.tier.name }}">{{ item.tier.short }}</span>{% if item.variants %} · {{ t('バリエーション {count}/{of}', count=item.variants, of=item.of) }}{% endif %}</small>
 {% if item.wearable or not item.equipped %}<span class="wear">{% if item.wearable %}<select name="chroma.{{ item.uuid }}" aria-label="{{ t('{name} のバリエーション', name=item.name) }}">{% for part in item.wearable %}<option value="{{ part.uuid }}"{% if part.current %} selected{% endif %}>{{ part.name }}</option>{% endfor %}</select>{% endif %}<button type="submit" class="quiet" name="item" value="{{ item.uuid }}" aria-label="{{ t('{name} を装備する', name=item.name) }}">{{ t('装備') }}</button></span>{% endif %}
 </li>
 {% endfor %}</ul>

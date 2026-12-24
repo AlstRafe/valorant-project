@@ -4,7 +4,7 @@
 {% block head %}<link rel="stylesheet" href="{{ asset('css/survey.css') }}">{% endblock %}
 {% block main %}
 {#- 答えも結果もブラウザの中だけ（survey.js。全サイト共通の部品で、home-page の homepage/survey/ が元） #}
-<p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
+<p class="crumb"><a href="{{ url_for('tools') }}">← {{ t('ツール') }}</a></p>
 <section class="hero">
 <h1>{{ t('プレイスタイル診断') }}</h1>
 <p class="lead">{{ t('11 問で、VALORANT のプレイスタイル、向いている役割、伸ばすとよいところがわかります。')|phrases }}</p>

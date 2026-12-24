@@ -5,6 +5,7 @@
 
 from __future__ import annotations
 
+import re
 from collections import Counter
 from datetime import datetime
 
@@ -352,6 +353,8 @@ def tier_info(skin: dict, tiers: dict) -> dict:
         "key": dev.lower() if dev in TIERS else "",
         "order": TIERS.index(dev) if dev in TIERS else -1,
         "name": tier.get("displayName") or "",
+        # カードには「エクスクルーシブ」だけ（絵の下の 1 行に、動画の数と並べて収まる）
+        "short": re.sub(r"\s*(?:エディション|Edition|에디션)$", "", tier.get("displayName") or ""),
         "icon": tier.get("displayIcon"),
     }
 

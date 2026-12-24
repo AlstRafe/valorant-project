@@ -95,6 +95,14 @@ class TranslationsTest(unittest.TestCase):
                 with self.subTest(ja=ja, lang=lang):
                     self.assertEqual(set(re.findall(r"{\w+}", said)), set(re.findall(r"{\w+}", ja)))
 
+    def test_plural_choices_are_of_the_text(self):
+        """「{count:match|matches}」の count は、日本語の文にもある名前だけ。"""
+        for ja, translations in TEXTS.items():
+            for lang, said in translations.items():
+                for name in re.findall(r"{(\w+):[^}|]*\|[^}]*}", said):
+                    with self.subTest(ja=ja, lang=lang):
+                        self.assertIn(f"{{{name}}}", ja)
+
     def test_no_unused_translations(self):
         self.assertEqual(sorted(set(TEXTS) - used_texts()), [], "使われていない訳")
 
@@ -112,6 +120,30 @@ class ChoiceTest(unittest.TestCase):
 
     def test_a_bad_cookie_is_no_choice(self):
         self.assertEqual(i18n.chosen({"HTTP_COOKIE": "lang=xx"}), "ja")
+
+    def test_english_counts_one_and_many(self):
+        self.assertEqual(i18n.text("en-GB", "{count} 試合", count=1), "1 match")
+        self.assertEqual(i18n.text("en-GB", "{count} 試合", count="1"), "1 match")
+        self.assertEqual(i18n.text("en-GB", "{count} 試合", count="1,204"), "1,204 matches")
+        self.assertEqual(i18n.text("en-GB", "マップ"), "Maps")
+        self.assertEqual(i18n.text("en-GB", "マップ", one=True), "Map")
+        self.assertEqual(i18n.text("ko", "マップ", one=True), i18n.text("ko", "マップ"))
+
+    def test_korean_particles_follow_the_word(self):
+        said = lambda agent: i18n.text("ko", "{agent} で確定", agent=agent)  # noqa: E731
+        self.assertEqual(said("제트"), "제트로 확정")  # 母音のあと
+        self.assertEqual(said("세이지"), "세이지로 확정")
+        self.assertEqual(said("바이퍼 팀"), "바이퍼 팀으로 확정")  # 子音のあと
+        self.assertEqual(said("서울"), "서울로 확정")  # ㄹ のあとは「로」
+        self.assertEqual(said("KAY/O"), "KAY/O(으)로 확정")  # 読みの分からない字のあとは両方
+
+    def test_no_space_between_kana_and_kanji(self):
+        """「{name} の動画」の空きは、英字の名前のときだけ残る。"""
+        self.assertEqual(i18n.text("ja", "{name} の動画", name="KAY/O"), "KAY/O の動画")
+        self.assertEqual(i18n.text("ja", "{name} の動画", name="ジェット"), "ジェットの動画")
+        self.assertEqual(i18n.text("ja", "{agent} で確定", agent="KAY/O"), "KAY/O で確定")
+        self.assertNotRegex(i18n.text("zh-TW", "{agent} で確定", agent="婕提"), "婕提 | 婕提")
+        self.assertEqual(i18n.text("ja", "{count} 試合", count=3), "3 試合")
 
     def test_missing_text_is_japanese(self):
         self.assertEqual(i18n.text("ko", "どこにもない文"), "どこにもない文")

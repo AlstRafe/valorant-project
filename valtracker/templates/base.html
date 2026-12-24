@@ -70,7 +70,7 @@
 {% if desktop %}
 {#- PC アプリのコマンドパレット（Ctrl+K、app.js の palette）: ページへ移動、お気に入りと最近見たプレイヤー、Riot ID の検索、
     いくつかの操作。開くまで何も作らない。 #}
-<template id="palette" data-search="{{ url_for('search') }}" data-base="{{ request.script_root }}/p/" data-words="{{ t('ページ・プレイヤー・Riot ID') }}|{{ t('見つかりません。') }}|{{ t('「{id}」で検索') }}|{{ t('ページ') }}|{{ t('プレイヤー') }}|{{ t('操作') }}|{{ t('↑↓ で選び Enter で開く · Esc で閉じる') }}">
+<template id="palette" data-search="{{ url_for('search') }}" data-find="{{ url_for('find_json') }}" data-base="{{ request.script_root }}/p/" data-words="{{ t('ページ・プレイヤー・Riot ID') }}|{{ t('見つかりません。') }}|{{ t('「{id}」で検索') }}|{{ t('ページ') }}|{{ t('プレイヤー') }}|{{ t('操作') }}|{{ t('↑↓ で選び Enter で開く · Esc で閉じる') }}|{{ t('ゲームの名前') }}|{{ t('名前の一覧を読み込んでいます…') }}">
 {% for endpoint, words, more in (
   ('top', t('ホーム'), t('プレイヤー検索')),
   ('live', t('ライブ'), t('キュー開始・エージェント選択')),
@@ -85,6 +85,8 @@
   ('agent_stats', t('ピック率と勝率'), t('エージェント別のピック率と勝率')),
   ('maps', t('マップ'), t('コールアウト・攻守の勝率・強い構成')),
   ('weapons', t('武器'), t('ダメージ・確殺数・TTK')),
+  ('loadouts', t('ロードアウト比較'), t('ダメージ・確殺数・TTK')),
+  ('queue_settings', t('マップとパーティー'), t('マッププールとランク差の制限')),
   ('crosshair', t('クロスヘア'), t('プレビュー・作成・定番コード')),
   ('sensitivity', t('感度変換'), t('他ゲームからの変換と振り向き距離')),
   ('economy_page', t('経済計算'), t('試合中の経済の目安')),

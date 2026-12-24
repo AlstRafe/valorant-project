@@ -3,6 +3,42 @@
     {
       "day": "2026-12-24",
       "kind": "new",
+      "pr": [125],
+      "ja": "検索欄に「ジェット」「ヴァンダル」「アセント」のような名前を入れると、そのページが出ます。エージェント、アビリティ、マップ、武器、スキンの約 1,600 の名前を、どの言語でも、ひらがなでも探せます。PC アプリの Ctrl+K も同じです。",
+      "ko": "검색창에 '제트', '밴달', '어센트' 같은 이름을 넣으면 그 페이지가 나옵니다. 요원, 스킬, 맵, 무기, 스킨 이름 약 1,600개를 어느 언어로든 찾을 수 있습니다. PC 앱의 Ctrl+K도 같습니다.",
+      "en-GB": "Type a name such as Jett, Vandal or Ascent into the search box and its page comes up. It knows about 1,600 names of agents, abilities, maps, weapons and skins, in any of the four languages. Ctrl+K in the PC app does the same.",
+      "zh-TW": "在搜尋欄輸入「婕提」「暴徒」「義境空島」這類名稱，就會列出該頁面。特務、技能、地圖、武器、造型約 1,600 個名稱，用哪種語言都能搜尋。電腦版應用程式的 Ctrl+K 也一樣。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "fix",
+      "pr": [125],
+      "ja": "スマホで、表や試合の一覧の数字が途中で切れていました。表を画面の幅に合わせ、横に動かす表は名前の列が残り、続きがある側に影が出ます。文字の大きさを「特大」にしてもはみ出しません。",
+      "ko": "휴대폰에서 표와 경기 목록의 숫자가 중간에 잘리던 문제를 고쳤습니다. 표를 화면 너비에 맞췄고, 옆으로 미는 표는 이름 열이 남으며 이어지는 쪽에 그림자가 보입니다. 글자 크기를 '아주 크게'로 해도 넘치지 않습니다.",
+      "en-GB": "On phones, numbers in tables and in the match list were cut off. Tables now fit the screen; the ones you slide keep the column of names in place and show a shadow on the side where there is more. The largest text size no longer runs off the screen either.",
+      "zh-TW": "修正手機上表格與對戰列表的數字被截斷的問題。表格會配合螢幕寬度，需要左右滑動的表格會固定名稱欄，還有內容的那一側會出現陰影。文字大小設為「特大」也不會超出畫面。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "fix",
+      "pr": [125],
+      "ja": "PC のトップページで「検索」ボタンの右端を押すと、エージェントのページが開いていました。「← ツール」のような戻るリンクの下半分が押せなかったのも直しました。",
+      "ko": "PC 첫 페이지에서 '검색' 버튼 오른쪽 끝을 누르면 요원 페이지가 열리던 문제를 고쳤습니다. '← 도구' 같은 돌아가기 링크의 아래쪽 절반이 눌리지 않던 것도 고쳤습니다.",
+      "en-GB": "On the PC top page, clicking the right end of the Search button opened an agent's page. The lower half of the links back, such as '← Tools', did not work either. Both are fixed.",
+      "zh-TW": "修正電腦版首頁按「搜尋」按鈕右端會開啟特務頁面的問題。「← 工具」這類返回連結的下半部按不到，也已修正。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "better",
+      "pr": [125],
+      "ja": "日本語と中国語の文が、単語の途中で改行しなくなりました。英語の「1 matches」、韓国語の「요원을(를)」のような書き方も直しました。",
+      "ko": "일본어와 중국어 문장이 단어 중간에서 줄바꿈되지 않습니다. 한국어의 '요원을(를)', 영어의 '1 matches' 같은 표기도 고쳤습니다.",
+      "en-GB": "Japanese and Chinese text no longer breaks in the middle of a word. Wording such as '1 matches' in English and doubled particles in Korean is fixed too.",
+      "zh-TW": "日文與中文不會再於詞語中間換行。英文的「1 matches」、韓文重複標示的助詞等寫法也已修正。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "new",
       "pr": [123],
       "ja": "戦績ページに「次の試合の目標」ができました。同じ試合の人の平均と比べて弱いところ、同じ場所で繰り返すデス、続けて遊ぶと落ちる勝率などから、次の 1 試合で目指す数字と直し方を 3 つまで出し、直近の試合で何回できたかも数えます。",
       "ko": "전적 페이지에 ‘다음 경기 목표’가 생겼습니다. 같은 경기에 있던 사람들 평균보다 약한 부분, 같은 곳에서 반복되는 데스, 이어서 하면 떨어지는 승률 등을 바탕으로 다음 한 경기에서 노릴 수치와 고치는 방법을 세 개까지 보여 주고, 최근 경기에서 몇 번 달성했는지도 셉니다.",

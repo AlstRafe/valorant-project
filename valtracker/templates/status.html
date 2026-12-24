@@ -2,7 +2,7 @@
 {% block title %}{{ t('サーバー状況') }} · {{ region_name }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('Riot 公式のメンテナンス・障害情報（PC 版）。') }}{% endblock %}
 {% block main %}
-<p class="crumb"><a href="{{ url_for('tools') }}">{{ t('ツール') }}</a></p>
+<p class="crumb"><a href="{{ url_for('tools') }}">← {{ t('ツール') }}</a></p>
 <section class="hero">
 <h1>{{ t('サーバー状況') }}</h1>
 <p class="lead">{{ t('Riot 公式のメンテナンス・障害情報（PC 版）。')|phrases }}</p>

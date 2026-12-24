@@ -289,6 +289,7 @@
   grid-template-columns: 1.35rem minmax(0, 1fr);
   gap: 0.7rem;
   margin: 0;
+  font-size: 1rem; /* label を小さくするサイト（NewsBridge）でも、課題は説明より小さくしない */
   line-height: 1.5;
   cursor: pointer;
 }
@@ -381,6 +382,23 @@
   }
   .sv .sv-side .sv-end:last-child {
     text-align: right;
+  }
+}
+/* 狭い画面では、かかる分を日付の下に置き、課題の文に幅を残す */
+@container (max-width: 30rem) {
+  .sv .sv-days li {
+    grid-template-columns: 3.1rem minmax(0, 1fr);
+    grid-template-rows: auto 1fr;
+    column-gap: 0.75rem;
+  }
+  .sv .sv-do {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+  .sv .sv-days .sv-num {
+    grid-row: 2;
+    grid-column: 1;
+    text-align: left;
   }
 }
 @media (max-width: 30rem) {
