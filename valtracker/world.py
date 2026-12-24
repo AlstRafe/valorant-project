@@ -235,6 +235,25 @@ def _news_page() -> tuple[dict, int]:
     return values, 200
 
 
+def _undecided(game: dict) -> bool:
+    return game["state"] == "unstarted" and all(team["name"].upper() in ("", "TBD", "TBA") for team in game["teams"])
+
+
+def _gathered(games: list) -> list:
+    """対戦チームがどちらも未定で、大会も開始時刻も同じ試合は 1 枚に（``count``: 試合の数）。大会の予選は
+    枠だけが先に載るので、「未定 対 未定」の同じカードが 40 枚並んだ（2026-12-24）。"""
+    shown, kept = [], {}
+    for game in games:
+        if _undecided(game):
+            key = (game["league"]["id"], game["league"]["name"], game["tournament"], game["at"], game["best_of"])
+            if key in kept:
+                kept[key]["count"] += 1
+                continue
+            game = kept[key] = game | {"count": 1}
+        shown.append(game)
+    return shown
+
+
 def _esports_page() -> tuple[dict, int]:
     show = request.args.get("show", "upcoming")
     show = show if show in SHOWS else "upcoming"
@@ -289,6 +308,7 @@ def _esports_page() -> tuple[dict, int]:
     else:
         games = [item for item in picked if item["state"] == "inProgress"]
         games += [item for item in picked if item["state"] not in ("completed", "inProgress")]
+        games = _gathered(games)
     values["live"] = sum(1 for item in picked if item["state"] == "inProgress")
     values["games"] = [item | {"when": moment_info(item["at"])} for item in games[:GAMES_SHOWN]]
     return values, 200

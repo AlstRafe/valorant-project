@@ -2,6 +2,24 @@
   "changes": [
     {
       "day": "2026-12-24",
+      "kind": "better",
+      "pr": [121],
+      "ja": "eスポーツの日程で、対戦チームがまだ決まっていない同じ時刻の試合を 1 枚にまとめました。「未定 対 未定」が何十枚も並びません。",
+      "ko": "e스포츠 일정에서 대진이 아직 정해지지 않은 같은 시각의 경기를 한 장으로 묶었습니다. ‘미정 대 미정’이 수십 장씩 늘어서지 않습니다.",
+      "en-GB": "The esports schedule now gathers matches at the same time whose teams aren't decided yet into one card, instead of dozens of “TBD v TBD”.",
+      "zh-TW": "電競賽程中，同一時間且對戰隊伍尚未決定的比賽會合併成一張卡片，不再列出數十張「未定對未定」。"
+    },
+    {
+      "day": "2026-12-24",
+      "kind": "fix",
+      "pr": [121],
+      "ja": "スマホでエージェントのピック率と勝率の表が画面からはみ出し、勝率が見えなかったのを直しました。リリースノートは日ごとに区切って読めます。",
+      "ko": "스마트폰에서 요원 픽률·승률 표가 화면 밖으로 나가 승률이 보이지 않던 문제를 고쳤습니다. 릴리스 노트는 날짜 단위로 나누어 볼 수 있습니다.",
+      "en-GB": "On phones, the agent pick and win rate table no longer runs off the screen and hides the win rate. Release notes are now split into pages.",
+      "zh-TW": "修正手機上特務選用率與勝率表格超出畫面、看不到勝率的問題。版本資訊改為依日期分頁顯示。"
+    },
+    {
+      "day": "2026-12-24",
       "kind": "new",
       "pr": [120],
       "ja": "プレイスタイル診断を加えました。11 問で、撃ち合いや立ち回りの傾向、向いている役割、伸ばすとよいところがわかります。答えはブラウザの外へ出ません。",

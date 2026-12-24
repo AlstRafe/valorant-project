@@ -3149,6 +3149,10 @@ code {
   color: var(--soft);
   font-size: 0.82rem;
 }
+/* 短いページ: フッターの地の色を画面の下まで続ける（border-image の外側はページの高さに入らない） */
+.foot {
+  border-image: conic-gradient(var(--alt) 0 0) fill 0 / 0 / 0 0 100vh;
+}
 /* トップページは区画の余白で終わるので、続けて余白はとらない */
 body:has(main > .feature) .foot {
   margin-top: 0;
@@ -3159,6 +3163,14 @@ body:has(main > .feature) .foot {
 }
 .back {
   font-size: 0.9rem;
+}
+/* 1 行だけのリンクも指で押せる高さに（見た目の行の高さは変えない） */
+.back,
+.crumb a,
+.foot .help-link {
+  display: inline-block;
+  padding-block: 0.6rem;
+  margin-block: -0.6rem;
 }
 
 /* ツールのページ（tools.py）: 種類ごとに 1 区画（地の色を交互に）、ツールは細い線でつないだ格子のタイル。 */
@@ -3948,6 +3960,11 @@ body:has(main > .feature) .foot {
   color: var(--soft);
   white-space: nowrap;
 }
+@media (max-width: 40rem) {
+  .eco-table small {
+    white-space: normal;
+  }
+}
 .eco-table .up {
   color: var(--win);
 }
@@ -4159,6 +4176,19 @@ body:has(main > .feature) .foot {
 .team-row.tbd .no-logo {
   border: 1px dashed var(--line);
   background: none;
+}
+/* 大会の枠だけが先に載っているとき: 同じ時刻の試合を 1 枚に（world._gathered） */
+.undecided {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  margin: 0;
+  color: var(--soft);
+}
+.undecided strong {
+  color: var(--ink);
+  font-size: 1.1rem;
 }
 .wins {
   min-width: 1.4rem;
@@ -5394,6 +5424,14 @@ body:has(main > .feature) .foot {
 .share-bar .back {
   fill: var(--rule);
 }
+/* スマホ: 棒は数字の下に。横に並べると勝率の列が画面の外へ出る */
+@media (max-width: 40rem) {
+  .agent-stats .share-bar {
+    display: block;
+    width: 100%;
+    margin: 0 0 0.2rem;
+  }
+}
 .agent-stats strong.win {
   color: var(--win);
 }
@@ -6122,6 +6160,21 @@ html.leaving::after {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* 古い日は次のページ（?before=） */
+.notes-turn {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 2rem;
+  margin-top: 2rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-weight: 600;
+}
+.notes-turn a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
 }
 .note-line {
   display: flex;

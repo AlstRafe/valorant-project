@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 
 from flask import Flask, abort, current_app, g, jsonify, make_response, redirect, render_template, request, url_for
 
@@ -49,6 +49,8 @@ HOME_REGION = {"ja": "ap", "ko": "kr", "en-GB": "eu", "zh-TW": "ap"}
 NOTICE_LOCALES = {"ja": "ja_jp", "ko": "ko_kr", "en-GB": "en_gb", "zh-TW": "zh_tw"}
 #: 頼めるランキングのページ数（HenrikDev はリージョンの上位 1 万人ほどを出す）。
 BOARD_PAGES = 200
+#: リリースノートの 1 ページの行数のめやす（日の途中では分けない）。
+NOTES_SHOWN = 25
 #: サーバーのページは訪問者自身の時計で時間を数える: UTC からの時間と、その名前（訳す）。
 CLOCKS = {"ja": (9, "日本時間"), "ko": (9, "韓国時間"), "zh-TW": (8, "台湾時間"), "en-GB": (0, "協定世界時（UTC）")}
 #: 感度換算のゲーム: （名前, 感度 1 でマウス 1 カウントあたりに回る角度）。
@@ -566,19 +568,29 @@ def register(app: Flask) -> None:
     @app.get("/changes")
     def changes_page():
         """リリースノート（リポジトリの changes.json、home-page docs/CONVENTIONS.md「リリースノート」）: 日ごとに新しい順。
-        ``?only=app``: PC アプリだけの変更。"""
+        ``?only=app``: PC アプリだけの変更。``?before=2026-12-01``: その日より前（1 ページは日の単位で NOTES_SHOWN 行ほど:
+        全部を 1 ページに出すとスマホで 18,000px あった）。"""
         lines = changes.read(ROOT)
         only_app = request.args.get("only") == "app"
         if only_app:
             lines = [line for line in lines if line["app"]]
-        days = [
-            {"iso": day.isoformat(), "label": full_day(g.lang, day), "lines": found}
-            for day, found in changes.by_day(lines)
-        ]
+        try:
+            before = date.fromisoformat(request.args.get("before", ""))
+        except ValueError:
+            before = None
+        days, count, older = [], 0, 0
+        for day, found in changes.by_day([line for line in lines if before is None or line["day"] < before]):
+            if count < NOTES_SHOWN:
+                days.append({"iso": day.isoformat(), "label": full_day(g.lang, day), "lines": found})
+                count += len(found)
+            else:
+                older += len(found)
         return render_template(
             "changes.html",
             days=days,
             only_app=only_app,
+            before=before,
+            older=older,
             heading=changes.TITLE[g.lang],
             kinds={kind: names[g.lang] for kind, names in changes.KIND_NAMES.items()},
             repository=REPOSITORY,
