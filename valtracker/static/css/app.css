@@ -1,38 +1,54 @@
-/* VAL Tracker。このホストの全サイトと同じ「製品ページ」（Home Page の docs/CONVENTIONS.md 「デザインの共通トークン」v3、
-   基準の実装は homepage/portal.css）なので、一覧とこのサイトを行き来しても地の色と文字は変わらない。
-   ほぼ白・淡い灰・ほぼ黒の面に、操作は青 1 色、VALORANT の赤はロゴと区画の上の名前だけ。区画は線ではなく
-   背景の色と余白で分け、角は四角（ボタンと入力欄だけ 2px）。影・光・グラデーションは使わない。
-   動きはスクロールに結び付けた CSS だけ（このファイルの最後）。 */
+/* VAL Tracker の見た目は「データの盤」（2026-12-24、home-page docs/CONVENTIONS.md 「サイトごとに別の顔」）: 紺の盤と
+   赤い帯、下は紙。手本は VLR.gg・Blitz・OP.GG（最初の画面から数字、細長い数字、罫で並べる表）。
+   ページの頭（.plate）はどちらのテーマでも紺、本文はライトでは紙の色、ダークでは紺。赤は「押すもの」（ボタン）と
+   いまの場所の印に、文字のリンクはインクの色に赤い下線（勝ち負けの色と混ざらないように）。影・光・グラデーション・
+   丸い角は使わない。数字と英字の見出しは細長い書体（--num）。 */
+@font-face {
+  font-family: "VAL Condensed";
+  src: url("fonts/val-condensed-600.woff2") format("woff2");
+  font-weight: 100 650;
+  font-display: swap;
+  size-adjust: 122%;
+}
+@font-face {
+  font-family: "VAL Condensed";
+  src: url("fonts/val-condensed-800.woff2") format("woff2");
+  font-weight: 651 900;
+  font-display: swap;
+  size-adjust: 122%;
+}
 :root {
-  --bg: #fbfbfa;
-  --alt: #f0f0ee;
-  --screen: #ffffff;
-  --ink: #1a1a1c;
-  --soft: #5f6166;
+  --bg: #f1eee6;
+  --alt: #e5e1d5;
+  --screen: #faf8f3;
+  --ink: #121b26;
+  --soft: #4b545e;
   /* 区切りの細い線（入力欄やボタンの枠にはしない: 3:1 に届かない） */
-  --line: #d6d6d3;
-  /* 入力欄・メニュー・副ボタンの枠（3.3:1 以上） */
-  --edge: #7d7f84;
-  /* リンク・主ボタンの地・フォーカスの輪・選んでいるもの */
-  --link: #1f5fd1;
+  --line: #c9c4b8;
+  /* 入力欄・メニュー・副ボタンの枠（3:1 以上） */
+  --edge: #767879;
+  /* 押すものの赤（地。上の文字は --on-red）。赤い文字と細い印は --link */
+  --red: #ff4b57;
+  --on-red: #17060a;
+  --link: #b3192a;
   --on-link: #ffffff;
-  /* 黒い面: トップページに 1 つだけ、どちらのテーマでも白い文字の区画 */
-  --plate: #121315;
-  /* VALORANT の赤: ロゴと区画の上の名前だけ（本文やボタンには使わない） */
-  --val: #b8202f;
-  --win: #17704f;
-  --loss: #b8202f;
-  --draw: #5f6166;
-  --blue: #245fb0;
-  --r: 2px;
-  --t: 240ms;
+  /* 選んでいるもの（チップ・印）の地と文字 */
+  --mark: #121b26;
+  --on-mark: #f1eee6;
+  --val: #b3192a;
+  --win: #11664a;
+  --loss: #b3192a;
+  --draw: #4b545e;
+  --blue: #1f5aa8;
+  --r: 0;
+  --t: 160ms;
   /* きびきび始まって静かに止まる（マウスを乗せたとき・開いたときの登場・スクロールに結び付けた動き） */
   --ease: cubic-bezier(0.25, 0.1, 0.25, 1);
   --settle: cubic-bezier(0.16, 1, 0.3, 1);
   --follow: cubic-bezier(0.3, 0.6, 0.3, 1);
   --nav: 3.25rem;
   --gutter: 1rem;
-  --wide: 65rem;
+  --wide: 88rem;
   /* 本文の左右の余白: 中身は最大 --wide の 1 列、画面いっぱいの区画（.bleed）はこの分だけ外へ広げる。
      100vw はスクロールバーを含むが、広げる量と余白が同じ値なので、ページより広くはならない */
   --pad: max(var(--gutter), (100vw - var(--wide)) / 2);
@@ -40,84 +56,72 @@
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --tabbar: 0px;
 }
-/* ダーク: 訪問者がヘッダーのボタンで選ぶまで端末の設定（<html data-theme>、ページのスクリプトが設定）。
-   黒ではなくほぼ黒、白ではなく少し落とした白。 */
+/* 盤（.plate、ページの頭）とダーク: 紺の地に生成りの文字。同じ変数を置き換えるだけなので、部品はどちらの上でも
+   そのまま使える。ダークは訪問者がヘッダーのボタンで選ぶまで端末の設定（<html data-theme>、ページのスクリプトが設定） */
+.plate,
+.top,
+.foot,
+.onigiri,
+:is(.hero:not(.missing), .crumb, .weapon-head, .map-head, .agent-head, .match-head, .profile, .game-nav, .page-tabs),
+:root[data-theme="dark"] {
+  --bg: #0e1722;
+  --alt: #15212f;
+  --screen: #1a2838;
+  --ink: #f4f1ea;
+  --soft: #adb6c0;
+  --line: #2c3846;
+  --edge: #6f7c8b;
+  --link: #ff7580;
+  --on-link: #17060a;
+  --mark: #ff4b57;
+  --on-mark: #17060a;
+  --val: #ff4b57;
+  --win: #54cc9f;
+  --loss: #ff7580;
+  --draw: #adb6c0;
+  --blue: #74aef2;
+  color-scheme: dark;
+}
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f0f10;
-    --alt: #161618;
-    --screen: #1c1c1f;
-    --ink: #ececed;
-    --soft: #a3a5ab;
-    --line: #2a2b2f;
-    --edge: #6b6d73;
-    --link: #7fa8f5;
-    --on-link: #0f0f10;
-    --plate: #0b0b0c;
-    --val: #ef7b85;
-    --win: #4cc79a;
-    --loss: #ef7b85;
-    --draw: #a3a5ab;
-    --blue: #6aa8f0;
+    --bg: #0e1722;
+    --alt: #15212f;
+    --screen: #1a2838;
+    --ink: #f4f1ea;
+    --soft: #adb6c0;
+    --line: #2c3846;
+    --edge: #6f7c8b;
+    --link: #ff7580;
+    --on-link: #17060a;
+    --mark: #ff4b57;
+    --on-mark: #17060a;
+    --val: #ff4b57;
+    --win: #54cc9f;
+    --loss: #ff7580;
+    --draw: #adb6c0;
+    --blue: #74aef2;
   }
-}
-:root[data-theme="dark"] {
-  --bg: #0f0f10;
-  --alt: #161618;
-  --screen: #1c1c1f;
-  --ink: #ececed;
-  --soft: #a3a5ab;
-  --line: #2a2b2f;
-  --edge: #6b6d73;
-  --link: #7fa8f5;
-  --on-link: #0f0f10;
-  --plate: #0b0b0c;
-  --val: #ef7b85;
-  --win: #4cc79a;
-  --loss: #ef7b85;
-  --draw: #a3a5ab;
-  --blue: #6aa8f0;
-  color-scheme: dark;
 }
 :root[data-theme="light"] {
   color-scheme: light;
 }
-/* 黒い面（.plate）と、ランクの三角の台（.onigiri）: 同じ変数をダークの値に置き換える。部品は変数だけで書くので、
-   面の上でもそのまま使える */
-.plate,
-.onigiri {
-  --bg: var(--plate);
-  --alt: var(--plate);
-  --screen: #18191c;
-  --ink: #ededee;
-  --soft: #a3a5ab;
-  --line: #2b2d31;
-  --edge: #6b6d73;
-  --link: #8fb3ff;
-  --on-link: #121315;
-  --val: #ef7b85;
-  --win: #4cc79a;
-  --loss: #ef7b85;
-  --draw: #a3a5ab;
-  --blue: #6aa8f0;
-  color-scheme: dark;
-}
-/* 以前の名前（このファイルの部品が使う）: 新しい変数から。上の面の中でも、その面の値で決まるよう同じ所に書く */
+/* 部品が使う名前: 上の変数から。盤の中では盤の値で決まるよう同じ所に書く */
 :root,
 .plate,
-.onigiri {
+.top,
+.foot,
+.onigiri,
+:is(.hero:not(.missing), .crumb, .weapon-head, .map-head, .agent-head, .match-head, .profile, .game-nav, .page-tabs) {
   --paper: var(--bg);
   --card: var(--screen);
-  /* 箱は --screen の地に 1px の線（画面の見本と同じ） */
   --surface: var(--screen);
+  --tile: var(--alt);
   --rule: var(--line);
-  --accent: var(--link);
-  --on-a: var(--on-link);
-  /* 山吹の 2 色目は無くなった: 残った塗りは青、乗せたらインク */
-  --mark: var(--link);
-  --on-mark: var(--on-link);
-  --btn: var(--link);
-  --on-btn: var(--on-link);
+  /* 強調する文字・枠・グラフの線はインク（赤は負けの色と同じに見える） */
+  --accent: var(--ink);
+  --on-a: var(--bg);
+  --btn: var(--red);
+  --on-btn: var(--on-red);
   --btn-hover: var(--ink);
   --r-s: var(--r);
   --r-m: 0;
@@ -126,9 +130,7 @@
   --shadow-1: none;
   --shadow-2: none;
   --shadow-pop: none;
-  /* 書体は --sans と --mono だけ（明朝も、数字だけの別の書体も使わない） */
-  --serif: var(--sans);
-  --num: var(--sans);
+  --num: "VAL Condensed", var(--sans);
 }
 /* その言語の文字を持つフォント（日本語フォントにはハングルが無く、漢字も台湾のものではない）。 */
 :lang(ko) {
@@ -140,6 +142,11 @@
 :lang(en) {
   --sans: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+.plate,
+.foot {
+  background: var(--bg);
+  color: var(--ink);
+}
 /* 改行の位置（全言語、どのブラウザー・画面幅でも）: 日本語と中国語は文節の間だけ。サーバーが文節の間に <wbr> を
    入れ（valtracker/phrases、Google BudouX のモデル）、ここでは字と字の間で折らない（keep-all。auto-phrase は Chrome
    だけ）。韓国語は語の間で。入りきらない長い語だけ語の中で折る（anywhere は表の数字の列や小さな印まで 1 字の幅に
@@ -149,7 +156,6 @@ body {
   word-break: keep-all;
   overflow-wrap: break-word;
 }
-
 * {
   box-sizing: border-box;
 }
@@ -181,9 +187,13 @@ main {
   padding: 0 var(--pad);
 }
 a {
-  color: var(--accent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 0.22em;
+  color: inherit;
+  text-decoration-color: var(--link);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.25em;
+}
+:is(p, li, dd, td, figcaption, label) a:hover {
+  color: var(--link);
 }
 a,
 button,
@@ -203,8 +213,8 @@ select {
   outline-offset: 2px;
 }
 ::selection {
-  background: var(--link);
-  color: var(--on-link);
+  background: var(--red);
+  color: var(--on-red);
 }
 img {
   max-width: 100%;
@@ -215,16 +225,16 @@ h2,
 h3,
 h4,
 summary,
-.eyebrow,
-.view-bar b {
+.eyebrow {
   text-wrap: balance;
 }
 h1,
 h2,
 h3 {
+  font-family: var(--num);
   font-weight: 800;
   line-height: 1.25;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.005em;
   font-feature-settings: "palt";
 }
 :is(p, li, dd, dt, figcaption, blockquote, small) {
@@ -249,6 +259,11 @@ h2 {
   line-height: 1.2;
   letter-spacing: -0.015em;
 }
+/* 見出しの横の小さい説明は本文の字で（細い数字の字は大きいときだけ） */
+:is(h1, h2, h3) small {
+  font-family: var(--sans);
+  letter-spacing: 0;
+}
 h3 {
   font-weight: 700;
 }
@@ -270,38 +285,22 @@ h3 {
   z-index: 20;
   padding: 0.5rem 0.9rem;
   border-radius: var(--r);
-  background: var(--link);
-  color: var(--on-link);
+  background: var(--red);
+  color: var(--on-red);
 }
 .skip:focus {
   top: 0.6rem;
 }
-
-/* ヘッダー: 名前、ページ、テーマと言語。高さ 3.25rem、下に細い線 1 本。半透明にしてぼかし、ページがその下を通る
-   （ぼかしは疑似要素に: ヘッダーそのものに backdrop-filter を付けると、スマホの固定タブバーがヘッダーの中に入る）。
-   折り返さない: 狭い画面ではページが下のタブバーに移り、ボタンは文字を無くす（一番長い英語で測った）。 */
+/* ヘッダー: 名前、ページ、テーマと言語。どちらのテーマでも紺の無地、高さ 3.25rem。折り返さない: 狭い画面ではページが
+   下のタブバーに移り、ボタンは文字を無くす（一番長い英語で測った）。 */
 .top {
   position: sticky;
   top: 0;
   z-index: 10;
   margin: 0 0 1rem;
   padding: 0 var(--pad);
-  background: var(--bg);
-  border-bottom: 1px solid var(--line);
-}
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .top {
-    background: transparent;
-  }
-  .top::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    background: color-mix(in srgb, var(--bg) 86%, transparent);
-    -webkit-backdrop-filter: saturate(180%) blur(20px);
-    backdrop-filter: saturate(180%) blur(20px);
-  }
+  background: #0a111a;
+  color: var(--ink);
 }
 .top > .bar {
   display: flex;
@@ -315,14 +314,14 @@ h3 {
   gap: 0.45rem;
   flex: none;
   color: var(--ink);
-  font-weight: 800;
-  font-size: 1.05rem;
-  letter-spacing: -0.01em;
+  font: 800 1.35rem/1 var(--num);
+  letter-spacing: 0.02em;
   text-decoration: none;
+  text-transform: uppercase;
 }
 .brand svg {
-  width: 1.45rem;
-  height: 1.45rem;
+  width: 1.25rem;
+  height: 1.25rem;
   fill: var(--val);
 }
 /* サイト一覧（ポータル）へ戻る: ヘッダーの左端、どのページでも見える（ヘッダーは上に貼り付く）。
@@ -419,8 +418,25 @@ h3 {
 }
 .tabs a[aria-current] {
   color: var(--ink);
-  box-shadow: inset 0 -2px 0 var(--ink);
+  box-shadow: inset 0 -3px 0 var(--red);
   font-weight: 700;
+}
+/* 広い画面だけの項目（マップ・武器・eスポーツ）。狭い画面では親の項目（エージェント・ツール）に印を付ける */
+.tabs .wide {
+  display: none;
+}
+@media (min-width: 1180px) {
+  .tabs .wide {
+    display: inline-flex;
+  }
+  .tabs a.within[aria-current] {
+    color: var(--soft);
+    box-shadow: none;
+    font-weight: 400;
+  }
+  .tabs a.within[aria-current]:hover {
+    color: var(--ink);
+  }
 }
 .tabs svg,
 .fav svg {
@@ -439,7 +455,6 @@ h3 {
   flex: none;
   margin-left: auto;
 }
-
 /* PC アプリのウィンドウにはブラウザーのバーが無い: 専用の戻る・進む・再読み込み（base.html、app.js）。 */
 .app-nav {
   display: inline-flex;
@@ -566,7 +581,6 @@ h3 {
     display: none;
   }
 }
-
 /* コマンドパレット（Ctrl+K、app.js の palette）: 画面の上寄りに 1 枚、背景は暗く。 */
 .palette {
   width: min(36rem, calc(100vw - 2rem));
@@ -663,7 +677,6 @@ h3 {
   font-weight: 700;
   text-align: center;
 }
-
 /* PC アプリのホーム（app_home.html）: 自分の Riot ID と検索、ゲームとフレンドの今（.home-now）、よく使うページ。
    区画は背景で分ける。 */
 .app-home {
@@ -866,7 +879,6 @@ kbd {
 .update-said.failed {
   color: var(--loss);
 }
-
 /* ライト/ダークのボタンと言語メニュー: このホストの全サイトと同じ（portal.css）。枠無し、乗せると淡い灰の地 */
 .theme,
 .lang summary {
@@ -971,7 +983,6 @@ kbd {
 .lang a[aria-current]::after {
   content: "✓";
 }
-
 /* 5 つのタブでヘッダーが埋まる: このホストの全サイトと同じく、省けるものから省く（docs/CONVENTIONS.md）
    : テーマボタンの文、言語の名前、ロゴの横のサイト名の順。一番長い英語と日本語で測った。 */
 @media (min-width: 761px) {
@@ -1004,8 +1015,7 @@ kbd {
     white-space: nowrap;
   }
 }
-
-/* スマホ: ページは下のタブバー（入力中、キーボードが出ている間は隠す）。上のヘッダーと同じく半透明にぼかす。 */
+/* スマホ: ページは下のタブバー（入力中、キーボードが出ている間は隠す）。上のヘッダーと同じ紺。 */
 @media (max-width: 760px) {
   :root {
     --tabbar: calc(3.6rem + env(safe-area-inset-bottom));
@@ -1018,15 +1028,8 @@ kbd {
     z-index: 10;
     justify-content: space-around;
     padding: 0 0.5rem env(safe-area-inset-bottom);
-    background: var(--bg);
+    background: #0a111a;
     border-top: 1px solid var(--line);
-  }
-  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .tabs {
-      background: color-mix(in srgb, var(--bg) 86%, transparent);
-      -webkit-backdrop-filter: saturate(180%) blur(20px);
-      backdrop-filter: saturate(180%) blur(20px);
-    }
   }
   .tabs a {
     flex-direction: column;
@@ -1038,7 +1041,7 @@ kbd {
     font-size: 0.72rem;
   }
   .tabs a[aria-current] {
-    box-shadow: inset 0 2px 0 var(--ink);
+    box-shadow: inset 0 3px 0 var(--red);
   }
   .tabs svg {
     width: 1.35rem;
@@ -1105,7 +1108,6 @@ kbd {
     white-space: nowrap;
   }
 }
-
 /* 持ち主の 6 つ目のタブ（ライブ、プレイ中のゲーム）: タブを詰め、サイト名は 940px まで出す。
    どの幅でも 5 つ入るところに 6 つ入る（4 言語すべてで測った）。
    点で持ち主のゲームの状態を出す（app.js の liveWatch）。 */
@@ -1177,10 +1179,22 @@ kbd {
 body.app .live-tab .live-dot {
   animation: none;
 }
-
 /* ページの頭: 大きな題と短い説明。題の上下に余白をとり、本文の区画は余白で分ける */
 .hero {
-  padding: clamp(1.5rem, 0.5rem + 3vw, 3rem) 0 0.5rem;
+  padding: clamp(1.25rem, 0.5rem + 2vw, 2.25rem) var(--pad) clamp(1.25rem, 0.5rem + 2vw, 2rem);
+}
+/* 頭は画面いっぱいの紺の面（どちらのテーマでも）: 戻る道 → 題 → ページの切り替えが 1 枚に続く */
+:is(.hero:not(.missing), .crumb, .weapon-head, .map-head, .agent-head, .match-head, .profile, .game-nav, .page-tabs) {
+  margin-inline: calc(var(--pad) * -1);
+  background: var(--bg);
+  color: var(--ink);
+}
+main:not([data-page="live"]) > :is(.hero:not(.missing), .crumb):first-child {
+  margin-top: -1rem;
+}
+main > .hero:not(.missing) + :not(.game-nav, .page-tabs),
+main > :is(.game-nav, .page-tabs) + *:not(.controls) {
+  margin-top: 1.75rem;
 }
 .lead {
   max-width: 40rem;
@@ -1350,7 +1364,6 @@ button.quiet,
   font-size: 0.7em;
   white-space: nowrap;
 }
-
 /* プレイヤー */
 .profile {
   margin-top: 0.6rem;
@@ -1594,7 +1607,8 @@ span.tri {
   background: var(--rule);
 }
 span.tri.won {
-  background: var(--accent); /* 絵の無いランクの勝利 */
+  background: var(--accent);
+  /* 絵の無いランクの勝利 */
 }
 span.tri.up {
   clip-path: polygon(50% 6%, 95% 97%, 5% 97%);
@@ -1634,7 +1648,6 @@ span.tri.down {
     --w: 2.1rem;
   }
 }
-
 /* ページの中の目次（ヘルプ）: 「文 ›」のリンクを折り返して並べる（全サイトの「›」リンクと同じ） */
 .quick {
   display: flex;
@@ -1662,14 +1675,6 @@ span.tri.down {
 .quick a:hover::after {
   transform: translateX(0.2em);
 }
-.china-link {
-  margin: 0.8rem 0 0;
-  font-size: 0.875rem;
-}
-.china-link a {
-  color: var(--soft);
-}
-
 /* プレイヤーの試合の上のモードの絞り込み。スマホではゲームと同じく横にスクロールする 1 行。 */
 .modes {
   display: flex;
@@ -1703,9 +1708,9 @@ span.tri.down {
   color: var(--ink);
 }
 .modes a[aria-current] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-a);
+  border-color: var(--mark);
+  background: var(--mark);
+  color: var(--on-mark);
   font-weight: 700;
 }
 /* プレイヤーの最新の試合か、持っている全試合（通算）: 1 つのボタンの 2 つの半分。 */
@@ -1731,8 +1736,8 @@ span.tri.down {
   color: var(--ink);
 }
 .spans a[aria-current] {
-  background: var(--accent);
-  color: var(--on-a);
+  background: var(--mark);
+  color: var(--on-mark);
 }
 .spans + .modes {
   margin-top: 0.7rem;
@@ -1958,7 +1963,6 @@ span.tri.down {
     display: none;
   }
 }
-
 /* プレイヤーページ内: セクション。スマホでは横にスクロールするリンク 1 行 */
 .jump {
   display: flex;
@@ -2395,7 +2399,6 @@ meter {
 .match-list .day strong {
   color: var(--ink);
 }
-
 /* 試合 */
 .match-head {
   position: relative;
@@ -2517,11 +2520,14 @@ meter {
   color: var(--soft);
   font-weight: 400;
 }
-
 /* 試合: 戻る道、平均ランク、ラウンドごと、パーティー、撃ち合い、キル */
 .crumb {
-  margin: 0.4rem 0 0;
+  margin-block: 0;
+  padding: 0.9rem var(--pad) 0;
   font-size: 0.9rem;
+}
+.crumb + .hero {
+  padding-top: 0.75rem;
 }
 .match-head .avg {
   display: flex;
@@ -2545,7 +2551,8 @@ meter {
 .timeline {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(2.3rem, 1fr));
-  gap: 0.85rem 0.25rem; /* 行のあいだ: 下に出した印（.cer.low）が次の行の上の印と重ならない */
+  gap: 0.85rem 0.25rem;
+  /* 行のあいだ: 下に出した印（.cer.low）が次の行の上の印と重ならない */
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2604,7 +2611,8 @@ meter {
   outline-offset: -2px;
 }
 .timeline .rn {
-  color: var(--ink); /* ダークでは --soft は色付きの四角の上で薄すぎる */
+  color: var(--ink);
+  /* ダークでは --soft は色付きの四角の上で薄すぎる */
   font-size: 0.7rem;
   font-variant-numeric: tabular-nums;
 }
@@ -2817,7 +2825,6 @@ meter {
   color: var(--soft);
   font-size: 0.78rem;
 }
-
 /* エージェント */
 .agent-grid {
   display: grid;
@@ -2926,7 +2933,6 @@ meter {
   color: var(--soft);
   font-size: 0.93rem;
 }
-
 /* 持ち主のコレクション: ウォレット、そのあとアイテムのタブ 1 つ（スキンは武器ごと、ゲームの順）。 */
 .wallet {
   display: flex;
@@ -3101,7 +3107,6 @@ meter {
 .steps li {
   margin: 0.3rem 0;
 }
-
 /* 設定 */
 /* 文中のファイル名やアドレス（instance/riot.json、playvalorant.com/opt_in#…）はどこで折り返してもよい */
 .panel {
@@ -3127,7 +3132,6 @@ code {
   font-size: 0.9em;
   overflow-wrap: anywhere;
 }
-
 .links {
   display: flex;
   flex-wrap: wrap;
@@ -3145,18 +3149,15 @@ code {
 .foot {
   margin-top: clamp(4rem, 2rem + 6vw, 7rem);
   padding: 2.5rem var(--pad) 3rem;
-  background: var(--alt);
+  background: #0a111a;
   color: var(--soft);
   font-size: 0.82rem;
 }
 /* 短いページ: フッターの地の色を画面の下まで続ける（border-image の外側はページの高さに入らない） */
 .foot {
-  border-image: conic-gradient(var(--alt) 0 0) fill 0 / 0 / 0 0 100vh;
+  border-image: conic-gradient(#0a111a 0 0) fill 0 / 0 / 0 0 100vh;
 }
 /* トップページは区画の余白で終わるので、続けて余白はとらない */
-body:has(main > .feature) .foot {
-  margin-top: 0;
-}
 .foot p {
   max-width: 52rem;
   margin: 0.4rem 0;
@@ -3178,7 +3179,6 @@ body:has(main > .feature) .foot {
 .foot .foot-links {
   margin-block: 0;
 }
-
 /* ツールのページ（tools.py）: 種類ごとに 1 区画（地の色を交互に）、ツールは細い線でつないだ格子のタイル。 */
 .tool-section {
   padding-block: clamp(2.5rem, 1.5rem + 3vw, 4rem);
@@ -3254,7 +3254,6 @@ body:has(main > .feature) .foot {
   font-size: 0.875rem;
   line-height: 1.5;
 }
-
 /* トップページの自分の枠（持ち主だけ）: 自分のページ、今のゲーム、パス、コレクション。 */
 .me-links {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -3272,7 +3271,6 @@ body:has(main > .feature) .foot {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
-
 /* スマホでは 1 行に 2 つ、絵を文の上にして、ページが 3 画面の長さにならないように。 */
 @media (max-width: 34rem) {
   .tool-grid {
@@ -3298,7 +3296,6 @@ body:has(main > .feature) .foot {
     line-height: 1.4;
   }
 }
-
 /* ランキング: 上位ランクに必要な RR、そのあとプレイヤー。 */
 .thresholds {
   display: flex;
@@ -3375,7 +3372,6 @@ body:has(main > .feature) .foot {
   color: var(--ink);
   border: 1px solid var(--edge);
 }
-
 /* Riot のお知らせ。トップページのその 1 行。 */
 .notices {
   display: grid;
@@ -3423,7 +3419,6 @@ body:has(main > .feature) .foot {
 .notice-line small {
   color: var(--soft);
 }
-
 /* クロスヘア: それぞれ暗い壁と明るい壁に 4 倍の大きさで描く。 */
 .xhair-row {
   display: flex;
@@ -3529,7 +3524,8 @@ body:has(main > .feature) .foot {
 }
 .xh-slider input[type="range"] {
   width: 100%;
-  min-height: 2rem; /* 指で掴める高さ（つまみの周り） */
+  min-height: 2rem;
+  /* 指で掴める高さ（つまみの周り） */
   margin: 0;
   accent-color: var(--accent);
 }
@@ -3597,7 +3593,6 @@ body:has(main > .feature) .foot {
   padding: 0 0.9rem;
   font-size: 0.9rem;
 }
-
 /* ストア: 値段と残り時間つきのオファー。 */
 .shelf {
   margin-top: 1.4rem;
@@ -3703,7 +3698,6 @@ body:has(main > .feature) .foot {
 .bundle .items {
   margin-top: 0.6rem;
 }
-
 /* ツール: 各サーバーの混み具合（servers.html）、マップとパーティーのルール（queues.html）、感度（sensitivity.html） */
 .board.plain td:first-child,
 .board.plain th:first-child {
@@ -3995,7 +3989,6 @@ body:has(main > .feature) .foot {
   margin-top: 1.4rem;
   font-size: 0.9rem;
 }
-
 /* ニュース: Riot の記事をカードで、上に今のパッチ。 */
 .patch-now {
   display: flex;
@@ -4063,7 +4056,6 @@ body:has(main > .feature) .foot {
 .news-text strong {
   line-height: 1.45;
 }
-
 /* eスポーツ: 1 試合 1 カード、日ごと。訪問者のチームを目立たせる。 */
 .schedule {
   display: grid;
@@ -4120,8 +4112,8 @@ body:has(main > .feature) .foot {
 .game-head .live {
   padding: 0 0.4rem;
   border-radius: var(--r-s);
-  background: var(--accent);
-  color: var(--on-a);
+  background: var(--mark);
+  color: var(--on-mark);
   font-weight: 800;
 }
 .teams {
@@ -4245,7 +4237,6 @@ body:has(main > .feature) .foot {
   gap: 0.4rem;
   min-height: 2rem;
 }
-
 /* スキン図鑑（skins.html、skin.html）: スキンを開くカード、そのバリアント・レベル・動画・星。 */
 .item:has(> .skin-link) {
   padding: 0;
@@ -4415,7 +4406,6 @@ body:has(main > .feature) .foot {
 .stars button {
   margin-top: 0.7rem;
 }
-
 /* 持ち主のストア: ほしいスキン、伏せたナイトマーケットのカード、過去の日（shop_history.html）。 */
 .item.want {
   border-color: var(--win);
@@ -4471,7 +4461,6 @@ body:has(main > .feature) .foot {
   margin: 1rem 0 0;
   font-size: 1rem;
 }
-
 /* 持ち主の進み具合（progress.html）、プレイ中の試合（live.html）、コレクションからの装備。 */
 .contracts,
 .seats,
@@ -4614,7 +4603,8 @@ body:has(main > .feature) .foot {
   display: block;
 }
 .seat .badge {
-  position: static; /* 名前の横に（absolute だとページの角に行った） */
+  position: static;
+  /* 名前の横に（absolute だとページの角に行った） */
   margin-left: 0.3rem;
   vertical-align: 0.1em;
 }
@@ -5117,7 +5107,6 @@ body:has(main > .feature) .foot {
 .titles .item button {
   margin-left: 0.4rem;
 }
-
 /* ゲームと同じ見せ方のコレクションのスキン: 1 画面に全武器（それぞれ着けているもの）、
    そのあと 1 つの武器のスキンを短い行で。広い画面では武器は開いている武器の横に残り、
    狭い画面では開いている武器が画面を占め、「← 武器一覧」で戻る。 */
@@ -5393,7 +5382,6 @@ body:has(main > .feature) .foot {
     grid-template-columns: 4.6rem minmax(0, 1fr);
   }
 }
-
 /* エージェントのピック率と勝率（agent_stats.html）。 */
 .agent-cell {
   display: flex;
@@ -5427,12 +5415,28 @@ body:has(main > .feature) .foot {
   vertical-align: middle;
   fill: var(--accent);
 }
+.pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 28rem), 1fr));
+  gap: 0 3.5rem;
+  align-items: start;
+}
+:is(.share-bar, .side-bars) rect {
+  rx: 0;
+}
 .share-bar .back {
   fill: var(--rule);
 }
+/* 棒の列を広く: 比べるための棒なので、表の余った幅は全部ここへ */
+.agent-stats :is(th, td):nth-child(2) {
+  width: 58%;
+}
+.agent-stats td:nth-child(2) .share-bar {
+  width: calc(100% - 4.5rem);
+}
 /* スマホ: 棒は数字の下に。横に並べると勝率の列が画面の外へ出る */
 @media (max-width: 40rem) {
-  .agent-stats .share-bar {
+  .agent-stats td:nth-child(2) .share-bar {
     display: block;
     width: 100%;
     margin: 0 0 0.2rem;
@@ -5447,7 +5451,6 @@ body:has(main > .feature) .foot {
 .agent-stats tr.few td {
   color: var(--soft);
 }
-
 /* マップ別のプレイヤーの試合（app.js の mapPick）。 */
 .map-pick {
   margin: 0 0 0.6rem;
@@ -5471,7 +5474,6 @@ body:has(main > .feature) .foot {
 .match-list li[hidden] {
   display: none;
 }
-
 .profile-more,
 .summary-tools,
 .compare-more {
@@ -5644,7 +5646,6 @@ html.leaving::after {
     transform: translateX(250%);
   }
 }
-
 /* VAL スコア（score.py）: 評価の色 — S 青、A 緑、B 金、C 灰、D 赤 */
 .grade-s {
   --grade: var(--blue);
@@ -5689,8 +5690,7 @@ html.leaving::after {
   flex: none;
 }
 .score-big strong {
-  font-size: 2.4rem;
-  line-height: 1;
+  font: 800 4rem/0.9 var(--num);
   font-variant-numeric: tabular-nums;
 }
 .score-big .grade {
@@ -5722,7 +5722,6 @@ html.leaving::after {
   margin-top: 0.3rem;
   color: var(--soft);
 }
-
 /* 一部の訪問者だけが知りたいこと（数値の作り方、出どころ）: 短い文の下に閉じた 1 行を置き、聞きたい人が開く。
    ほかの人にはページが短いまま。 */
 .more {
@@ -5793,7 +5792,6 @@ html.leaving::after {
     gap: 0.4rem;
   }
 }
-
 /* プレイヤーのキルとデスの場所（_heat.html）: ゲームと同じく、どちらのテーマでもミニマップは暗い地の上に。
    点の色が両方で同じになる。絞り込みはスクリプト無しで動く（:has）。 */
 .heat-filter {
@@ -5923,7 +5921,6 @@ html.leaving::after {
   margin: 0.6rem 0 0;
   font-size: 0.92rem;
 }
-
 /* プレイヤーのシーズン（seasons.html）: アクトごとのカード。各数値の横に前のアクトからの変化。 */
 .seasons-link {
   margin: 1rem 0 0;
@@ -6031,7 +6028,6 @@ html.leaving::after {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-
 /* プレイヤーの数値を読んだ時刻と「最新にする」（HenrikDev に聞き直す）を「比べる」の横に。 */
 .profile-more {
   display: flex;
@@ -6051,7 +6047,6 @@ html.leaving::after {
   color: var(--soft);
   cursor: progress;
 }
-
 /* 「数字の見かた」: 数値の説明を、その下にタップ 1 つで（title はマウスにしか出ない）。 */
 .glossary {
   margin: 0.9rem 0 0;
@@ -6093,7 +6088,6 @@ html.leaving::after {
     gap: 0.35rem;
   }
 }
-
 /* ヘルプページ: 短いセクション。それぞれ見出しと数行。 */
 .help {
   margin-top: 1.6rem;
@@ -6117,7 +6111,6 @@ html.leaving::after {
 .foot .help-link {
   font-size: 0.9rem;
 }
-
 /* リリースノート（/changes、changes.html）: 日ごとの区画。広い画面では日付が左に留まり、その日の行が右を流れる */
 .note-filter {
   display: flex;
@@ -6249,7 +6242,6 @@ html.leaving::after {
   flex-wrap: wrap;
   gap: 0 1.2rem;
 }
-
 /* タグ無しで名前だけの検索: Riot ID らしいものと、その名前の保存したプレイヤー。 */
 .guess {
   margin: 0.6rem 0 0;
@@ -6260,7 +6252,6 @@ html.leaving::after {
 .same-name .note {
   margin: 0 0 0.3rem;
 }
-
 /* 長いページの先頭へ戻る（app.js が 2 画面分下で出す）。スマホのタブバーの上に。 */
 .to-top {
   position: fixed;
@@ -6293,7 +6284,6 @@ html.leaving::after {
 .to-top[hidden] {
   display: none;
 }
-
 /* 開いている武器の今のスキンを、そのスキン一覧の一番上に（ゲームの画面と同じ）: 左にティアの色。 */
 .worn-now {
   --tier: var(--accent);
@@ -6371,7 +6361,6 @@ html.leaving::after {
     max-height: 5.5rem;
   }
 }
-
 /* 開いている武器のガンバディを、着けているものの下に（ゲームの武器画面）: 着けるガンバディ、または外す。 */
 .wear.buddy-pick {
   justify-content: flex-start;
@@ -6388,7 +6377,6 @@ html.leaving::after {
 .buddy-pick select {
   flex: 0 1 18rem;
 }
-
 /* セット: ロードアウト全体を名前を付けて保存し、1 回押せばまた装備する。 */
 .set-save {
   display: grid;
@@ -6629,7 +6617,6 @@ html.leaving::after {
     justify-content: flex-end;
   }
 }
-
 /* tracker.gg 風のプレイヤーの数値: 大きな 4 つにプレイヤーのランク帯での位置（バーと「上位 X%」）、
    そのあと残りを小さく。 */
 .numbers.big {
@@ -6844,7 +6831,6 @@ html.leaving::after {
 .clutch .sides dt {
   min-width: 2.5rem;
 }
-
 /* PC アプリのフレンド（friends.html）: VALORANT のどこにいるか、Riot のほかの場所にいるか、離席中か。 */
 .friends {
   margin-top: 1.2rem;
@@ -6886,7 +6872,8 @@ html.leaving::after {
   flex: none;
   width: 0.55rem;
   height: 0.55rem;
-  margin-top: 0.42em; /* 文が 2 行になるときは 1 行目の横に */
+  margin-top: 0.42em;
+  /* 文が 2 行になるときは 1 行目の横に */
   border-radius: 50%;
   background: var(--win);
 }
@@ -6904,7 +6891,6 @@ html.leaving::after {
   background: transparent;
   box-shadow: inset 0 0 0 2px var(--soft);
 }
-
 /* 設定ページの PC アプリ自身の選択と、チェックアップのボタン: 横に並べて折り返す。 */
 .app-prefs .row,
 form.row {
@@ -6914,7 +6900,6 @@ form.row {
   gap: 0.5rem;
   margin-top: 0.8rem;
 }
-
 /* PC アプリのチェックアップ（checkup.html）: アプリが読むものごとに、読めたかどうか。 */
 .checks {
   display: grid;
@@ -6985,7 +6970,6 @@ form.row {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-
 /* 各ラウンド後のプレイヤーの数値（試合ページ）: ラウンドの色で勝ったチームがわかる */
 .course-table th[scope="row"] {
   border-left: 3px solid transparent;
@@ -6999,7 +6983,6 @@ form.row {
 .course-table tr.turn-row > * {
   border-top: 2px solid var(--edge);
 }
-
 /* ロックした持ち主のエージェント: 全身の絵を大きく（文だけの「… で確定済み」は見落としやすかった） */
 .locked-agent {
   display: flex;
@@ -7034,7 +7017,6 @@ form.row {
 .locked-agent .badge {
   position: static;
 }
-
 /* 試合の行: 試合をしたときのプレイヤーのランク（絵）と RR */
 .match .score .then {
   display: flex;
@@ -7048,7 +7030,6 @@ form.row {
   width: 1.4rem;
   height: 1.4rem;
 }
-
 /* サブ垢の推定（smurf.py）: 確率の高い方とその %。サブ垢寄りは琥珀色、どちらとも言えないは灰色、本垢寄りは緑。
    信頼度の低いもの（材料が 1 つ）は点線の枠。押すと根拠（ライブはポップオーバー、プレイヤーページはページの中）。 */
 .smurf,
@@ -7370,13 +7351,11 @@ a.smurf:hover {
   object-fit: contain;
 }
 /* 武器の絵（valorant-api.com の displayIcon）は白い影絵: 紙の上ではキルフィードの絵と同じく反転する */
-:root:not([data-theme="dark"]) .gun-pic img,
-:root:not([data-theme="dark"]) .weapon-head img {
+:root:not([data-theme="dark"]) .gun-pic img {
   filter: invert(0.85);
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .gun-pic img,
-  :root:not([data-theme="light"]) .weapon-head img {
+  :root:not([data-theme="light"]) .gun-pic img {
     filter: none;
   }
 }
@@ -7408,8 +7387,12 @@ a.smurf:hover {
   display: grid;
   grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
-  margin: 0.6rem 0 1rem;
+  gap: 1rem 2.5rem;
+  margin-block: 0;
+  padding: 1.25rem var(--pad) 2.25rem;
+}
+.weapon-head + .numbers {
+  margin-top: 1.75rem;
 }
 .weapon-head img {
   height: auto;
@@ -7545,8 +7528,15 @@ a.smurf:hover {
 .callout-map {
   overflow-x: auto;
   padding: 0.5rem;
-  border-radius: var(--r-s);
-  background: #121315;
+  background: #0e1722;
+}
+@media (min-width: 64rem) {
+  .callouts {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: 2.5rem;
+    align-items: start;
+  }
 }
 .callout-svg {
   display: block;
@@ -7587,15 +7577,16 @@ a.smurf:hover {
   fill: #ffe39a;
 }
 .callout-list {
-  display: grid;
-  gap: 0.3rem;
-  margin: 0.8rem 0 0;
+  margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.9rem;
 }
-.callout-list strong {
-  margin-right: 0.4rem;
+.callout-list li {
+  display: grid;
+  grid-template-columns: 7rem minmax(0, 1fr);
+  gap: 0 1rem;
+  padding: 0.7rem 0;
+  border-bottom: 1px solid var(--line);
 }
 /* 5 体の構成（_comps.html） */
 .comps {
@@ -7668,145 +7659,601 @@ a.smurf:hover {
 .eco-table td {
   font-variant-numeric: tabular-nums;
 }
-
-/* ── トップページ: 製品ページ（Home Page の portal.css と同じ形） ─────────────────────────────────────────────
-   最初の区画は画面いっぱい（スクロールで奥へ下がる）: サイト名（見出し）、何ができるかの文、検索、このブラウザーのプレイヤー。
-   そのあと 1 区画に 1 つのこと: 機能の名前（見出し）→ 具体的な 2〜3 文 → 青い入口と「›」→ 画面の見本。
-   標語の見出し・飾りの大きな数字・中央ぞろえはやめた（2026-11-27「全部 AI っぽい」）。どの幅でも左ぞろえ。
-   区画どうしは背景の色（--bg / --alt / 黒い面）と余白で分け、線や枠では分けない。 */
-.opening {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  min-height: min(46rem, calc(100svh - var(--nav) - var(--tabbar)));
+/* ── トップページ: データの盤（home.html、home.py） ──────────────────────────────────────────────────────────────
+   赤い帯（いまのゲーム）→ 紺の盤（検索・一番勝っているエージェント・強いエージェントの表）→ 紙の面にマップの攻守・
+   ランク帯の目安・大会 → 全ページの一覧。説明の文ではなく、開いた画面でそのまま使える数字だけを置く。 */
+main[data-page="top"],
+main[data-page="search"] {
   margin-top: -1rem;
-  padding: clamp(3rem, 1.5rem + 5vw, 6rem) 0 clamp(3rem, 2rem + 3vw, 4.5rem);
 }
-.opening-in > * {
-  max-width: 46rem;
-}
-.eyebrow {
+.ticker {
   display: flex;
-  align-items: center;
-  gap: 0.45rem;
-  margin: 0;
-  color: var(--val);
-  font-size: clamp(1.05rem, 0.98rem + 0.3vw, 1.25rem);
+  flex-wrap: wrap;
+  gap: 0 2.5rem;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0.35rem var(--pad);
+  background: var(--red);
+  color: var(--on-red);
+  font-size: 0.875rem;
   font-weight: 700;
-  line-height: 1.3;
 }
-.eyebrow svg {
-  flex: none;
-  width: 1.3em;
-  height: 1.3em;
-  fill: currentColor;
+/* スマホでは 2 行まで */
+@media (max-width: 40rem) {
+  .ticker {
+    gap: 0 1.5rem;
+    font-size: 0.8rem;
+  }
+  .ticker .counted {
+    display: none;
+  }
 }
-/* 見出しはサイト名そのもの（文字は --ink、V の印だけ VALORANT の赤） */
-.opening h1 {
+.ticker > div {
   display: flex;
-  align-items: center;
-  gap: 0.3em;
+  align-items: baseline;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+.ticker dd {
   margin: 0;
-  font-size: clamp(2.75rem, 1.2rem + 5.5vw, 5.5rem);
-  line-height: 1.04;
+  font: 800 1.15rem/1.9 var(--num);
+}
+.ticker dd small {
+  margin-left: 0.4rem;
+  font: 700 0.875rem var(--sans);
+}
+.ticker a {
+  text-decoration-color: transparent;
+}
+.ticker a:hover {
+  color: inherit;
+  text-decoration-color: currentColor;
+}
+.desk {
+  display: grid;
+  gap: 2rem 3rem;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 1.75rem var(--pad) 2rem;
+  overflow: hidden;
+}
+.desk-find {
+  align-self: center;
+  min-width: 0;
+}
+.desk h1 {
+  font-size: clamp(2.4rem, 1.5rem + 4vw, 4.6rem);
+  line-height: 1.08;
   letter-spacing: -0.035em;
 }
-.opening h1 svg {
-  flex: none;
-  width: 0.85em;
-  height: 0.85em;
-  fill: var(--val);
-}
-.opening .lead {
-  max-width: 40rem;
-  margin-top: 1rem;
-  color: var(--ink);
-  font-size: clamp(1.05rem, 0.95rem + 0.45vw, 1.25rem);
-  line-height: 1.75;
-}
-.opening .search {
+.desk .search {
   max-width: 36rem;
-  margin-top: 1.5rem;
+  margin-top: 1.4rem;
 }
-.opening .search input {
-  min-height: 3.25rem;
-  padding-inline: 1.1rem;
+.desk .search :is(input, button) {
+  min-height: 3.6rem;
+  border-width: 0;
   font-size: 1.1rem;
 }
-.opening .search button {
-  min-height: 3.25rem;
-  padding: 0 1.6rem;
-  font-size: 1.05rem;
+.desk .search input {
+  padding-inline: 1.1rem;
+  background: #ffffff;
+  color: #121b26;
 }
-.opening :is(.problem, .app-update, .notice-box, .same-name) {
-  text-align: left;
+.desk .search input::placeholder {
+  color: #5d6670;
 }
-.opening .notice-box {
-  margin-bottom: 2rem;
+.desk .search button {
+  padding-inline: 1.7rem;
+}
+.desk .notice-box {
+  margin-bottom: 1.25rem;
 }
 .hint {
-  margin: 0.8rem 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.1rem 0.9rem;
+  margin: 0.7rem 0 0;
   color: var(--soft);
   font-size: 0.9rem;
 }
-/* このブラウザーのお気に入りと最近見たプレイヤー: 細い線で分けた行。どちらも空なら出さない */
+.hint + .hint {
+  margin-top: 0.2rem;
+}
+.hint a {
+  padding-block: 0.15rem;
+  color: var(--ink);
+  font-weight: 700;
+}
+.desk-star {
+  position: relative;
+  display: none;
+  color: var(--ink);
+  text-decoration: none;
+}
+.desk-star img {
+  position: absolute;
+  left: 50%;
+  top: -0.75rem;
+  width: auto;
+  max-width: none;
+  height: 44rem;
+  transform: translateX(-50%);
+}
+.desk-star span {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  padding: 0.35rem 0.7rem;
+  background: var(--red);
+  color: var(--on-red);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+.desk-star b {
+  font: 800 1.35rem/1 var(--num);
+}
+.desk-board {
+  position: relative; /* 絵の端より上に */
+}
+.desk-board h2,
+.panels h2 {
+  margin: 0 0 0.6rem;
+  font: 700 1.05rem/1.4 var(--sans);
+  letter-spacing: 0;
+}
+.desk-board h2 a,
+.panels h2 a {
+  text-decoration-color: transparent;
+}
+.desk-board h2 a::after,
+.panels h2 a::after {
+  content: "›";
+  margin-left: 0.4em;
+  color: var(--link);
+}
+.desk-board h2 a:hover,
+.panels h2 a:hover {
+  text-decoration-color: var(--link);
+}
+.desk-board table,
+.bands table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.desk-board thead th {
+  padding: 0 0 0.3rem;
+  color: var(--soft);
+  font-size: 0.78rem;
+  font-weight: 400;
+  text-align: right;
+}
+.desk-board tbody :is(td, th) {
+  padding: 0.3rem 0;
+  border-top: 1px solid var(--line);
+  text-align: right;
+}
+.desk-board td:first-child {
+  width: 3rem;
+}
+.desk-board td:first-child img {
+  display: block;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: var(--screen);
+}
+.desk-board tbody th {
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+.desk-board tbody th a {
+  text-decoration-color: transparent;
+}
+.desk-board tbody th a:hover {
+  text-decoration-color: var(--link);
+}
+.desk-board td:nth-child(3) {
+  width: 46%;
+  padding-left: 1rem;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.desk-board td:nth-child(3) span {
+  display: inline-block;
+  min-width: 3.4rem;
+}
+.desk-board .share {
+  width: calc(100% - 3.6rem);
+  height: 0.5rem;
+  vertical-align: 0.08rem;
+}
+.share rect {
+  fill: var(--ink);
+}
+.desk-board td:last-child {
+  width: 4.2rem;
+}
+.desk-board td b {
+  font: 800 1.25rem/1 var(--num);
+}
+/* 広い画面: 検索・絵・表を横に。絵は盤の下の端で切る */
+@media (min-width: 64rem) {
+  .desk {
+    grid-template-columns: minmax(0, 1.05fr) minmax(24rem, 0.8fr);
+    min-height: 27rem;
+    padding-block: 1.5rem 1.75rem;
+  }
+  .desk-board {
+    align-self: center;
+  }
+}
+@media (min-width: 80rem) {
+  .desk.with-star {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.72fr) minmax(24rem, 0.95fr);
+    gap: 0 2.5rem;
+  }
+  .desk-star {
+    display: block;
+    margin-block: -1.5rem -1.75rem;
+  }
+}
+
+/* このブラウザーのお気に入りと最近見たプレイヤー: 名前を並べるだけ。どちらも空なら出さない */
 .mine {
   display: grid;
-  gap: 1.75rem 3rem;
-  margin-top: clamp(2.75rem, 1.5rem + 4vw, 4.5rem);
-  text-align: left;
+  gap: 0.6rem 2.5rem;
+  margin-top: 1.4rem;
 }
-.opening-in > .mine {
-  max-width: 52rem;
-}
-.mine:not(:has(.person)) {
+.mine:not(:has(.person)),
+.mine .people:not(:has(.person)) {
   display: none;
 }
 .mine h2 {
-  margin: 0 0 0.5rem;
+  margin: 0;
   color: var(--soft);
-  font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0;
+  font: 700 0.85rem/1.6 var(--sans);
 }
 .mine .people-list {
-  display: block;
-  border-top: 1px solid var(--line);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.15rem 1.1rem;
 }
-.mine .people-list li {
-  border-bottom: 1px solid var(--line);
-}
-.mine .people-list .empty {
-  padding: 0.75rem 0;
-  font-size: 0.9rem;
-}
-.mine .person {
+.mine .people-list .person {
   align-items: center;
-  min-height: 3rem;
-  padding: 0.5rem 0.4rem;
+  min-height: 2.1rem;
+  padding: 0;
   border: 0;
-  background: transparent;
+  background: none;
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-color: var(--red);
 }
 .mine .person:hover {
-  background: var(--alt);
-}
-.mine .person::after {
-  content: "›";
-  margin-left: auto;
-  padding-left: 0.75rem;
-  color: var(--soft);
-  transition:
-    color var(--t) var(--ease),
-    transform var(--t) var(--ease);
-}
-.mine .person:hover::after {
   color: var(--link);
-  transform: translateX(0.2em);
+}
+.desk .mine .people-list li:nth-child(n + 7) {
+  display: none;
+}
+
+/* 紙の面: マップの攻守・ランク帯の目安・大会と新着 */
+.panels {
+  display: grid;
+  gap: 2.5rem 3rem;
+  padding-block: 2rem 3rem;
+}
+.panels > * {
+  min-width: 0;
+}
+.panels .gist {
+  margin: -0.35rem 0 0.75rem;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+.map-board ul,
+.next ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.map-board ul {
+  display: grid;
+  gap: 0.3rem;
+}
+.map-board li a {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 7.4rem;
+  align-items: center;
+  gap: 0.9rem;
+  min-height: 3.1rem;
+  padding: 0 0.5rem 0 0.9rem;
+  overflow: hidden;
+  background: #0e1722;
+  color: #ffffff;
+  text-decoration: none;
+}
+/* 狭いスマホ: 名前が先（「アイスボックス」）。勝っているエージェントは 2 人まで */
+@media (max-width: 26rem) {
+  .map-board li a {
+    grid-template-columns: minmax(0, 1fr) auto 4.7rem;
+    gap: 0.6rem;
+  }
+  .strong img:nth-child(3) {
+    display: none;
+  }
+}
+.map-board .ground {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.55;
+  transition: opacity var(--t) var(--ease);
+}
+.map-board li a:hover {
+  color: #ffffff;
+}
+.map-board li a:hover .ground {
+  opacity: 0.8;
+}
+.map-board li a > :not(.ground) {
+  position: relative;
+}
+.place {
+  font-size: 1.02rem;
+}
+.atk {
+  font-size: 0.85rem;
+}
+.atk b {
+  margin-left: 0.2rem;
+  font: 800 1.35rem/1 var(--num);
+}
+.strong {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.25rem;
+}
+.strong img {
+  width: 2.2rem;
+  height: 2.2rem;
+  background: rgb(14 23 34 / 0.75);
+}
+.bands thead th {
+  padding: 0 0 0.35rem 0.75rem;
+  color: var(--soft);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: right;
+}
+.bands abbr {
+  text-decoration: none;
+}
+.bands thead th:first-child,
+.bands tbody th {
+  padding-left: 0;
+  text-align: left;
+}
+.bands tbody :is(td, th) {
+  padding-block: 0.55rem;
+  border-top: 1px solid var(--line);
+}
+.bands tbody th {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.bands tbody th > span {
+  display: inline-block;
+  vertical-align: middle;
+}
+/* レディアントの淡い金は紙の上で消えるので、紺の台に */
+.bands .band-icons {
+  display: inline-flex;
+  margin-right: 0.6rem;
+  padding: 0.15rem;
+  background: #0e1722;
+}
+.bands td {
+  padding-left: 0.75rem;
+  font: 800 1.3rem/1 var(--num);
+  text-align: right;
+}
+.bands .after {
+  display: flex;
+  gap: 1.25rem;
+  margin: 0.9rem 0 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+.coming {
+  display: grid;
+  align-content: start;
+  gap: 1.75rem;
+}
+.coming:empty {
+  display: none;
+}
+.next li {
+  padding: 0.6rem 0;
+  border-top: 1px solid var(--line);
+}
+.next p {
+  margin: 0;
+  line-height: 1.55;
+}
+.next small {
+  margin-left: 0.6rem;
+  color: var(--soft);
+}
+.next i {
+  margin: 0 0.5rem;
+  color: var(--soft);
+  font-size: 0.85rem;
+  font-style: normal;
+}
+.next .side {
+  font-weight: 700;
+}
+.next .side b {
+  color: var(--link);
+  font: 800 1.15rem/1 var(--num);
+}
+.next a {
+  text-decoration-color: var(--line);
+}
+.next a:hover {
+  text-decoration-color: var(--link);
+}
+.next-when {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.7rem;
+  color: var(--soft);
+  font-size: 0.8rem;
+}
+.on-air {
+  padding: 0 0.4rem;
+  background: var(--red);
+  color: var(--on-red);
 }
 @media (min-width: 48rem) {
-  .mine {
+  .panels {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .panels .map-board {
+    grid-column: 1 / -1;
+  }
+  .panels:has(.map-board) .map-board ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 76rem) {
+  .panels:has(.map-board) {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1.1fr) minmax(0, 0.8fr);
+  }
+  .panels .map-board {
+    grid-column: auto;
+  }
+  .panels:has(.map-board) .map-board ul {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* 持ち主の欄（トップページと /live）と、全ページの一覧 */
+.own-row {
+  margin: 0 calc(var(--pad) * -1);
+  padding: 1.5rem var(--pad) 1.75rem;
+  background: var(--alt);
+}
+.own-row h2 {
+  margin: 0 0 0.75rem;
+  font: 700 1.05rem/1.4 var(--sans);
+}
+.own-row .me-links {
+  margin-top: 0.75rem;
+}
+.index {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.75rem 2.5rem;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 2rem var(--pad) 2.75rem;
+  background: var(--alt);
+}
+.index h2 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.index h3 {
+  margin: 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 2px solid var(--ink);
+  font: 700 0.95rem/1.4 var(--sans);
+}
+.index ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.index li {
+  border-bottom: 1px solid var(--line);
+}
+.index a {
+  display: block;
+  padding: 0.6rem 0;
+  text-decoration: none;
+}
+.index li a:hover {
+  color: inherit;
+}
+.index a:hover b {
+  text-decoration: underline;
+  text-decoration-color: var(--link);
+}
+.index small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.83rem;
+  line-height: 1.5;
+}
+@media (max-width: 40rem) {
+  .index {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 1.1rem;
+  }
+}
+.pc-app {
+  display: grid;
+  gap: 1rem 3rem;
+  margin: 0 calc(var(--pad) * -1);
+  padding: 2rem var(--pad);
+}
+.pc-app :is(h2, p) {
+  margin: 0;
+}
+.pc-app h2 {
+  font-size: 2rem;
+  white-space: nowrap;
+}
+.pc-app .meta {
+  margin-top: 0.4rem;
+}
+.pc-app ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pc-app li {
+  padding: 0.45rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 0.92rem;
+}
+.pc-app li b {
+  margin-right: 0.6rem;
+  color: var(--ink);
+}
+@media (min-width: 64rem) {
+  .pc-app {
+    grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 1fr) auto;
+    align-items: center;
+  }
+}
+.china-link {
+  margin: 0 calc(var(--pad) * -1);
+  padding: 0 var(--pad) 1rem;
+  color: var(--soft);
+  font-size: 0.85rem;
+}
+body:has(main > .index) .foot {
+  margin-top: 0;
 }
 
 /* 見つからない・エラー: 中央の 1 列に大きな見出しと戻る道 */
@@ -7817,42 +8264,8 @@ a.smurf:hover {
 .missing h1 {
   margin-top: 0.4rem;
 }
-
 /* 1 区画に 1 つのこと。画面いっぱいの幅（本文の余白の分だけ外へ）、上下に大きな余白 */
-.feature {
-  margin-inline: calc(var(--pad) * -1);
-  padding: clamp(4rem, 2rem + 7vw, 8.5rem) var(--pad);
-  scroll-margin-top: var(--nav);
-}
-.feature.band {
-  background: var(--alt);
-}
 /* 黒い面: どちらのテーマでも白い文字（変数は上の .plate で置き換えてある） */
-.feature.plate {
-  background: var(--plate);
-  color: var(--ink);
-}
-.headline {
-  margin: 0;
-  font-size: clamp(2.25rem, 1.1rem + 4vw, 4.25rem);
-  line-height: 1.06;
-  letter-spacing: -0.03em;
-}
-.eyebrow + .headline {
-  margin-top: 0.4rem;
-}
-.feature .desc {
-  max-width: 40rem;
-  margin: 1.25rem 0 0;
-  font-size: clamp(1.05rem, 0.95rem + 0.4vw, 1.2rem);
-  line-height: 1.75;
-}
-.feature .aside {
-  max-width: 40rem;
-  margin: 1.75rem 0 0;
-  color: var(--soft);
-  font-size: 0.95rem;
-}
 /* 入口: 青い主ボタン 1 つと、「文 ›」のリンク（下線は乗せたときだけ、› が少し横へ） */
 .go {
   display: flex;
@@ -7867,8 +8280,8 @@ a.smurf:hover {
   min-height: 2.75rem;
   padding: 0 1.15rem;
   border-radius: var(--r);
-  background: var(--link);
-  color: var(--on-link);
+  background: var(--red);
+  color: var(--on-red);
   font-weight: 700;
   text-decoration: none;
 }
@@ -7896,254 +8309,13 @@ a.smurf:hover {
   transform: translateX(0.2em);
 }
 /* 持ち主の欄: 毎日使う場所なので、見出しは小さめ、余白も少なめ */
-.feature.me-box {
-  padding-block: clamp(3rem, 1.5rem + 5vw, 5.5rem);
-}
-.me-box .headline {
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem);
-}
 .me-box .accounts {
   margin-top: 1.25rem;
 }
-
 /* 画面の見本: 1px の線の枠に --screen の地。上の帯に名前と副題、中に行（番号は等幅、行ごとに細い線） */
-.view {
-  margin-top: clamp(2.5rem, 1rem + 4vw, 4rem);
-  border: 1px solid var(--line);
-  background: var(--screen);
-  text-align: left;
-}
-.view-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.75rem;
-  padding: 0.75rem 1.1rem;
-  border-bottom: 1px solid var(--line);
-}
-.view-bar b {
-  font-size: 1rem;
-}
-.view-bar > span {
-  color: var(--soft);
-  font-size: 0.9rem;
-}
-.view-rows {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: row;
-}
-.view-rows li + li {
-  border-top: 1px solid var(--line);
-}
-.view-rows li,
-.view-rows a {
-  display: grid;
-  grid-template-columns: 2.4rem minmax(0, 1fr);
-  align-items: baseline;
-  gap: 0.1rem 0.5rem;
-  padding: 0.85rem 1.1rem;
-}
-.view-rows li:has(> a) {
-  display: block;
-  padding: 0;
-}
-.view-rows a {
-  grid-template-columns: 2.4rem minmax(0, 1fr) auto;
-  color: var(--ink);
-  text-decoration: none;
-  transition: background-color var(--t) var(--ease);
-}
-.view-rows a:hover {
-  background: var(--alt);
-}
-.view-rows a::after {
-  content: "›";
-  grid-column: 3;
-  grid-row: 1 / span 2;
-  align-self: center;
-  color: var(--soft);
-  transition:
-    color var(--t) var(--ease),
-    transform var(--t) var(--ease);
-}
-.view-rows a:hover::after {
-  color: var(--link);
-  transform: translateX(0.2em);
-}
-.view-rows li::before,
-.view-rows a::before {
-  counter-increment: row;
-  content: counter(row, decimal-leading-zero);
-  grid-row: span 2;
-  color: var(--soft);
-  font: 0.8rem var(--mono);
-}
-.view-rows li:has(> a)::before {
-  content: none;
-}
-.view-rows b {
-  font-size: 1.02rem;
-}
-.view-rows :is(li, a) > span {
-  grid-column: 2;
-  color: var(--soft);
-  font-size: 0.92rem;
-}
-@media (min-width: 40rem) {
-  .view-rows li,
-  .view-rows a {
-    grid-template-columns: 2.4rem minmax(0, 1fr) minmax(0, 1.2fr);
-  }
-  .view-rows a {
-    grid-template-columns: 2.4rem minmax(0, 1fr) minmax(0, 1.2fr) auto;
-  }
-  .view-rows li::before,
-  .view-rows a::before {
-    grid-row: auto;
-  }
-  .view-rows :is(li, a) > span {
-    grid-column: 3;
-  }
-  .view-rows a::after {
-    grid-column: 4;
-    grid-row: auto;
-  }
-}
 /* PC アプリの場面の流れ: 番号の代わりに 1 本の線の上の点（スクロールに合わせて線が伸び、点が灯る: 最後の動き） */
-.flow {
-  position: relative;
-}
-.flow li {
-  position: relative;
-}
-.flow li + li {
-  border-top: 0;
-}
-.flow::before {
-  content: "";
-  position: absolute;
-  left: calc(1.1rem + 0.35rem - 0.5px);
-  top: 1.7rem;
-  bottom: 1.7rem;
-  width: 1px;
-  background: var(--line);
-}
 /* 順番に意味のない一覧には番号を付けない（飾りの 01・02… は「AI っぽさ」の一つだった、2026-11-27）。
    1 列目は PC アプリの場面の点（.flow）にだけ使う */
-.view-rows:not(.flow) li::before,
-.view-rows a::before {
-  content: "";
-}
-.view-rows:not(.flow) li,
-.view-rows a {
-  grid-template-columns: 0 minmax(0, 1fr);
-  padding-left: 0.6rem;
-}
-.view-rows a {
-  grid-template-columns: 0 minmax(0, 1fr) auto;
-}
-@media (min-width: 40rem) {
-  .view-rows:not(.flow) li {
-    grid-template-columns: 0 minmax(0, 1fr) minmax(0, 1.2fr);
-  }
-  .view-rows a {
-    grid-template-columns: 0 minmax(0, 1fr) minmax(0, 1.2fr) auto;
-  }
-}
-.flow li::before {
-  content: "";
-  align-self: center;
-  width: 0.7rem;
-  height: 0.7rem;
-  border: 1.5px solid var(--link);
-  border-radius: 50%;
-  background: var(--screen);
-}
-@media (min-width: 40rem) {
-  .flow li::before {
-    align-self: baseline;
-    transform: translateY(0.05rem);
-  }
-}
-
-/* 数字の事実: 2〜4 個を横に並べ、それぞれの前に細い縦線。スマホでは縦に並べ、上に横線 */
-.facts {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  gap: 1.5rem 0;
-  margin: clamp(2.5rem, 1rem + 3vw, 3.5rem) 0 0;
-  padding: 0;
-  list-style: none;
-  text-align: left;
-}
-.facts li {
-  display: flex;
-  flex-direction: column;
-  padding: 0 1.5rem;
-  border-left: 1px solid var(--line);
-}
-.facts b {
-  font-size: clamp(2rem, 1.4rem + 2vw, 3rem);
-  font-weight: 800;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  font-feature-settings: "palt";
-}
-.facts li > span {
-  margin-top: 0.35rem;
-  color: var(--soft);
-  font-size: 1rem;
-}
-.feature .tiles {
-  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
-  margin-top: clamp(2.5rem, 1rem + 4vw, 4rem);
-}
-@media (max-width: 30rem) {
-  .facts {
-    grid-template-columns: 1fr;
-    gap: 0;
-  }
-  .facts li {
-    padding: 0.9rem 0;
-    border-left: 0;
-    border-top: 1px solid var(--line);
-  }
-  .opening .search button {
-    padding: 0 1.1rem;
-  }
-}
-
-/* 広い画面の戦績の区画: 文を左に、画面の見本を右の窓の端まで広げる */
-@media (min-width: 64rem) {
-  .feature.split {
-    display: grid;
-    grid-template-columns:
-      [full-start] minmax(var(--gutter), 1fr) [text-start] minmax(0, 28rem) [text-end] minmax(2.5rem, 5rem)
-      [visual-start] minmax(0, 34rem) [visual-end] minmax(var(--gutter), 1fr) [full-end];
-    grid-template-rows: repeat(4, auto) 1fr;
-    align-items: start;
-    padding-inline: 0; /* 見本が右の端から入ってくる間も横スクロールを出さない（clip は sticky を止めない） */
-    overflow-x: clip;
-  }
-  .feature.split > * {
-    grid-column: text;
-    max-width: none;
-    margin-inline: 0;
-    text-align: left;
-  }
-  .feature.split > :is(.eyebrow, .go) {
-    justify-content: flex-start;
-  }
-  .feature.split > .view {
-    grid-column: visual-start / full-end;
-    grid-row: 1 / -1;
-    margin-top: 0;
-    border-right: 0;
-  }
-}
-
 /* ── 動き ──────────────────────────────────────────────────────────────────────────────────────────────────────
    訪問者が動きを減らすよう求めていないときだけ（PC アプリもサイトと同じ: Windows の設定に従う）。動きが無くても、
    スクロールに結び付けられないブラウザーでも、すべてが最初から見えて使える。動きはすでにあるものを見せるだけ。
@@ -8153,18 +8325,22 @@ a.smurf:hover {
   html {
     scroll-behavior: smooth;
   }
-  /* トップ: 開いたとき、サイト名・文・検索・プレイヤーが時間差で一度だけ現れる */
-  .opening-in > * {
-    animation: arrive 1s var(--settle) both;
+  /* トップ: 開いたとき、一番のエージェントが横から入り、ピック率の棒が数字のほうから伸びる（1 回だけ） */
+  .desk-star img {
+    animation: step-in 0.9s var(--settle) both;
   }
-  .opening-in > :nth-child(3) {
+  .desk-board .share rect {
+    animation: stretch 0.8s var(--settle) both;
+    transform-origin: right;
+  }
+  .desk-board tr:nth-child(2) .share rect {
+    animation-delay: 0.06s;
+  }
+  .desk-board tr:nth-child(3) .share rect {
     animation-delay: 0.12s;
   }
-  .opening-in > :nth-child(4) {
-    animation-delay: 0.24s;
-  }
-  .opening-in > :nth-child(n + 5) {
-    animation-delay: 0.36s;
+  .desk-board tr:nth-child(n + 4) .share rect {
+    animation-delay: 0.18s;
   }
   /* ほかのページの題とひとことも、開いたときに一度だけ（ライブは 20 秒ごとに読み直すので除く） */
   main:not([data-page="live"]) > .hero > :is(h1, .lead) {
@@ -8173,44 +8349,23 @@ a.smurf:hover {
   main:not([data-page="live"]) > .hero > .lead {
     animation-delay: 0.1s;
   }
-
   @supports (animation-timeline: view()) {
     /* サイトだけ: PC アプリ（body.app）はスクロールに結び付けた動きを一切持たない（下の body.app.reveal）。アプリでは
        スクロールの時間軸と時間の再生を同じ要素に重ねると、Edge（WebView2）で再生が何度もやり直されて、
        見本が薄く右にずれたまま止まっていた（2026-12-12、tests/ui/audit.js --edge --motion）。 */
     @scope (body:not(.app)) {
-      /* ...ページが進むと、最初の区画は奥へ下がって消える */
-      .opening {
-        view-timeline: --opening block;
-      }
-      .opening-in {
-        animation: step-back linear both;
-        animation-timeline: --opening;
-        animation-range: exit 0% exit 90%;
-      }
-      /* 区画の見出しは下から幕が上がるように現れ、文と入口は少し遅れて薄く現れるだけ（全部を同じ「下からふわっ」にしない） */
-      .feature > :is(.eyebrow, .headline) {
-        animation: uncover var(--follow) both;
-        animation-timeline: view();
-        animation-range: entry 5% cover 25%;
-      }
-      .feature > :is(.desc, .go, .aside, .accounts) {
-        animation: fade linear both;
-        animation-timeline: view();
-        animation-range: entry 15% cover 32%;
-      }
       /* タイルは上下から組み上がる（隣どうしで向きを変える） */
-      :is(.tiles, .me-links) li,
+      :is(.me-links) li,
       main[data-page="tools"] .tool-grid li {
         animation: assemble var(--follow) both;
         animation-timeline: view();
         animation-range: entry 0% cover 22%;
       }
-      :is(.tiles, .me-links) li:nth-child(even),
+      :is(.me-links) li:nth-child(even),
       main[data-page="tools"] .tool-grid li:nth-child(even) {
         animation-name: assemble-down;
       }
-      :is(.tiles, .me-links) li:nth-child(n + 3),
+      :is(.me-links) li:nth-child(n + 3),
       main[data-page="tools"] .tool-grid li:nth-child(n + 3) {
         animation-range: entry 0% cover 28%;
       }
@@ -8229,71 +8384,11 @@ a.smurf:hover {
         animation-timeline: view();
         animation-range: entry 0% entry 100%;
       }
-      @media (min-width: 64rem) {
-        /* 文の横で: 戦績の見本は右の窓の端から入って止まる */
-        .feature.split {
-          view-timeline: --split block;
-        }
-        .feature.split > .view {
-          animation: from-edge var(--follow) both;
-          animation-timeline: --split;
-          animation-range: entry 0% entry 75%;
-        }
-      }
-      /* 画面の見本は小さめから大きくなり、ページより少し遅れて上がる（視差） */
-      .feature > .view {
-        animation: grow var(--follow) both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 45%;
-      }
       /* リリースノートの行も 1 行ずつ横から */
       .note-line {
         animation: slide-in var(--follow) both;
         animation-timeline: view();
         animation-range: entry 0% cover 24%;
-      }
-      /* 見本の行は 1 行ずつ横から */
-      .view-rows li {
-        animation: slide-in var(--follow) both;
-        animation-timeline: view();
-        animation-range: entry 0% cover 22%;
-      }
-      .view-rows li:nth-child(2) {
-        animation-range: entry 0% cover 26%;
-      }
-      .view-rows li:nth-child(3) {
-        animation-range: entry 0% cover 30%;
-      }
-      .view-rows li:nth-child(4) {
-        animation-range: entry 0% cover 34%;
-      }
-      .view-rows li:nth-child(n + 5) {
-        animation-range: entry 0% cover 38%;
-      }
-      /* PC アプリの場面: 線がスクロールに合わせて上から伸び、場面の点がそこを通るときに灯る */
-      .flow {
-        view-timeline: --flow block;
-      }
-      .flow::after {
-        content: "";
-        position: absolute;
-        left: calc(1.1rem + 0.35rem - 0.5px);
-        top: 1.7rem;
-        bottom: 1.7rem;
-        width: 1px;
-        background: var(--link);
-        transform-origin: top;
-        animation: draw linear both;
-        animation-timeline: --flow;
-        animation-range: entry 60% cover 55%;
-      }
-      .flow li {
-        view-timeline: --step block;
-      }
-      .flow li::before {
-        animation: light linear both;
-        animation-timeline: --step;
-        animation-range: cover 30% cover 40%;
       }
     }
   }
@@ -8304,10 +8399,23 @@ a.smurf:hover {
     transform: translateY(1.25rem);
   }
 }
-@keyframes step-back {
-  to {
+@keyframes step-in {
+  from {
     opacity: 0;
-    transform: translateY(-3rem) scale(0.94);
+    transform: translateX(calc(-50% + 3.5rem));
+  }
+}
+@keyframes stretch {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes pan {
+  from {
+    object-position: 50% 0%;
+  }
+  to {
+    object-position: 50% 100%;
   }
 }
 @keyframes rise-small {
@@ -8333,69 +8441,24 @@ a.smurf:hover {
     transform: translateY(-1.5rem) scale(0.94);
   }
 }
-@keyframes uncover {
-  from {
-    clip-path: inset(100% -0.3em -0.3em -0.3em);
-    transform: translateY(0.5em);
-  }
-  to {
-    clip-path: inset(-0.3em);
-  }
-}
-@keyframes from-edge {
-  from {
-    opacity: 0.3;
-    transform: translateX(10rem);
-  }
-}
-@keyframes grow {
-  from {
-    opacity: 0.35;
-    transform: translateY(5rem) scale(0.9);
-  }
-}
 @keyframes slide-in {
   from {
     opacity: 0;
     transform: translateX(-1.75rem);
   }
 }
-@keyframes draw {
-  from {
-    transform: scaleY(0);
-  }
-}
-@keyframes light {
-  to {
-    background: var(--link);
-  }
-}
 /* PC アプリ（body.app）: ウィンドウはグラフィックカードを使わない（desktop.py の --disable-gpu）ので、描き直しは
-   すべて CPU。スクロールに結び付けた動きはスクロールの間ずっと毎フレーム描き直し、ヘッダーのぼかしは下を通る
-   ページを毎フレームぼかす: トップでスクロール中に 1 コアの 53 % を使っていた（tests/ui/perf.js）。アプリでは
-   - ぼかしの代わりにほぼ不透明な地（見た目はほぼ同じ）、
-   - 同じ動き（同じキーフレーム）を、画面に入ったときに一度だけ時間で再生する（app.js の reveal()）。
-     入るまでは最初のコマで止めておき（paused + both）、再生が終われば何も描かない。
+   すべて CPU。スクロールに結び付けた動きはスクロールの間ずっと毎フレーム描き直すので（tests/ui/perf.js）、アプリでは
+   同じ動き（同じキーフレーム）を、画面に入ったときに一度だけ時間で再生する（app.js の reveal()）。
+   入るまでは最初のコマで止めておき（paused + both）、再生が終われば何も描かない。
    スクリプトが無ければ body に .reveal が付かず、サイトと同じ。 */
-body.app .top::before,
-body.app .tabs {
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  background: color-mix(in srgb, var(--bg) 96%, transparent);
-}
 @media (prefers-reduced-motion: no-preference) {
   /* それぞれ自分の動き（サイトの規則は body.app に届かない）を、入るまで最初のコマで止めておく */
-  body.app.reveal .feature > :is(.eyebrow, .headline) {
-    animation: uncover 0.8s var(--settle) 0s both paused;
-  }
-  body.app.reveal .feature > :is(.desc, .go, .aside, .accounts) {
-    animation: fade 0.8s var(--settle) 0.12s both paused;
-  }
-  body.app.reveal :is(.tiles, .me-links) li,
+  body.app.reveal :is(.me-links) li,
   body.app.reveal main[data-page="tools"] .tool-grid li {
     animation: assemble 0.8s var(--settle) 0s both paused;
   }
-  body.app.reveal :is(.tiles, .me-links) li:nth-child(even),
+  body.app.reveal :is(.me-links) li:nth-child(even),
   body.app.reveal main[data-page="tools"] .tool-grid li:nth-child(even) {
     animation-name: assemble-down;
   }
@@ -8412,59 +8475,27 @@ body.app .tabs {
     > h2 {
     animation: rise-small 0.8s var(--settle) 0s both paused;
   }
-  body.app.reveal .feature > .view {
-    animation: grow 1s var(--settle) 0s both paused;
-  }
-  @media (min-width: 64rem) {
-    body.app.reveal .feature.split > .view {
-      animation-name: from-edge;
-    }
-  }
-  body.app.reveal .note-line,
-  body.app.reveal .view-rows li {
+  body.app.reveal .note-line {
     animation: slide-in 0.8s var(--settle) 0s both paused;
   }
   /* 見本の行・タイルは少しずつ遅れて（スクロールで入ってくる順と同じに見える） */
-  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(2) {
+  body.app.reveal :is(.me-links, .tool-grid) li:nth-child(2) {
     animation-delay: 0.06s;
   }
-  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(3) {
+  body.app.reveal :is(.me-links, .tool-grid) li:nth-child(3) {
     animation-delay: 0.12s;
   }
-  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(4) {
+  body.app.reveal :is(.me-links, .tool-grid) li:nth-child(4) {
     animation-delay: 0.18s;
   }
-  body.app.reveal :is(.view-rows, .tiles, .me-links, .tool-grid) li:nth-child(n + 5) {
+  body.app.reveal :is(.me-links, .tool-grid) li:nth-child(n + 5) {
     animation-delay: 0.24s;
   }
   /* 場面の線は上から伸び、点はそのあと上から順に灯る（線も点も .flow が入ったときに） */
-  body.app.reveal .flow::after {
-    position: absolute;
-    top: 1.7rem;
-    bottom: 1.7rem;
-    left: calc(1.1rem + 0.35rem - 0.5px);
-    width: 1px;
-    background: var(--link);
-    content: "";
-    transform-origin: top;
-    animation: draw 1.2s ease-in-out 0.2s both paused;
-  }
-  body.app.reveal .flow li::before {
-    animation: light 0.3s linear calc(0.35s + var(--step, 0) * 0.3s) both paused;
-  }
-  body.app.reveal .flow li:nth-child(2) {
-    --step: 1;
-  }
-  body.app.reveal .flow li:nth-child(3) {
-    --step: 2;
-  }
-  body.app.reveal .flow li:nth-child(n + 4) {
-    --step: 3;
-  }
   body.app.reveal .shown,
-  body.app.reveal .shown::after,
-  body.app.reveal .flow.shown li::before {
-    animation-play-state: running !important; /* 上の止める規則のほうが詳しい（main:is(...) など）*/
+  body.app.reveal .shown::after {
+    animation-play-state: running !important;
+    /* 上の止める規則のほうが詳しい（main:is(...) など）*/
   }
 }
 /* 過去の試合からの推定のパーティー（live.html）: 確かなものと分けて、塗らずに点線の輪。 */
@@ -8548,6 +8579,11 @@ body.app .tabs {
 .habit-tables tr.best > * {
   font-weight: 700;
 }
+.player-more .habit-tables td,
+.player-more .habit-tables th {
+  padding-inline: 0.4rem;
+  white-space: nowrap;
+}
 .habit-tables .bar {
   display: inline-flex;
   align-items: center;
@@ -8610,7 +8646,7 @@ main[data-page="player"] .who .tag {
   font-weight: 600;
 }
 main[data-page="player"] .who .meta {
-  margin: 0.45rem 0 0;
+  margin: 0.85rem 0 0;
   color: var(--soft);
 }
 main[data-page="player"] .banner .fav {
@@ -8693,19 +8729,107 @@ main[data-page="player"] .rank.peak .value img {
     height: 3.75rem;
   }
 }
-/* RR の推移とアクトランク: 広い画面では横に */
+/* 戦績の並び: 広い画面では左に試合と数字、右に RR・アクトランク・時間帯・よく組む人。
+   狭い画面では上から RR → 試合と数字 → 時間帯 */
+.player-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (min-width: 75rem) {
+  .player-cols {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+    grid-template-rows: auto 1fr;
+    column-gap: 3.5rem;
+    align-items: start;
+  }
+  .player-main {
+    grid-area: 1 / 1 / span 2 / 2;
+  }
+  .rank-row,
+  .player-more {
+    grid-column: 2;
+  }
+}
 .rank-row {
   display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
   gap: 0 2.5rem;
   align-items: start;
 }
-.rank-row > :only-child {
-  grid-column: 1 / -1;
+.rank-row .chart svg.narrow {
+  display: block;
 }
-@media (max-width: 56rem) {
-  .rank-row {
-    grid-template-columns: minmax(0, 1fr);
+/* 次の試合の目標: 大きい数字がいまの自分、太い字が目標 */
+.coach ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: 2px solid var(--ink);
+}
+.coach li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0 1.5rem;
+  padding: 1.1rem 0;
+  border-bottom: 1px solid var(--line);
+}
+.coach-now {
+  color: var(--loss);
+  font: 800 3.4rem/0.95 var(--num);
+  font-variant-numeric: tabular-nums;
+}
+.coach-now small {
+  margin-left: 0.15em;
+  font: 600 0.9rem/1 var(--sans);
+}
+.coach-now.ahead {
+  color: var(--ink);
+}
+.coach-how {
+  display: grid;
+  gap: 0.4rem;
+  align-content: start;
+  grid-column: 2;
+  margin-top: 0.4rem;
+}
+.coach h3 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+.coach li p {
+  margin: 0;
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.coach li .how {
+  color: var(--ink);
+}
+.coach .met {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.coach .marks {
+  display: inline-flex;
+  gap: 3px;
+}
+.coach .marks i {
+  width: 0.55rem;
+  height: 1rem;
+  border: 1px solid var(--edge);
+}
+.coach .marks .yes {
+  border-color: var(--win);
+  background: var(--win);
+}
+@media (min-width: 56rem) {
+  .coach li {
+    grid-template-columns: 6.5rem minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 2rem;
+  }
+  .coach-how {
+    grid-column: 3;
+    margin-top: 0.1rem;
   }
 }
 main[data-page="player"] .val-score {
@@ -8723,7 +8847,7 @@ main[data-page="player"] .controls {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-  margin: 2.75rem calc(var(--pad) * -1) 0;
+  margin: 0 calc(var(--pad) * -1);
   padding: 0.6rem var(--pad);
   background: color-mix(in srgb, var(--bg) 94%, transparent);
   border-bottom: 1px solid var(--line);
@@ -8795,23 +8919,25 @@ main[data-page="player"] .summary > .numbers.big:only-of-type:not(.val-score + .
 }
 main[data-page="player"] .val-score {
   flex-direction: column;
-  gap: 0.4rem;
-  padding: 1.1rem 1.25rem;
-}
-main[data-page="player"] .val-score .score-big strong {
-  font-size: 3.25rem;
-  line-height: 1;
-  letter-spacing: -0.03em;
+  gap: 0.35rem;
+  padding: 0.9rem 0 0;
+  border: 0;
+  border-top: 4px solid var(--grade);
+  background: none;
 }
 main[data-page="player"] .numbers.big {
-  gap: 1rem;
+  gap: 1rem 1.5rem;
   padding: 0;
-  align-content: center;
+}
+.numbers dd small,
+.numbers dd .place {
+  font-family: var(--sans);
+  letter-spacing: 0;
 }
 main[data-page="player"] .numbers.big div {
   padding: 0.9rem 0 0;
   box-shadow: none;
-  border-top: 2px solid var(--ink);
+  border-top: 4px solid var(--ink);
 }
 main[data-page="player"] .numbers.big dd {
   font-size: clamp(1.8rem, 1.4rem + 1.2vw, 2.5rem);
@@ -8939,7 +9065,6 @@ main[data-page="match"] .match-head {
   padding: 2.5rem var(--pad);
   border: 0;
   border-radius: 0;
-  background: var(--alt);
 }
 main[data-page="match"] .crumb + .match-head {
   margin-top: 0;
@@ -9012,15 +9137,6 @@ main[data-page="match"] .match-head .share-match {
     bottom: 1.5rem;
   }
 }
-main[data-page="match"] .crumb {
-  margin: 0;
-  padding: 0.9rem 0 0.6rem;
-}
-main[data-page="match"] .crumb:has(+ .match-head) {
-  margin: -1rem calc(var(--pad) * -1) 0;
-  padding-inline: var(--pad);
-  background: var(--alt);
-}
 main[data-page="match"] :is(.table-wrap, .chart, .eco-table, .kills-panel) {
   border-color: transparent;
   box-shadow: none;
@@ -9032,20 +9148,7 @@ main[data-page="match"] .table-wrap:has(> .eco-table) {
    1px の線で囲んだ白い箱が並ぶと表計算の画面のように見えた（「デザインと UI/UX が終わってる」）。
    中身のまとまりは線ではなく淡い面（--tile）で分ける。淡い灰の区画の上では面を白（--screen）に。
    乗せたときの青い枠（各部品の :hover）はそのまま効く。 */
-:root {
-  --tile: var(--alt);
-}
-.plate {
-  --tile: #18191c;
-}
-:is(
-  .tool-section:nth-of-type(odd),
-  .feature.band,
-  main[data-page="player"] .profile,
-  main[data-page="match"] .match-head,
-  .app-update,
-  .play-session
-) {
+:is(.tool-section:nth-of-type(odd), .app-update, .play-session) {
   --tile: var(--screen);
 }
 :is(
@@ -9112,18 +9215,18 @@ main[data-page="match"] .table-wrap:has(> .eco-table) {
 .modes:is(.game-nav, .page-tabs) {
   flex-wrap: nowrap;
   gap: 1.5rem;
-  margin: 0 0 0;
-  padding: 0;
+  margin-block: 0;
+  padding: 0 var(--pad);
   overflow-x: auto;
-  border-bottom: 1px solid var(--line);
   scrollbar-width: none;
 }
 .modes:is(.game-nav, .page-tabs) a {
-  min-width: 2rem; /* 1 文字の名前（韓国語の「맵」）でも押せる幅 */
+  min-width: 2rem;
+  /* 1 文字の名前（韓国語の「맵」）でも押せる幅 */
   padding: 0.85rem 0 0.7rem;
   text-align: center;
   border: 0;
-  border-bottom: 2px solid transparent;
+  border-bottom: 3px solid transparent;
   border-radius: 0;
   background: none;
   color: var(--soft);
@@ -9133,22 +9236,12 @@ main[data-page="match"] .table-wrap:has(> .eco-table) {
   color: var(--ink);
 }
 .modes:is(.game-nav, .page-tabs) a[aria-current] {
-  border-bottom-color: var(--ink);
+  border-bottom-color: var(--red);
   background: none;
   color: var(--ink);
 }
-.hero + .modes:is(.game-nav, .page-tabs) {
-  margin-top: 0.5rem;
-  margin-bottom: 1.5rem;
-}
 /* マップとエージェントの頭（2026-12-09）: 試合の頭と同じ、画面いっぱいの淡い灰の面に文と絵を左右に。
    モードの選択も面の中（選ぶとすぐ切り替わる。スクリプトが無ければボタン） */
-main[data-page="map_page"] .crumb,
-main[data-page="agent"] .crumb {
-  margin: -1rem calc(var(--pad) * -1) 0;
-  padding: 0.9rem var(--pad) 0;
-  background: var(--alt);
-}
 .map-head,
 main[data-page="agent"] .agent-head {
   --tile: var(--screen);
@@ -9158,8 +9251,7 @@ main[data-page="agent"] .agent-head {
   align-content: center;
   gap: 0 3rem;
   margin: 0 calc(var(--pad) * -1);
-  padding: 2rem var(--pad) 2.5rem;
-  background: var(--alt);
+  padding: 1.5rem var(--pad) 2rem;
 }
 main[data-page="agent"] .agent-head {
   margin-top: -1rem;
@@ -9223,36 +9315,6 @@ main[data-page="agent"] .agent-head h1 {
   main[data-page="agent"] .agent-head > div {
     grid-row: auto;
   }
-}
-/* トップ（2026-12-09）: お気に入りか最近見たプレイヤーがあれば、広い画面では検索の右に（もう一度開く人は
-   スクロールせずに選べる。右半分が空いていた） */
-@media (min-width: 64rem) {
-  .opening-in:has(.mine .person) {
-    display: grid;
-    grid-template-columns: minmax(0, 1.2fr) minmax(18rem, 1fr);
-    column-gap: 4rem;
-  }
-  .opening-in:has(.mine .person) > * {
-    grid-column: 1;
-  }
-  .opening-in:has(.mine .person) > .mine {
-    grid-column: 2;
-    grid-row: 1 / span 20;
-    align-self: center;
-    margin-top: 0;
-  }
-}
-@media (min-width: 64rem) {
-  .opening-in:has(.mine .person) h1 {
-    font-size: clamp(2.75rem, 1rem + 4vw, 4.5rem);
-    white-space: nowrap;
-  }
-  .opening-in:has(.mine .person) > .mine {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-.mine .people-list .person {
-  background: none;
 }
 /* 選ぶとすぐ切り替わる選択（app.js autoSubmit）: スクリプトがあればボタンは要らない */
 .skin-form button[hidden],
@@ -9367,6 +9429,11 @@ main[data-page="match"] .team h2 strong {
     animation-delay: 0.12s;
   }
   @supports (animation-timeline: view()) {
+    /* トップのマップの行: 風景がスクロールより少し遅れて動く（視差。アプリのトップには無い） */
+    body:not(.app) .map-board .ground {
+      animation: pan linear both;
+      animation-timeline: view();
+    }
     body:not(.app) main[data-page="player"] :is(.match-list > li, .numbers.big > div, .details .numbers > div) {
       animation: rise-small linear both;
       animation-timeline: view();

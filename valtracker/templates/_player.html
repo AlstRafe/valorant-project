@@ -14,7 +14,7 @@
 </section>
 {% else %}
 {% set act_key = window.uuid if window and not window.current else None %}
-<section class="profile" id="profile" data-name="{{ name }}" data-tag="{{ tag }}"{% if rank and rank.tier > 2 %} data-rank="{{ rank.name }}"{% if rank.icon %} data-icon="{{ media(rank.icon) }}"{% endif %}{% endif %}>
+<section class="profile" id="profile" data-name="{{ name }}" data-tag="{{ tag }}"{% if measured %} data-aim="{{ measured.aim }}" data-sense="{{ measured.sense }}" data-games="{{ measured.games }}"{% endif %}{% if rank and rank.tier > 2 %} data-rank="{{ rank.name }}"{% if rank.icon %} data-icon="{{ media(rank.icon) }}"{% endif %}{% endif %}>
 {% set wide = media('https://media.valorant-api.com/playercards/' ~ card ~ '/wideart.png') if card else '' %}
 {#- ゲームのキャリア画面と同じ縦長のプレイヤーカード（広い画面だけ。狭い画面は名前の横の小さいカード） #}
 {% if card %}<img class="tall-card" src="{{ media('https://media.valorant-api.com/playercards/' ~ card ~ '/largeart.png') }}" alt="" width="268" height="640">{% endif %}
@@ -67,50 +67,6 @@
 </div>
 </section>
 
-{% if rr_chart or acts %}<div class="rank-row">{% endif %}
-{% if rr_chart %}
-<section class="trend" aria-labelledby="rr-title">
-<h2 id="rr-title">{{ t('RR の推移') }}{% if span == 'act' %} · {{ window.name }}{% elif span %} · {{ t('通算') }}{% endif %} <small>{{ t('コンペティティブ {count} 試合', count=rr_chart.games) }} · <span class="{{ 'up' if rr_chart.net > 0 else ('down' if rr_chart.net < 0 else '') }}">{{ '%+d'|format(rr_chart.net) }} RR</span></small></h2>
-{% macro rr_svg(drawing, kind) -%}
-<svg class="{{ kind }}" viewBox="0 0 {{ drawing.width }} {{ drawing.height }}" role="img" aria-label="{{ t('RR の推移') }}: {{ drawing.dots[0].rank.name }} {{ drawing.dots[0].rr }} RR → {{ drawing.dots[-1].rank.name }} {{ drawing.dots[-1].rr }} RR">
-{% for line in drawing.lines %}<line class="grid" x1="0" x2="{{ drawing.width }}" y1="{{ line.y }}" y2="{{ line.y }}"/><text class="grid-name" x="4" y="{{ line.y + 4 }}">{{ line.rank.name }}</text>
-{% endfor %}{% for event in drawing.events %}<line class="event {{ event.kind }}" x1="{{ event.x }}" x2="{{ event.x }}" y1="0" y2="{{ drawing.height }}"><title>{{ t('アクト開始: {act}', act=event.label) if event.kind == 'act' else (t('ランクアップ: {rank}', rank=event.label) if event.kind == 'up' else t('ランクダウン: {rank}', rank=event.label)) }}</title></line>
-{% endfor %}<path class="line" d="{{ drawing.path }}"/>
-{% for dot in drawing.dots %}<circle class="{{ 'up' if dot.change > 0 else ('down' if dot.change < 0 else 'even') }}" cx="{{ dot.x }}" cy="{{ dot.y }}" r="4.5"><title>{{ dot.rank.name }} {{ dot.rr }} RR ({{ '%+d'|format(dot.change) }})</title></circle>
-{% endfor %}</svg>
-{%- endmacro %}
-<div class="chart">
-{{ rr_svg(rr_chart, 'wide') }}
-{{ rr_svg(rr_chart.narrow, 'narrow') }}
-{% if rr_chart.events %}<ul class="chart-keys rr-events" aria-label="{{ t('出来事') }}">{% for event in rr_chart.events %}<li class="{{ event.kind }}">{{ t('アクト開始: {act}', act=event.label) if event.kind == 'act' else (t('ランクアップ: {rank}', rank=event.label) if event.kind == 'up' else t('ランクダウン: {rank}', rank=event.label)) }}</li>{% endfor %}</ul>{% endif %}
-<p class="chart-days"><span>{{ rr_chart.first }}</span><span>{{ rr_chart.dots[-1].rank.name }} {{ rr_chart.dots[-1].rr }} RR · {{ rr_chart.last }}</span></p>
-</div>
-</section>
-{% endif %}
-
-{% if acts %}
-<section class="acts" aria-labelledby="act-title">
-<div class="acts-head">
-<h2 id="act-title">{{ t('アクトランク') }}</h2>
-{% if acts|length > 1 %}<select id="act-pick" aria-label="{{ t('アクト') }}" hidden>
-{% for act in acts %}<option value="{{ act.key }}">{{ act.name }}</option>
-{% endfor %}</select>{% else %}<span class="act-name">{{ acts[0].name }}</span>{% endif %}
-</div>
-{% for act in acts %}
-<div class="act" data-act="{{ act.key }}"{% if not loop.first %} hidden{% endif %}>
-<div class="onigiri" role="img" aria-label="{{ t('{act} のアクトランク（上位 {count} 勝）', act=act.name, count=act.shown) }}">
-{% for row in act.rows %}<div class="tri-row">{% for slot in row %}{% if slot.icon %}<img class="tri" src="{{ media(slot.icon) }}" alt="" width="42" height="36" loading="lazy">{% else %}<span class="tri {{ 'up' if slot.up else 'down' }}{% if slot.tier %} won{% endif %}"></span>{% endif %}{% endfor %}</div>
-{% endfor %}</div>
-<dl class="act-numbers">
-<div><dt>{{ t('最終ランク') }}</dt><dd>{% if act.end.tier > 2 %}{% if act.end.icon %}<img src="{{ media(act.end.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ act.end.name }}</span>{% else %}<span>{{ t('ランクなし') }}</span>{% endif %}</dd></div>
-<div><dt>{{ t('勝率') }}</dt><dd><span>{{ act.win_rate }}%</span><small>{{ t('{games} 試合', games=act.games) }} · {{ t('{wins} 勝', wins=act.wins) }}</small></dd></div>
-{% if act.board %}<div><dt>{{ t('リーダーボード') }}</dt><dd><span>#{{ act.board }}</span></dd></div>{% endif %}
-</dl>
-</div>
-{% endfor %}
-</section>
-{% endif %}
-{% if rr_chart or acts %}</div>{% endif %}
 
 <div id="games">
 <div class="controls">
@@ -146,6 +102,55 @@
 <nav class="jump" aria-label="{{ t('ページ内リンク') }}">
 <a href="#sum-title">{{ t('概要') }}</a><a href="#m-title">{{ t('試合') }}</a><a href="#more-title">{{ t('詳しい数字') }}</a>{% if summary.agent_table %}<a href="#ag-title">{{ t('エージェント') }}</a>{% endif %}{% if summary.maps %}<a href="#map-title">{{ t('マップ') }}</a>{% endif %}{% if summary.weapons %}<a href="#wp-title">{{ t('武器') }}</a>{% endif %}{% if summary.habits %}<a href="#habit-title">{{ t('時間帯') }}</a>{% endif %}{% if summary.mates %}<a href="#mate-title">{{ t('パーティー') }}</a>{% endif %}
 </nav>
+{% endif %}
+<div class="player-cols">
+{% if rr_chart or acts %}<div class="rank-row">{% endif %}
+{% if rr_chart %}
+<section class="trend" aria-labelledby="rr-title">
+<h2 id="rr-title">{{ t('RR の推移') }}{% if span == 'act' %} · {{ window.name }}{% elif span %} · {{ t('通算') }}{% endif %} <small>{{ t('コンペティティブ {count} 試合', count=rr_chart.games) }} · <span class="{{ 'up' if rr_chart.net > 0 else ('down' if rr_chart.net < 0 else '') }}">{{ '%+d'|format(rr_chart.net) }} RR</span></small></h2>
+{% macro rr_svg(drawing, kind) -%}
+<svg class="{{ kind }}" viewBox="0 0 {{ drawing.width }} {{ drawing.height }}" role="img" aria-label="{{ t('RR の推移') }}: {{ drawing.dots[0].rank.name }} {{ drawing.dots[0].rr }} RR → {{ drawing.dots[-1].rank.name }} {{ drawing.dots[-1].rr }} RR">
+{% for line in drawing.lines %}<line class="grid" x1="0" x2="{{ drawing.width }}" y1="{{ line.y }}" y2="{{ line.y }}"/><text class="grid-name" x="4" y="{{ line.y + 4 }}">{{ line.rank.name }}</text>
+{% endfor %}{% for event in drawing.events %}<line class="event {{ event.kind }}" x1="{{ event.x }}" x2="{{ event.x }}" y1="0" y2="{{ drawing.height }}"><title>{{ t('アクト開始: {act}', act=event.label) if event.kind == 'act' else (t('ランクアップ: {rank}', rank=event.label) if event.kind == 'up' else t('ランクダウン: {rank}', rank=event.label)) }}</title></line>
+{% endfor %}<path class="line" d="{{ drawing.path }}"/>
+{% for dot in drawing.dots %}<circle class="{{ 'up' if dot.change > 0 else ('down' if dot.change < 0 else 'even') }}" cx="{{ dot.x }}" cy="{{ dot.y }}" r="4.5"><title>{{ dot.rank.name }} {{ dot.rr }} RR ({{ '%+d'|format(dot.change) }})</title></circle>
+{% endfor %}</svg>
+{%- endmacro %}
+<div class="chart">
+{{ rr_svg(rr_chart.narrow, 'narrow') }}
+{% if rr_chart.events %}<ul class="chart-keys rr-events" aria-label="{{ t('出来事') }}">{% for event in rr_chart.events %}<li class="{{ event.kind }}">{{ t('アクト開始: {act}', act=event.label) if event.kind == 'act' else (t('ランクアップ: {rank}', rank=event.label) if event.kind == 'up' else t('ランクダウン: {rank}', rank=event.label)) }}</li>{% endfor %}</ul>{% endif %}
+<p class="chart-days"><span>{{ rr_chart.first }}</span><span>{{ rr_chart.dots[-1].rank.name }} {{ rr_chart.dots[-1].rr }} RR · {{ rr_chart.last }}</span></p>
+</div>
+</section>
+{% endif %}
+
+{% if acts %}
+<section class="acts" aria-labelledby="act-title">
+<div class="acts-head">
+<h2 id="act-title">{{ t('アクトランク') }}</h2>
+{% if acts|length > 1 %}<select id="act-pick" aria-label="{{ t('アクト') }}" hidden>
+{% for act in acts %}<option value="{{ act.key }}">{{ act.name }}</option>
+{% endfor %}</select>{% else %}<span class="act-name">{{ acts[0].name }}</span>{% endif %}
+</div>
+{% for act in acts %}
+<div class="act" data-act="{{ act.key }}"{% if not loop.first %} hidden{% endif %}>
+<div class="onigiri" role="img" aria-label="{{ t('{act} のアクトランク（上位 {count} 勝）', act=act.name, count=act.shown) }}">
+{% for row in act.rows %}<div class="tri-row">{% for slot in row %}{% if slot.icon %}<img class="tri" src="{{ media(slot.icon) }}" alt="" width="42" height="36" loading="lazy">{% else %}<span class="tri {{ 'up' if slot.up else 'down' }}{% if slot.tier %} won{% endif %}"></span>{% endif %}{% endfor %}</div>
+{% endfor %}</div>
+<dl class="act-numbers">
+<div><dt>{{ t('最終ランク') }}</dt><dd>{% if act.end.tier > 2 %}{% if act.end.icon %}<img src="{{ media(act.end.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ act.end.name }}</span>{% else %}<span>{{ t('ランクなし') }}</span>{% endif %}</dd></div>
+<div><dt>{{ t('勝率') }}</dt><dd><span>{{ act.win_rate }}%</span><small>{{ t('{games} 試合', games=act.games) }} · {{ t('{wins} 勝', wins=act.wins) }}</small></dd></div>
+{% if act.board %}<div><dt>{{ t('リーダーボード') }}</dt><dd><span>#{{ act.board }}</span></dd></div>{% endif %}
+</dl>
+</div>
+{% endfor %}
+</section>
+{% endif %}
+{% if rr_chart or acts %}</div>{% endif %}
+
+<div class="player-main">
+{% if summary %}
+{% if coach %}{% include "_coach.html" %}{% endif %}
 <section class="summary" aria-labelledby="sum-title">
 <h2 id="sum-title">{% if span == 'act' %}{{ t('{act} · {count} 試合', act=window.name, count='{:,}'.format(summary.games)) }}{% elif span %}{{ t('通算 {count} 試合', count='{:,}'.format(summary.games)) }}{% else %}{{ t('直近 {count} 試合', count=summary.games) }}{% endif %}{% if summary.left_out and not mode %} <small>{{ t('デスマッチなどは除く') }}</small>{% endif %}</h2>
 {% if summary.rest %}<p class="notice rest" role="status">{{ t('今日 {count} 連敗中です。5〜10 分の休憩をはさむと、次の試合で集中が戻りやすくなります。', count=summary.rest)|phrases }}</p>{% endif %}
@@ -411,6 +416,10 @@
 </ul>
 </section>
 {% endif %}
+{% endif %}
+</div>
+{% if summary and (summary.habits or summary.mates) %}
+<div class="player-more">
 {% if summary.habits %}{% set habit = summary.habits %}
 {%- macro habit_rows(cells, names, best) -%}
 {% for cell in cells %}{% if cell.games %}<tr{% if loop.index0 == best %} class="best"{% endif %}><th scope="row">{{ names[loop.index0] }}</th><td>{{ t('{games} 試合', games=cell.games) }}</td><td>{% if cell.win_rate is not none %}<span class="bar"><meter min="0" max="100" value="{{ cell.win_rate }}" aria-hidden="true"></meter>{{ cell.win_rate }}%</span>{% else %}–{% endif %}</td><td>{{ '%.2f'|format(cell.kd) if cell.kd is not none else '–' }}</td></tr>
@@ -453,6 +462,8 @@
 </ul>
 </section>
 {% endif %}
+</div>
 {% endif %}
+</div>
 </div>
 {% endif %}

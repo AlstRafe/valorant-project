@@ -5,7 +5,7 @@ import re
 import unittest
 from pathlib import Path
 
-from valtracker import analysis, checkup, crosshair, desktop, i18n, insights, smurf, weapons, wishes
+from valtracker import analysis, checkup, coach, crosshair, desktop, i18n, insights, smurf, weapons, wishes
 from valtracker.collection import TABS
 from valtracker.compare import LINES
 from valtracker.live import STATE_WORDS
@@ -52,6 +52,7 @@ def used_texts() -> set[str]:
     found.update(name for _, name in CLOCKS.values())
     found.update(smurf.WORDS)
     found.update(insights.WORDS)
+    found.update(coach.WORDS)
     found.update(analysis.LABELS.values())
     found.update(analysis.BUY_NAMES.values())
     found.update(analysis.HIGHLIGHT_NAMES.values())

@@ -138,7 +138,7 @@ def main() -> int:
             y=40,
             minimized=minimized,
             min_size=desktop.SMALLEST,
-            background_color="#fbfbfa",
+            background_color="#f1eee6",
             text_select=True,
         )
         desktop.follow_look(window)

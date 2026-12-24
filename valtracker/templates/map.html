@@ -41,6 +41,7 @@
 {% if labels %}
 <section aria-labelledby="call-title">
 <h2 id="call-title">{{ t('コールアウト') }}</h2>
+<div class="callouts">
 <div class="callout-map">
 <svg class="callout-svg" viewBox="0 0 100 100" role="img" aria-label="{{ t('{map} のミニマップとコールアウト', map=map.name) }}">
 <image href="{{ media(map.minimap) }}" x="0" y="0" width="100" height="100"/>
@@ -50,6 +51,7 @@
 <ul class="callout-list">
 {% for area in areas %}<li><strong>{{ area.area }}</strong> {{ area.names|join(' · ') }}</li>
 {% endfor %}</ul>
+</div>
 </section>
 {% endif %}
 

@@ -287,8 +287,10 @@ def _match(match_id: str, started: float, cluster: str, queue: str, tier: int, p
         "players": [{"puuid": "", "tier": {"id": tier}}],
     }
     if pick:
-        found["metadata"]["map"] = {"id": ASCENT, "name": "Ascent"}
-        comps = pick.sample(COMPS, 2)
+        ground = pick.choice(FOUND["maps"]) if FOUND["maps"] else {"uuid": ASCENT, "displayName": "Ascent"}
+        found["metadata"]["map"] = {"id": ground["uuid"], "name": ground["displayName"]}
+        comps = [pick.sample(sorted(FOUND["agents"].values()), 5) for _ in range(2)] if FOUND["agents"] else []
+        comps = comps or pick.sample(COMPS, 2)
         # ラウンド（ダイジェストの形、rounds.digest）: 攻撃側・勝ったチーム・設置したサイト
         found["digest"] = {
             "rounds": [
@@ -333,6 +335,7 @@ def seed(activity, now: float) -> None:
     """この 14 日間の試合（日本時間の夜が多い）と、試合の組の間の待ち時間。"""
     pick = random.Random(4)
     listed = []
+    whole = 260 if FOUND["agents"] else 60  # --real: どのマップ・エージェントも数字が出るように
 
     def evening() -> float:
         """この 14 日間の開始時刻: 夜は混み、朝は空く。"""
@@ -348,7 +351,7 @@ def seed(activity, now: float) -> None:
             started = evening()
             tier = pick.randint(8, 24)
             listed.append(
-                _match(f"{cluster}-{number}", started, cluster, "competitive", tier, pick if number < 60 else None)
+                _match(f"{cluster}-{number}", started, cluster, "competitive", tier, pick if number < whole else None)
             )
     activity.seen(listed)
     for number in range(60):

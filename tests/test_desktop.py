@@ -1139,7 +1139,7 @@ class AppMotionTest(unittest.TestCase):
         """Edge（WebView2）では、スクロールの時間軸の規則とアプリの時間の再生を同じ要素に重ねると再生がやり直され続け、
         トップの見本が薄く右にずれたまま止まっていた（2026-12-12）。アプリにはスクロールの動きを一切届けない。"""
         inside, outside = self.split()
-        self.assertGreater(len(self.scroll_linked(inside)), 8, "the site still has its scroll motion")
+        self.assertGreater(len(self.scroll_linked(inside)), 3, "the site still has its scroll motion")
         for selector in sorted(self.scroll_linked(outside)):
             self.assertTrue(selector.startswith("body:not(.app)"), selector)
         self.assertNotIn("body.app", inside)
@@ -1149,22 +1149,18 @@ class AppMotionTest(unittest.TestCase):
         inside, outside = self.split()
         tidy = self.tidy(outside)
         for selector in sorted(self.scroll_linked(inside)):
-            if selector in {".opening-in", ".flow", ".flow li"}:
-                continue  # 最初の区画が奥へ下がる（アプリでは動かさない）、時間軸を名付けるだけのもの
             if ":nth-child(" in selector:
                 continue  # 並びの遅れ・向き: アプリでは nth-child の遅れ
             self.assertIn(f"body.app.reveal {selector}", tidy, selector)
-            # app.js の REVEAL が見るもの: 疑似要素はその持ち主（.flow）
+            # app.js の REVEAL が見るもの: 疑似要素はその持ち主
             owner = re.sub(r"( li)?::(before|after)$", "", selector)
             self.assertTrue(owner.split(":is(")[0].split(">")[-1].strip() in self.JS or "data-page" in owner, owner)
         self.assertIn("both paused", outside)
         self.assertIn("animation-play-state: running !important", outside)
 
-    def test_no_blur_behind_the_header_in_the_app(self):
-        self.assertIn("backdrop-filter: blur", self.CSS, "the site keeps its glass header")
-        rule = re.search(r"body\.app \.top::before,\s*body\.app \.tabs \{([^}]*)\}", self.CSS)
-        self.assertIsNotNone(rule)
-        self.assertIn("backdrop-filter: none", rule.group(1))
+    def test_no_blur_anywhere(self):
+        """ぼかしはスクロールの間ずっと描き直す。帯はサイトでもアプリでも不透明な紺。"""
+        self.assertNotIn("backdrop-filter: blur", self.CSS)
 
     def test_nothing_moves_by_itself_in_the_app(self):
         self.assertRegex(self.CSS, r"body\.app \.live-tab \.live-dot \{\s*animation: none")

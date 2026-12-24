@@ -10,6 +10,11 @@
 <p class="lead">{{ t('11 問で、VALORANT のプレイスタイル、向いている役割、伸ばすとよいところがわかります。')|phrases }}</p>
 </section>
 <div class="sv" id="survey" data-base="{{ request.script_root }}" data-summary="{% if request.script_root %}{{ request.script_root.rpartition('/')[0] }}/survey{% endif %}" aria-busy="true"><noscript><p>{{ t('この診断は JavaScript を使います。') }}</p></noscript></div>
+<form class="skin-form sv-me" id="survey-me" hidden>
+<label><span>{{ t('自分のアカウント') }}</span>
+<select><option value="">{{ t('使わない') }}</option></select></label>
+<p class="note">{{ t('選ぶと、直近の試合の数字も合わせて弱いところを決めます。数字はこのブラウザに残っているものだけを使います。')|phrases }}</p>
+</form>
 <script src="{{ asset('js/survey.js') }}" defer></script>
 <script src="{{ asset('js/survey-data.js') }}" defer></script>
 <script src="{{ asset('js/survey-page.js') }}" defer></script>

@@ -6,6 +6,9 @@
 //   まとめ（/survey）は各サイトの設問を知らなくても、どの言語でも出せる
 // - 点: 選択肢の add {軸: 点} を足し、その軸で取れる最大で割る（0〜100）。lean {傾向: 点} は両端のある傾向（-で左、+で右）
 // - 文は [日本語, 한국어, English, 繁體中文] の順
+// - 課題（任意）: def.tasks [{id, axis?, when?, min, text, pass, href}] があると、足りない軸から順に 7 日分を組み、
+//   結果と一緒に plan {start, items, done: {課題: 終えた時刻}} として残す（全サイトのまとめも同じ印を使う）。
+//   目安の線は def.target（なければ 70）。サイトの記録から言える数字は options.measured() が返し、設問と合わせて見る
 (() => {
   "use strict";
   const LANGS = ["ja", "ko", "en-GB", "zh-TW"];
@@ -82,7 +85,82 @@
       "就這些題目來看，沒有明顯不足的地方。",
     ],
     next3: ["次にすること", "다음에 할 일", "What to do next", "接下來可以做的事"],
+    plan: ["7 日間の課題", "7일 과제", "Seven days of practice", "7 天的課題"],
+    planned: [
+      "{min} 分ほど。{done} / {all} 終わり",
+      "약 {min}분. {done} / {all} 완료",
+      "About {min} minutes in all. {done} of {all} done",
+      "共約 {min} 分鐘。已完成 {done} / {all}",
+    ],
+    mins: ["{n} 分", "{n}분", "{n} min", "{n} 分鐘"],
+    today: ["今日", "오늘", "Today", "今天"],
+    late: ["前の日の残り", "지난 과제", "Left over", "前幾天剩下的"],
+    log: ["記録から確認", "기록으로 확인", "Seen in your records", "已從紀錄確認"],
+    calendar: ["カレンダーに入れる", "캘린더에 넣기", "Add to calendar", "加入行事曆"],
+    first: [
+      "先に直すのは「{name}」。いま {n}、目安は {target} です。",
+      "먼저 고칠 것은 ‘{name}’입니다. 지금 {n}, 기준은 {target}입니다.",
+      "Start with {name}: {n} now, {target} is the mark to reach.",
+      "先補強「{name}」：目前 {n}，目標是 {target}。",
+    ],
+    reached: [
+      "どの分野も目安の {target} に届いています。課題は今の力を落とさないためのものです。",
+      "모든 분야가 기준 {target}에 닿아 있습니다. 과제는 지금 실력을 유지하기 위한 것입니다.",
+      "Everything is at or above the mark of {target}. The tasks below keep it there.",
+      "每個領域都達到目標 {target}。以下課題是為了維持現在的實力。",
+    ],
+    mark: [
+      "縦の線が目安の {target} です。",
+      "세로선이 기준 {target}입니다.",
+      "The upright line is the mark to reach, {target}.",
+      "直線是目標 {target}。",
+    ],
+    both: ["設問 {a}・記録 {b}", "문항 {a} · 기록 {b}", "Quiz {a}, records {b}", "題目 {a}・紀錄 {b}"],
+    was: ["前回 {n}", "지난번 {n}", "was {n}", "上次 {n}"],
+    better: [
+      "前回（{day}）から: {list}",
+      "지난번({day}) 이후: {list}",
+      "Since {day}: {list}",
+      "與上次（{day}）相比：{list}",
+    ],
+    same: [
+      "前回（{day}）と変わりません。残っていた課題を入れ替えました。",
+      "지난번({day})과 같습니다. 남은 과제를 바꾸었습니다.",
+      "No change since {day}, so the tasks have been swapped for new ones.",
+      "與上次（{day}）沒有變化，已換上新的課題。",
+    ],
+    retest: [
+      "弱いところの設問だけ解き直す",
+      "약한 부분의 문항만 다시 풀기",
+      "Retake only the weak questions",
+      "只重做較弱的題目",
+    ],
+    retestpass: [
+      "前より 1 問でも多く正解できたら合格。結果で次の 7 日を組み直します",
+      "전보다 한 문항이라도 더 맞히면 합격. 결과로 다음 7일을 다시 짭니다",
+      "One more right than last time is a pass. The next seven days are planned from the result",
+      "比上次多答對 1 題就合格。會依結果重新安排接下來的 7 天",
+    ],
+    retestup: [
+      "弱かったところの数字が上がっていたら合格。結果で次の 7 日を組み直します",
+      "약했던 부분의 수치가 올랐으면 합격. 결과로 다음 7일을 다시 짭니다",
+      "A higher number on your weak spot is a pass. The next seven days are planned from the result",
+      "弱項的數字提高就合格。會依結果重新安排接下來的 7 天",
+    ],
+    review: [
+      "まちがえた設問の理由を読み直す",
+      "틀린 문항의 이유를 다시 읽기",
+      "Read why the missed answers were wrong",
+      "重讀答錯題目的原因",
+    ],
+    reviewpass: [
+      "答えを見ずに、理由を自分の言葉で言えたら合格",
+      "답을 보지 않고 이유를 자기 말로 설명할 수 있으면 합격",
+      "Pass: you can say why in your own words without looking",
+      "不看答案就能用自己的話說出理由，即為合格",
+    ],
     missed: ["まちがえた・とばした設問", "틀리거나 건너뛴 문항", "Questions you missed", "答錯或跳過的題目"],
+    open: ["開く", "열기", "Open", "開啟"],
     answer: ["答え: {a}", "답: {a}", "Answer: {a}", "答案：{a}"],
     facts: [
       "このブラウザに残っている記録から",
@@ -159,8 +237,11 @@
       .slice(0, n)
       .reduce((sum, p) => sum + p, 0);
 
-  /** 答えから結果を作る（画面には触らない）。answers: {設問の id: [選択肢の id]}。 */
-  function score(def, answers) {
+  /**
+   * 答えから結果を作る（画面には触らない）。answers: {設問の id: [選択肢の id]}。seen: サイトの記録から言える
+   * {軸: {n, note}}。型は答えだけで決め、足りないところは答え 6・記録 4 の now で見る。
+   */
+  function score(def, answers, seen) {
     const got = {};
     const most = {};
     const lean = {};
@@ -185,7 +266,7 @@
           lean[id] = (lean[id] || 0) + sum / mine.length;
         }
       const right = q.options.find((o) => o.right);
-      if (right && !mine.includes(right)) missed.push({ q: q.text, a: right.text, why: q.why });
+      if (right && !mine.includes(right)) missed.push({ id: q.id, q: q.text, a: right.text, why: q.why });
     }
     const axes = def.axes
       .map((axis, at) => ({
@@ -197,6 +278,12 @@
         of: most[axis.id],
         n: Math.round((Math.max(0, got[axis.id] || 0) / (most[axis.id] || 1)) * 100),
       }))
+      .map((axis) => {
+        const log = seen && seen[axis.id];
+        if (!log || !Number.isFinite(log.n)) return { ...axis, now: axis.n };
+        const n = Math.max(0, Math.min(100, Math.round(log.n)));
+        return { ...axis, log: n, note: log.note, now: Math.round(axis.n * 0.6 + n * 0.4) };
+      })
       .sort((a, b) => b.n - a.n || a.at - b.at);
     const value = Object.fromEntries(axes.map((a) => [a.id, a.n]));
     const tops = Object.fromEntries(
@@ -250,7 +337,144 @@
       missed,
       answered,
       asked: def.questions.length,
+      holds,
     };
+  }
+
+  // --- 7 日間の課題 -------------------------------------------------------------------------------
+  const AGAIN = "again"; // 7 日目: 弱いところだけ解き直す
+  const REVIEW = "review"; // 4 日目: まちがえた設問の見直し
+  const targetOf = (def) => def.target || 70;
+  /** 足りない順の軸（目安に届いていないものが先）。 */
+  function needs(def, result) {
+    const skill = new Set(def.groups.filter((g) => g.gaps).map((g) => g.id));
+    return result.axes.filter((a) => skill.has(a.group)).sort((a, b) => a.now - b.now || a.id.localeCompare(b.id));
+  }
+  /** 端末の日付で n 日後の "YYYY-MM-DD"。 */
+  function dayAfter(start, n) {
+    const [y, m, d] = start.split("-").map(Number);
+    const at = new Date(y, m - 1, d + n);
+    const two = (v) => String(v).padStart(2, "0");
+    return `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  }
+  const now = () => new Date();
+  const dayOf = (at) => dayAfter(`${at.getFullYear()}-${at.getMonth() + 1}-${at.getDate()}`, 0);
+
+  /**
+   * 結果から 7 日分の課題を組む。弱い軸 2・2 番目の軸 1・見直し 1・弱い軸 1・次の軸 1・解き直し 1。
+   * skip: もう終えた課題（組み直しで同じものを出さない）。軸のない診断は、when の合う課題を先に並べる。
+   */
+  function planOf(def, result, skip = []) {
+    if (!(def.tasks || []).length) return null;
+    const fits = def.tasks.filter((t) => result.holds(t.when));
+    // 終えたものは後ろへ。まだのものが足りないときだけ、もう一度出る
+    const left = [...fits.filter((t) => !skip.includes(t.id)), ...fits.filter((t) => skip.includes(t.id))];
+    const take = (axis) => {
+      const at = left.findIndex((t) => t.axis === axis && t.when);
+      const found = at >= 0 ? at : left.findIndex((t) => t.axis === axis);
+      return found < 0 ? null : left.splice(found, 1)[0];
+    };
+    const order = needs(def, result).map((a) => a.id);
+    const next = (from) => {
+      for (let n = from; n < order.length; n++) {
+        const got = take(order[n]);
+        if (got) return got;
+      }
+      const at = left.findIndex((t) => t.when);
+      return left.splice(at < 0 ? 0 : at, 1)[0];
+    };
+    const quiz = def.questions.some((q) => q.options.some((o) => o.right));
+    const days = [];
+    for (const slot of order.length ? [0, 0, 1, REVIEW, 0, 2, AGAIN] : [0, 0, 0, 0, 0, 0, 0]) {
+      if (slot === AGAIN)
+        days.push({
+          id: AGAIN,
+          min: 3,
+          text: WORDS.retest,
+          pass: quiz ? WORDS.retestpass : WORDS.retestup, // 正解のない診断（好み・習慣）では数字で見る
+          href: def.self,
+        });
+      else if (slot === REVIEW && quiz && result.missed.length)
+        days.push({ id: REVIEW, min: 5, text: WORDS.review, pass: WORDS.reviewpass, href: def.self });
+      else {
+        const task = next(slot === REVIEW ? 1 : slot);
+        if (task) days.push(task);
+      }
+    }
+    return {
+      start: dayOf(now()),
+      items: days.map(({ id, min, text, pass, href }) => ({ id, min, text, pass, href })),
+      done: {},
+    };
+  }
+  /** 残っている結果の課題に、終えた・まだの印を付ける。どのサイトのページからでも同じ所に残る。 */
+  function mark(site, id, on) {
+    const entry = saved()[site];
+    if (!entry || !entry.plan) return false;
+    entry.plan.done = { ...entry.plan.done };
+    if (on) entry.plan.done[id] = Date.now();
+    else delete entry.plan.done[id];
+    return put(KEY, site, entry);
+  }
+  /** 形の合う計画だけ。 */
+  const planIn = (entry) => {
+    const plan = entry && entry.plan;
+    return plan && /^\d{4}-\d\d-\d\d$/.test(plan.start) && Array.isArray(plan.items) && plan.items.length ? plan : null;
+  };
+  /** 今日の課題（なければ、終えていないいちばん古いもの）。{item, day, late} か null。 */
+  function todays(entry) {
+    const plan = planIn(entry);
+    if (!plan) return null;
+    const today = dayOf(now());
+    const open = plan.items
+      .map((item, n) => ({ item, day: dayAfter(plan.start, n) }))
+      .filter(({ item }) => !(plan.done || {})[item.id]);
+    const one = open.find((o) => o.day === today) || open[0];
+    return one ? { ...one, late: one.day < today, today: one.day === today } : null;
+  }
+
+  /** 課題を予定にした .ics（1 日 1 件、20:00 から。時刻は端末の時間帯のまま）。 */
+  function calendar(def, plan, lang, base) {
+    const esc = (s) =>
+      String(s)
+        .replace(/`/g, "")
+        .replace(/([\\;,])/g, "\\$1")
+        .replace(/\n/g, "\\n");
+    const fold = (line) => {
+      // 1 行は 75 バイトまで。続きの行は空白で始める（RFC 5545）
+      const out = [""];
+      let size = 0;
+      for (const ch of line) {
+        const n = new TextEncoder().encode(ch).length;
+        if (size + n > 73) {
+          out.push(" ");
+          size = 1;
+        }
+        out[out.length - 1] += ch;
+        size += n;
+      }
+      return out.join("\r\n");
+    };
+    const stamp = now()
+      .toISOString()
+      .replace(/[-:]|\.\d+/g, "");
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//haruxera//survey//JA", "CALSCALE:GREGORIAN"];
+    plan.items.forEach((item, n) => {
+      const day = dayAfter(plan.start, n).replace(/-/g, "");
+      const url = item.href == null ? "" : new URL(base + item.href, location.href).href;
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${day}-${item.id}-${def.key.slice(1) || "home"}@survey`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${day}T200000`,
+        `DURATION:PT${item.min}M`,
+        `SUMMARY:${esc(pick(item.text, lang))}`,
+        `DESCRIPTION:${esc(`${pick(item.pass, lang)}${url ? `\n${url}` : ""}`)}`,
+        ...(url ? [`URL:${url}`] : []),
+        "END:VEVENT",
+      );
+    });
+    return [...lines, "END:VCALENDAR", ""].map(fold).join("\r\n");
   }
 
   // --- 改行（日本語・中国語は語の途中で折らない。CSS は keep-all） --------------------------------------
@@ -342,8 +566,8 @@
   }
 
   /** 軸の棒。力だめしは「3 / 4」、好みは棒だけ。 */
-  function bars(axes, group, lang) {
-    const list = make("ul", "sv-bars");
+  function bars(axes, group, lang, target, was) {
+    const list = make("ul", target ? "sv-bars aimed" : "sv-bars");
     for (const axis of axes) {
       const li = make("li");
       const name = make("span", "sv-name", pick(axis.name, lang));
@@ -352,8 +576,18 @@
       meter.setAttribute("preserveAspectRatio", "none");
       meter.setAttribute("aria-hidden", "true");
       meter.innerHTML =
-        `<path class="sv-rail" d="M0 3h100"/>` + (axis.n ? `<path class="sv-fill" d="M0 3h${axis.n}"/>` : "");
-      li.append(name, meter, make("span", "sv-num", group.marks ? `${axis.got} / ${axis.of}` : `${axis.n}`));
+        `<path class="sv-rail" d="M0 3h100"/>` +
+        (axis.now ? `<path class="sv-fill" d="M0 3h${axis.now}"/>` : "") +
+        (target ? `<path class="sv-aim" d="M${target} 0v6"/>` : "");
+      if (target && axis.now >= target) li.className = "ok";
+      const plain = group.marks && axis.log == null;
+      li.append(name, meter, make("span", "sv-num", plain ? `${axis.got} / ${axis.of}` : `${axis.now}`));
+      const says = [];
+      if (axis.log != null) says.push(fill(pick(WORDS.both, lang), { a: axis.n, b: axis.log }));
+      if (axis.note) says.push(pick(axis.note, lang));
+      if (was && Number.isFinite(was[axis.id]) && was[axis.id] !== axis.now)
+        says.push(fill(pick(WORDS.was, lang), { n: was[axis.id] }));
+      if (says.length) li.append(make("span", "sv-says", says.join(" · ")));
       list.append(li);
     }
     return list;
@@ -393,6 +627,15 @@
           ...axes.map((a) => `- ${pick(a.name, lang)} ${g.marks ? `${a.got}/${a.of}` : a.n}`),
         );
     }
+    const plan = planIn(saved()[def.key]);
+    if (plan)
+      lines.push(
+        "",
+        w("plan"),
+        ...plan.items.map(
+          (i) => `- [${(plan.done || {})[i.id] ? "x" : " "}] ${pick(i.text, lang)} (${w("mins", { n: i.min })})`,
+        ),
+      );
     if (result.gaps.length)
       lines.push("", w("gaps"), ...result.gaps.map((g) => `- ${pick(g.name, lang)}: ${pick(g.text, lang)}`));
     return lines.join("\n");
@@ -401,14 +644,16 @@
   /**
    * 設問を el に出す。def は survey-data.js。options: base（サイトの付け根、例 "/news"）、home（全サイトのまとめの
    * アドレス。単独で動くときは空）、facts()（このブラウザの記録から言えること [[4 言語], ...]）、
-   * act(result, answers)（結果をサイトで使うボタン {label, done, run} か null）、onChange()。
+   * act(result, answers)（結果をサイトで使うボタン {label, done, run} か null）、onChange()、
+   * measured()（サイトの記録から {軸: {n, note}}）、done(課題, 計画の始まりの時刻)（記録に終えた跡があれば true）。
    */
   function mount(el, def, options) {
     const lang = langNow();
     const base = options.base || "";
     const w = (key, values) => fill(pick(WORDS[key], lang), values);
-    const all = def.questions.length;
-    const minutes = Math.max(1, Math.round((all * 12) / 60));
+    const total = def.questions.length;
+    const minutes = Math.max(1, Math.round((total * 12) / 60));
+    let deck = def.questions; // いま出している設問（解き直しのときは一部だけ）
     let answers = {};
     let kept = true;
 
@@ -424,9 +669,30 @@
         el.scrollIntoView({ block: "start" });
     };
 
+    function startOver() {
+      deck = def.questions;
+      answers = {};
+      ask(0);
+    }
+    /** 弱い 2 つの軸と、まちがえた設問だけをもう一度。ほかの答えはそのまま使う。 */
+    function retake(entry) {
+      const result = score(def, entry.answers, measured());
+      const weak = needs(def, result)
+        .slice(0, 2)
+        .map((a) => a.id);
+      const missed = result.missed.map((m) => m.id);
+      deck = def.questions.filter(
+        (q) => missed.includes(q.id) || q.options.some((o) => weak.some((id) => o.add && o.add[id])),
+      );
+      if (!deck.length) deck = def.questions;
+      answers = { ...entry.answers };
+      ask(0);
+    }
+    const measured = () => (options.measured && options.measured()) || {};
+
     function intro() {
       const draft = read(DRAFT)[def.key];
-      const at = draft && Number.isInteger(draft.at) && draft.at > 0 && draft.at < all ? draft.at : 0;
+      const at = draft && Number.isInteger(draft.at) && draft.at > 0 && draft.at < total ? draft.at : 0;
       const box = make("div", "sv-intro");
       const go = make("p", "sv-go");
       if (at)
@@ -437,18 +703,16 @@
           }),
         );
       go.append(
-        button(at ? "sv-quiet" : "sv-main", at ? w("again") : w("start"), () => {
-          answers = {};
-          ask(0);
-        }),
-        make("span", "sv-hint", w("amount", { n: all, m: minutes })),
+        button(at ? "sv-quiet" : "sv-main", at ? w("again") : w("start"), startOver),
+        make("span", "sv-hint", w("amount", { n: total, m: minutes })),
       );
       box.append(go, make("p", "sv-hint", w("privacy")));
       show(box);
     }
 
     function ask(n) {
-      const q = def.questions[n];
+      const q = deck[n];
+      const all = deck.length;
       const limit = q.pick || 1;
       const box = make("div", "sv-ask");
       const bar = /** @type {HTMLProgressElement} */ (document.createElement("progress"));
@@ -460,11 +724,11 @@
       const group = make("div", "sv-options");
       group.setAttribute("role", "group");
       group.setAttribute("aria-labelledby", "sv-q");
-      const mine = new Set(answers[q.id] || []);
+      const mine = new Set(deck === def.questions ? answers[q.id] || [] : []); // 解き直しでは前の答えを見せない
       const go = (chosen) => {
         answers[q.id] = chosen;
         if (n + 1 < all) {
-          put(DRAFT, def.key, { at: n + 1, answers });
+          if (deck === def.questions) put(DRAFT, def.key, { at: n + 1, answers });
           ask(n + 1);
         } else finish();
       };
@@ -505,19 +769,28 @@
     }
 
     function finish() {
-      const made = score(def, answers);
+      const made = score(def, answers, measured());
       if (!made.answered) {
         put(DRAFT, def.key, null); // 全部とばした: 結果は作らない
         return intro();
       }
+      const before = saved()[def.key];
+      const old = planIn(before);
+      const ended = old ? Object.keys(old.done || {}).filter((id) => id !== AGAIN && id !== REVIEW) : [];
+      const plan = planOf(def, made, ended);
       const result = {
         ...made,
+        holds: undefined, // 関数は残さない
         gaps: made.gaps.map((g) => ({ ...g, href: g.href ? base + g.href : "" })),
         next: made.next.map((g) => ({ ...g, href: base + g.href })),
         missed: made.missed.length,
         groups: def.groups,
       };
       const entry = { v: VERSION, at: Date.now(), answers, result };
+      if (plan)
+        entry.plan = { ...plan, items: plan.items.map((i) => ({ ...i, href: i.href == null ? null : base + i.href })) };
+      if (before)
+        entry.was = { at: before.at, axes: Object.fromEntries(before.result.axes.map((a) => [a.id, a.now ?? a.n])) };
       kept = put(KEY, def.key, entry);
       put(DRAFT, def.key, null);
       focus(report(entry));
@@ -526,8 +799,12 @@
 
     function report(entry) {
       const lang0 = lang;
-      const result = score(def, entry.answers); // 設問や文を直したあとも、いまの文で出す
-      const box = make("div", "sv-report");
+      const result = score(def, entry.answers, measured()); // 設問や文を直したあとも、いまの文で出す
+      const target = targetOf(def);
+      const was = entry.was && entry.was.axes;
+      const all = make("div", "sv-report"); // 広い画面では、結果と課題（box）の右に、その根拠（side）が並ぶ
+      const box = make("div", "sv-lead");
+      const side = make("div", "sv-side");
       const head = make("h2", "sv-type", pick(result.type.name, lang0));
       box.append(make("p", "sv-count", `${w("result")} · ${w("at", { day: day(entry.at, lang0) })}`), head);
       const body = make("p", "sv-body", pick(result.type.body, lang0));
@@ -538,12 +815,29 @@
       const part = (title, ...nodes) => {
         const section = make("section", "sv-part");
         section.append(make("h3", "", title), ...nodes);
-        box.append(section);
+        side.append(section);
         return section;
       };
+      const weak = needs(def, result);
+      if (weak.length && planIn(entry))
+        box.append(
+          make(
+            "p",
+            "sv-body sv-first",
+            weak[0].now < target
+              ? w("first", { name: pick(weak[0].name, lang0), n: weak[0].now, target })
+              : w("reached", { target }),
+          ),
+        );
+      if (was && weak.length) box.append(make("p", "sv-hint", since(entry, weak)));
+      const plan = planPart(entry);
+      if (plan) box.append(plan);
       for (const g of def.groups) {
         const axes = result.axes.filter((a) => a.group === g.id && (g.gaps || a.n)).slice(0, g.show || 99);
-        if (axes.length) part(pick(g.name, lang0), bars(axes, g, lang0));
+        if (!axes.length) continue;
+        const aimed = Boolean(g.gaps && plan);
+        const section = part(pick(g.name, lang0), bars(axes, g, lang0, aimed ? target : 0, was));
+        if (aimed) section.append(make("p", "sv-hint", w("mark", { target })));
       }
       if (result.leans.length) part(w("leans"), ...result.leans.map((l) => leanRow(l.id, l.n, lang0)));
       if (def.groups.some((g) => g.gaps) || (def.gaps || []).length)
@@ -578,7 +872,7 @@
           if (m.why) li.append(make("p", "sv-hint", pick(m.why, lang0)));
           list.append(li);
         });
-        part(w("missed"), list);
+        part(w("missed"), list).id = "sv-missed";
       }
       const foot = make("p", "sv-go sv-foot");
       const said = make("span", "sv-hint");
@@ -589,10 +883,7 @@
         foot.append(a);
       }
       foot.append(
-        button("sv-quiet", w("again"), () => {
-          answers = {};
-          ask(0);
-        }),
+        button("sv-quiet", w("again"), startOver),
         button("sv-quiet", w("copy"), () => {
           const text = asText(def, result, lang0);
           navigator.clipboard.writeText(text).then(
@@ -607,9 +898,104 @@
         }),
         said,
       );
-      box.append(foot, make("p", "sv-hint", w("privacy")));
-      show(box);
+      all.append(box, side, foot, make("p", "sv-hint", w("privacy")));
+      show(all);
       return head;
+    }
+
+    /** 前回からの変化を 1 行で。 */
+    function since(entry, axes) {
+      const moved = axes.filter((a) => Number.isFinite(entry.was.axes[a.id]) && entry.was.axes[a.id] !== a.now);
+      const on = day(entry.was.at, lang);
+      if (!moved.length) return w("same", { day: on });
+      const list = moved.map((a) => `${pick(a.name, lang)} ${entry.was.axes[a.id]} → ${a.now}`);
+      return w("better", { day: on, list: list.join(["、", ", ", ", ", "、"][lang]) });
+    }
+
+    /** 7 日間の課題: 日付、印、すること、合格の基準、かかる分。 */
+    function planPart(entry) {
+      const plan = planIn(entry);
+      if (!plan) return null;
+      const began = new Date(`${plan.start}T00:00:00`).getTime();
+      const today = dayOf(now());
+      const section = make("section", "sv-part sv-plan");
+      const state = make("p", "sv-hint");
+      state.setAttribute("role", "status");
+      const count = () =>
+        flow(
+          (state.replaceChildren(), state),
+          w("planned", {
+            min: plan.items.reduce((sum, i) => sum + i.min, 0),
+            done: plan.items.filter((i) => plan.done[i.id]).length,
+            all: plan.items.length,
+          }),
+        );
+      const list = make("ol", "sv-days");
+      plan.done = plan.done || {};
+      plan.items.forEach((kept, n) => {
+        const item = { ...kept, ...((def.tasks || []).find((t) => t.id === kept.id) || {}), href: kept.href }; // いまの文で
+        const seen = !plan.done[item.id] && options.done && options.done(item, began);
+        if (seen) {
+          plan.done[item.id] = Date.now();
+          mark(def.key, item.id, true);
+        }
+        const date = dayAfter(plan.start, n);
+        const li = make("li", date === today ? "now" : "");
+        const at = new Date(`${date}T00:00:00`);
+        const when = make("span", "sv-when", at.toLocaleDateString(LANGS[lang], { weekday: "short" }));
+        when.append(
+          make(
+            "small",
+            "",
+            date === today ? w("today") : at.toLocaleDateString(LANGS[lang], { month: "numeric", day: "numeric" }),
+          ),
+        );
+        const label = make("label", "sv-task");
+        const box = /** @type {HTMLInputElement} */ (document.createElement("input"));
+        box.type = "checkbox";
+        box.checked = Boolean(plan.done[item.id]);
+        box.addEventListener("change", () => {
+          if (box.checked) plan.done[item.id] = Date.now();
+          else delete plan.done[item.id];
+          mark(def.key, item.id, box.checked);
+          count();
+          changed();
+        });
+        label.append(box, make("b", "", pick(item.text, lang)));
+        const body = make("div", "sv-do");
+        body.append(label, make("p", "", pick(item.pass, lang)));
+        if (seen) body.append(make("p", "sv-hint", w("log")));
+        if (item.id === AGAIN) body.append(button("sv-link", w("again"), () => retake(entry)));
+        else if (item.id === REVIEW) body.append(jump("#sv-missed", w("missed")));
+        else if (item.href != null) body.append(jump(item.href, w("open")));
+        li.append(when, body, make("span", "sv-num", w("mins", { n: item.min })));
+        list.append(li);
+      });
+      const go = make("p", "sv-go");
+      go.append(
+        button("sv-quiet", w("calendar"), () => {
+          const file = new Blob([calendar(def, plan, lang, "")], { type: "text/calendar" });
+          const a = /** @type {HTMLAnchorElement} */ (document.createElement("a"));
+          a.href = URL.createObjectURL(file);
+          a.download = `practice-${plan.start}.ics`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+        }),
+      );
+      count();
+      section.append(make("h3", "", w("plan")), state, list, go);
+      return section;
+    }
+    function jump(href, text) {
+      const a = /** @type {HTMLAnchorElement} */ (make("a", "sv-link", text));
+      a.href = href;
+      if (href === "#sv-missed")
+        a.addEventListener("click", (e) => {
+          e.preventDefault(); // CoreLab は # で画面を切り替えるので、アドレスは変えない
+          const at = document.getElementById("sv-missed");
+          if (at) at.scrollIntoView({ block: "start" });
+        });
+      return a;
     }
 
     const before = saved()[def.key];
@@ -622,6 +1008,10 @@
     LEANS,
     mount,
     score,
+    planOf,
+    todays,
+    mark,
+    calendar,
     saved,
     remove: (site) => put(KEY, site, null),
     pick,

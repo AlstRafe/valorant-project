@@ -1,18 +1,23 @@
 {% extends "base.html" %}
-{#- トップページ（サイト。PC アプリの持ち主には app_home.html）: 全サイト共通の「製品ページ」（Home Page の docs/CONVENTIONS.md）。最初の区画はサイト名と何が
-    できるかの文、検索、このブラウザーのお気に入り・最近見たプレイヤー。そのあと 1 区画に 1 つのこと: 持ち主の
-    アカウント、プレイヤーの戦績（パソコン幅では画面の見本が右）、PC アプリ（黒い面）、ゲームのデータ、ほかの機能。
-    見出しは機能の名前だけ（標語にしない、2026-11-27）。区画は背景の色で分ける。動きは app.css の最後。 #}
-{% macro chev(href, words, outside=false) -%}
-<a class="chev" href="{{ href }}"{% if outside %} rel="noopener noreferrer" target="_blank"{% endif %}>{{ words }}<span aria-hidden="true">›</span></a>
+{#- トップページ（サイト。PC アプリの持ち主には app_home.html）: 説明ではなくデータの盤（home.py）。上の赤い帯に
+    いまのゲーム、暗い面に検索・一番勝っているエージェント・強いエージェントの表、下の面にマップの攻守・ランク帯の
+    目安・大会、最後に全ページの一覧。集計がまだ無い欄は出さない（起動直後。検索はいつも使える）。 #}
+{% macro go(endpoint, name, more) -%}
+<li><a href="{{ url_for(endpoint) }}"><b>{{ name }}</b><small>{{ more }}</small></a></li>
 {%- endmacro %}
 {% block main %}
-<section class="opening" aria-labelledby="top-title">
-<div class="opening-in">
+{% set star = board.agents.star if board.agents else none %}
+{% if board.patch or board.act or board.server or board.matches %}<dl class="ticker">
+{% if board.patch %}<div><dt>{{ t('パッチ') }}</dt><dd><a href="{{ url_for('news', category='patch_notes') }}">{{ board.patch }}</a></dd></div>{% endif %}
+{% if board.act %}<div><dt>{{ t('アクト終了まで') }}</dt><dd title="{{ board.act.name }}">{{ board.act.left }}</dd></div>{% endif %}
+{% if board.server %}<div><dt><a href="{{ url_for('servers') }}">{{ t('{name}サーバー', name=board.server.name) }}</a></dt><dd>{% if board.server.level == 'busy' %}{{ t('混雑') }}{% elif board.server.level == 'quiet' %}{{ t('空き') }}{% else %}{{ t('ふつう') }}{% endif %}{% if board.server.wait %} <small>{{ t('待ち') }}</small> {{ board.server.wait }}{% endif %}</dd></div>{% endif %}
+{% if board.matches %}<div class="counted"><dt>{{ t('直近 {days} 日の集計', days=board.days) }}</dt><dd>{{ t('{count} 試合', count='{:,}'.format(board.matches)) }}</dd></div>{% endif %}
+</dl>{% endif %}
+<section class="desk plate{% if star %} with-star{% endif %}" aria-labelledby="top-title">
+<div class="desk-find">
 <div class="notice-box" data-load="{{ url_for('status_notice') }}" data-quiet hidden></div>
 {% include "_wish.html" %}
-<h1 id="top-title"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h6l6 13 6-13h6L19 27h-6z"/></svg>{{ site_name }}</h1>
-<p class="lead">{{ t('Riot ID（名前#タグ）を入れると、ランク、最近の試合、エージェント別・マップ別の成績が出ます。一度読んだ試合は消さずに残すので、通算の数字も見られます。')|phrases }}</p>
+<h1 id="top-title">{{ t('Riot ID で戦績を見る') }}</h1>
 {% if no_key %}<p class="app-update first-key"><strong>{{ t('HenrikDev の API キーが未設定です。') }}</strong> {{ t('プレイヤー検索に必要です（無料）。ライブ・ストア・所持品はキーなしで使えます。') }} <a href="{{ url_for('settings') }}">{{ t('キーを設定') }}</a></p>
 {% endif %}<form class="search" action="{{ url_for('search') }}" method="get" role="search">
 <label for="q" class="sr">{{ t('Riot ID') }}</label>
@@ -26,7 +31,6 @@
 <p class="note">{{ t('最近見た「{name}」:', name=name_only) }}</p>
 <ul class="people-list" id="same-name" data-name="{{ name_only }}" data-base="{{ request.script_root }}/p/"></ul>
 </div>{% endif %}
-<p class="hint">{{ t('例: Name#JP1') }} · <a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a></p>
 {#- このブラウザーに保存したプレイヤー（app.js が <template> から作る）: どちらも空なら区画ごと出さない #}
 <div class="mine">
 <section class="people" aria-labelledby="fav-title">
@@ -38,13 +42,23 @@
 <ul class="people-list" id="recent" data-base="{{ request.script_root }}/p/" data-empty="{{ t('まだありません。') }}"></ul>
 </section>
 </div>
+<p class="hint">{{ t('例: Name#JP1') }} <a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a></p>
+<p class="hint">{{ t('ID がなくても') }} <a href="{{ url_for('sensitivity') }}">{{ t('感度変換') }}</a> <a href="{{ url_for('crosshair') }}">{{ t('クロスヘア') }}</a> <a href="{{ url_for('survey_page') }}">{{ t('プレイスタイル診断') }}</a></p>
 </div>
+{% if star %}<a class="desk-star" href="{{ url_for('agent', uuid=star.uuid) }}"><img src="{{ url_for('art', agent=star.uuid) }}" alt="" loading="lazy" decoding="async"><span>{{ star.name }}<b>{{ star.win }}%</b></span></a>{% endif %}
+{% if board.agents %}<section class="desk-board" aria-labelledby="strong-title">
+<h2 id="strong-title"><a href="{{ url_for('agent_stats', sort='win') }}">{{ t('いま強いエージェント') }}</a></h2>
+<table>
+<thead><tr><th scope="col" colspan="2" class="sr-head"><span class="sr">{{ t('エージェント') }}</span></th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th></tr></thead>
+<tbody>
+{% for row in board.agents.rows %}<tr><td><img src="{{ media(row.icon) }}" alt="" width="36" height="36"></td><th scope="row"><a href="{{ url_for('agent', uuid=row.uuid) }}">{{ row.name }}</a></th><td><svg class="share" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="{{ (100 - 100 * row.pick / board.agents.top_pick)|round(1) }}" width="{{ (100 * row.pick / board.agents.top_pick)|round(1) }}" height="8"/></svg><span>{{ row.pick }}%</span></td><td><b>{{ row.win }}%</b></td></tr>
+{% endfor %}</tbody>
+</table>
+</section>{% endif %}
 </section>
 
-{% if me %}
-<section class="feature band me-box" aria-labelledby="me-title">
-<p class="eyebrow">{{ t('持ち主だけ') }}</p>
-<h2 id="me-title" class="headline">{{ t('マイアカウント') }}</h2>
+{% if me %}<section class="own-row" aria-labelledby="me-title">
+<h2 id="me-title">{{ t('マイアカウント') }}</h2>
 {% include "_accounts.html" %}
 <ul class="me-links">
 {% if me.linked and me.name %}<li><a href="{{ url_for('player', name=me.name, tag=me.tag) }}"><strong>{{ t('戦績') }}</strong><small>{{ me.name }}#{{ me.tag }}</small></a></li>{% endif %}
@@ -53,73 +67,65 @@
 <li><a href="{{ url_for('collection') }}"><strong>{{ t('所持品') }}</strong><small>{{ t('スキン・カードの装備') }}</small></a></li>
 </ul>
 {% if not me.linked %}<p class="note">{{ t('Riot アカウントを連携すると、戦績・ライブ・所持品が使えます。') }} <a href="{{ url_for('settings') }}#riot">{{ t('連携する') }}</a></p>{% endif %}
-</section>
-{% endif %}
+</section>{% endif %}
 
-<section class="feature split{% if not me %} band{% endif %}" id="stats" aria-labelledby="stats-title">
-<h2 class="headline" id="stats-title">{{ t('プレイヤーの戦績') }}</h2>
-<p class="desc">{{ t('KAST、ファーストキル、クラッチ、キルとデスの場所まで出します。最近の試合はゲームのキャリアと同じ 15 試合、それより前も読んだ分は通算に入れ、同じランク帯の中で上位何 % かも見られます。')|phrases }}</p>
-<p class="go"><a class="open" href="#q">{{ t('プレイヤー検索') }}</a>{{ chev(url_for('help_page') ~ '#numbers', t('用語集')) }}</p>
-<div class="view">
-<div class="view-bar"><b>{{ t('プレイヤーのページ') }}</b><span>{{ t('Riot ID を入れるだけ') }}</span></div>
-<ol class="view-rows">
-<li><b>{{ t('RR の推移') }}</b><span>{{ t('今アクト最高と通算最高のランクも')|phrases }}</span></li>
-<li><b>{{ t('VAL スコア') }}</b><span>{{ t('同じランク帯と比べた評価')|phrases }}</span></li>
-<li><b>{{ t('最近の試合') }}</b><span>{{ t('ゲームのキャリアと同じ並び')|phrases }}</span></li>
-<li><b>{{ t('エージェント別') }} · {{ t('マップ別') }}</b><span>{{ t('勝率・K/D・ACS')|phrases }}</span></li>
-<li><b>{{ t('キルとデスの場所') }}</b><span>{{ t('ミニマップの上に')|phrases }}</span></li>
-<li><b>{{ t('シーズン別の成績') }}</b><span>{{ t('前のアクトからの変化')|phrases }}</span></li>
-</ol>
+<div class="panels">
+{% if board.maps %}<section class="map-board" aria-labelledby="maps-title">
+<h2 id="maps-title"><a href="{{ url_for('maps') }}">{{ t('マップごとの攻めの勝率') }}</a></h2>
+<p class="gist">{{ t('右の 3 人は、そのマップで勝率の高いエージェント') }}</p>
+<ul>
+{% for row in board.maps %}<li><a href="{{ url_for('map_page', uuid=row.uuid) }}"><img class="ground" src="{{ media(row.image) }}" alt="" width="456" height="100" loading="lazy"><b class="place">{{ row.name }}</b><span class="atk">{{ t('攻め') }} <b>{{ row.sides.atk }}%</b></span><span class="strong">{% for agent in row.best %}<img src="{{ media(agent.icon) }}" alt="{{ agent.name }}" title="{{ agent.name }} {{ agent.win }}%" width="32" height="32" loading="lazy">{% endfor %}</span></a></li>
+{% endfor %}</ul>
+</section>{% endif %}
+{% if board.bands %}<section class="bands" aria-labelledby="bands-title">
+<h2 id="bands-title">{{ t('ランク帯ごとの真ん中の成績') }}</h2>
+<p class="gist">{{ t('自分の数字がどの帯にあたるかの目安（1 試合の中央値）') }}</p>
+<table>
+<thead><tr><th scope="col">{{ t('ランク') }}</th>{% for stat in board.bands[0].stats %}<th scope="col">{% if stat == 'hs' %}<abbr title="{{ t('ヘッドショット率') }}">HS</abbr>{% else %}{{ {'acs': 'ACS', 'kd': 'K/D', 'kast': 'KAST'}[stat] }}{% endif %}</th>{% endfor %}</tr></thead>
+<tbody>
+{% for row in board.bands %}<tr><th scope="row"><span class="band-icons">{% if row.low.icon %}<img src="{{ media(row.low.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}{% if row.high.icon %}<img src="{{ media(row.high.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}</span><span>{{ row.name }}</span></th>{% for stat in row.stats %}<td>{% if stat == 'kd' %}{{ '%.2f'|format(row[stat]) }}{% else %}{{ row[stat]|round|int }}{% if stat != 'acs' %}%{% endif %}{% endif %}</td>{% endfor %}</tr>
+{% endfor %}</tbody>
+</table>
+<p class="after"><a href="{{ url_for('ranks') }}">{{ t('ランクの分布') }}</a> <a href="{{ url_for('help_page') }}#numbers">{{ t('用語集') }}</a></p>
+</section>{% endif %}
+{% if coming %}<div class="coming">{% include "_home_next.html" %}</div>
+{% elif not desktop %}<div class="coming" data-load="{{ url_for('home_next') }}" data-quiet></div>{% endif %}
 </div>
-</section>
 
-<section class="feature plate" id="app" aria-labelledby="app-title">
-<h2 class="headline" id="app-title">{{ t('PC アプリ') }}</h2>
-<p class="desc">{{ t('Windows 用アプリです。VALORANT をプレイする PC で使うと、サイトにはない機能が使えます。')|phrases }}</p>
-<p class="go"><a class="open" href="{{ url_for('help_page') }}#app">{{ t('できること') }}</a></p>
-<div class="view">
-<div class="view-bar"><b>{{ t('ライブ') }}</b><span>{{ t('ゲームの場面ごとに') }}</span></div>
-<ol class="view-rows flow">
-<li><b>{{ t('メニュー') }}</b><span>{{ t('キューの開始・キャンセル')|phrases }}</span></li>
-<li><b>{{ t('試合が見つかりました') }}</b><span>{{ t('試合が見つかるとタスクバーの点滅や音で通知')|phrases }}</span></li>
-<li><b>{{ t('エージェント選択') }}</b><span>{{ t('構成と勝率を見てピック・確定')|phrases }}</span></li>
-<li><b>{{ t('対戦中') }}</b><span>{{ t('全員のエージェントとランク')|phrases }}</span></li>
-</ol>
-</div>
-<p class="aside">{{ t('ゲーム本体には一切触れません。オーバーレイもキー入力もなく、ゲームより低い優先度で動作します。')|phrases }}</p>
+<nav class="index" aria-labelledby="index-title">
+<h2 id="index-title">{{ t('すべてのページ') }}</h2>
+<section><h3>{{ t('プレイヤー') }}</h3><ul>
+{{ go('leaderboard', t('ランキング'), t('地域別の上位プレイヤー')) }}
+{{ go('compare', t('プレイヤー比較'), t('2 人の戦績を並べて比較')) }}
+{{ go('survey_page', t('プレイスタイル診断'), t('向いている役割と 7 日間の練習')) }}
+{{ go('ranks', t('ランクの分布'), t('ランク別の人数比と上位 %')) }}
+</ul></section>
+<section><h3>{{ t('ゲームのデータ') }}</h3><ul>
+{{ go('agents', t('エージェント'), t('アビリティと役割')) }}
+{{ go('agent_stats', t('ピック率と勝率'), t('エージェント別のピック率と勝率')) }}
+{{ go('maps', t('マップ'), t('コールアウト・攻守の勝率・強い構成')) }}
+{{ go('weapons', t('武器'), t('ダメージ・確殺数・TTK')) }}
+</ul></section>
+<section><h3>{{ t('ツール') }}</h3><ul>
+{{ go('crosshair', t('クロスヘア'), t('プレビュー・作成・定番コード')) }}
+{{ go('sensitivity', t('感度変換'), t('他ゲームからの変換と振り向き距離')) }}
+{{ go('economy_page', t('経済計算'), t('試合中の経済の目安')) }}
+{{ go('queue_settings', t('マップとパーティー'), t('マッププールとランク差の制限')) }}
+</ul></section>
+<section><h3>{{ t('いまのゲーム') }}</h3><ul>
+{{ go('servers', t('サーバーの混雑状況'), t('時間帯別の混雑と待ち時間の目安')) }}
+{{ go('shop', t('ストア'), t('販売中のバンドル')) }}
+{{ go('esports', t('eスポーツ'), t('大会の日程・結果・ライブスコア')) }}
+{{ go('news', t('ニュース'), t('パッチノートと公式ニュース')) }}
+</ul></section>
+</nav>
+<section class="pc-app plate" id="app" aria-labelledby="app-title">
+<h2 id="app-title">{{ t('PC アプリ') }}</h2>
+<div><p>{{ t('Windows 用アプリです。VALORANT をプレイする PC で使うと、サイトにはない機能が使えます。')|phrases }}</p>
+<p class="meta">{{ t('ゲーム本体には一切触れません。オーバーレイもキー入力もなく、ゲームより低い優先度で動作します。')|phrases }}</p></div>
+<ul><li><b>{{ t('試合が見つかりました') }}</b> {{ t('タスクバーの点滅や音で通知') }}</li><li><b>{{ t('エージェント選択') }}</b> {{ t('構成と勝率を見てピック・確定') }}</li><li><b>{{ t('対戦中') }}</b> {{ t('全員のエージェントとランク') }}</li></ul>
+<p><a class="open" href="{{ url_for('help_page') }}#app">{{ t('できること') }}</a></p>
 </section>
-
-<section class="feature band" id="game" aria-labelledby="data-title">
-<h2 class="headline" id="data-title">{{ t('ゲームのデータ') }}</h2>
-<p class="desc">{{ t('ピック率と勝率、マップのコールアウトと攻守の勝率、武器のダメージと TTK。')|phrases }}</p>
-<p class="go"><a class="open" href="{{ url_for('agents') }}">{{ t('エージェント') }}</a>{{ chev(url_for('agent_stats'), t('ピック率と勝率')) }}</p>
-<ul class="tool-grid tiles">
-<li><a href="{{ url_for('agents') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4.5 4.2-7 8-7s7 2.5 8 7"/></svg><strong>{{ t('エージェント') }}</strong><small>{{ t('アビリティと役割') }}</small></a></li>
-<li><a href="{{ url_for('agent_stats') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.7-3.8 3-6 6-6 1.5 0 2.8.5 3.8 1.5"/><path d="M15 20v-4M18 20v-7M21 20v-2"/></svg><strong>{{ t('ピック率と勝率') }}</strong><small>{{ t('エージェント別のピック率と勝率') }}</small></a></li>
-<li><a href="{{ url_for('maps') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg><strong>{{ t('マップ') }}</strong><small>{{ t('コールアウト・攻守の勝率・強い構成') }}</small></a></li>
-<li><a href="{{ url_for('weapons') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h15l3 2v2H9l-1.5 5H4l1.5-5H3z"/><path d="M12 13v2"/></svg><strong>{{ t('武器') }}</strong><small>{{ t('ダメージ・確殺数・TTK') }}</small></a></li>
-</ul>
-</section>
-
-<section class="feature" id="more" aria-labelledby="more-title">
-<h2 class="headline" id="more-title">{{ t('その他の機能') }}</h2>
-<p class="go"><a class="open" href="{{ url_for('tools') }}">{{ t('すべてのツール') }}</a></p>
-<div class="view">
-<ol class="view-rows links-rows">
-<li><a href="{{ url_for('survey_page') }}"><b>{{ t('プレイスタイル診断') }}</b><span>{{ t('向いている役割と伸ばすところ') }}</span></a></li>
-<li><a href="{{ url_for('leaderboard') }}"><b>{{ t('ランキング') }}</b><span>{{ t('地域別の上位プレイヤー') }}</span></a></li>
-<li><a href="{{ url_for('compare') }}"><b>{{ t('プレイヤー比較') }}</b><span>{{ t('2 人の戦績を並べて比較') }}</span></a></li>
-<li><a href="{{ url_for('servers') }}"><b>{{ t('サーバーの混雑状況') }}</b><span>{{ t('時間帯別の混雑と待ち時間の目安') }}</span></a></li>
-<li><a href="{{ url_for('queue_settings') }}"><b>{{ t('マップとパーティー') }}</b><span>{{ t('マッププールとランク差の制限') }}</span></a></li>
-<li><a href="{{ url_for('shop') }}"><b>{{ t('ストア') }}</b><span>{{ t('販売中のバンドル') }}</span></a></li>
-<li><a href="{{ url_for('crosshair') }}"><b>{{ t('クロスヘア') }}</b><span>{{ t('プレビュー・作成・定番コード') }}</span></a></li>
-<li><a href="{{ url_for('sensitivity') }}"><b>{{ t('感度変換') }}</b><span>{{ t('他ゲームからの変換と振り向き距離') }}</span></a></li>
-<li><a href="{{ url_for('economy_page') }}"><b>{{ t('経済計算') }}</b><span>{{ t('試合中の経済の目安') }}</span></a></li>
-<li><a href="{{ url_for('news') }}"><b>{{ t('ニュース') }}</b><span>{{ t('パッチノートと公式ニュース') }}</span></a></li>
-<li><a href="{{ url_for('esports') }}"><b>{{ t('eスポーツ') }}</b><span>{{ t('大会の日程・結果・ライブスコア') }}</span></a></li>
-</ol>
-</div>
-<p class="aside china-link"><a href="{{ url_for('tools') }}#china">{{ t('中国大陸版（無畏契約）について') }}</a></p>
-</section>
+<p class="china-link plate"><a href="{{ url_for('tools') }}#china">{{ t('中国大陸版（無畏契約）について') }}</a></p>
 <template id="person"><li><a class="person"><img class="prank" alt="" width="24" height="24" hidden><span class="pname"></span><span class="ptag"></span></a></li></template>
 {% endblock %}

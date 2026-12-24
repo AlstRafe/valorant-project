@@ -686,7 +686,7 @@ def open_window(page: str, mini: bool = False) -> bool:
             height=size[1],
             min_size=(260, 180) if mini else SMALLEST,
             on_top=mini,
-            background_color="#fbfbfa" if light_windows() else "#0f0f10",
+            background_color="#f1eee6" if light_windows() else "#0e1722",
             text_select=True,
         )
     except Exception as error:  # ウィンドウが閉じる途中など
@@ -1031,7 +1031,7 @@ def window(url: str, folder: Path, close_after: float = 0, minimized: bool = Fal
         maximized=start["maximized"] and not minimized,
         minimized=minimized,
         min_size=SMALLEST,
-        background_color="#fbfbfa" if light_windows() else "#0f0f10",  # サイトの地の色
+        background_color="#f1eee6" if light_windows() else "#0e1722",  # サイトの地の色
         text_select=True,
     )
     remember(shown, folder)

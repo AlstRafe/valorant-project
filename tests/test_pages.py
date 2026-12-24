@@ -40,7 +40,11 @@ class PagesTest(unittest.TestCase):
         self.assertIn('id="theme"', text)
 
     def test_every_language(self):
-        for lang, words in {"ko": "플레이어 검색", "en-GB": "Find a player", "zh-TW": "搜尋玩家"}.items():
+        for lang, words in {
+            "ko": "Riot ID로 전적 보기",
+            "en-GB": "Look up a Riot ID",
+            "zh-TW": "用 Riot ID 查戰績",
+        }.items():
             with self.subTest(lang=lang):
                 text = self.get("/", lang=lang).get_data(as_text=True)
                 self.assertIn(f'<html lang="{lang}">', text)
@@ -356,7 +360,7 @@ class PagesTest(unittest.TestCase):
     def test_a_player_page_in_depth(self):
         text = self.get("/p/Tester/JP1?full=1").get_data(as_text=True)
         self.assertIn("Tier 22 まであと 58 RR · 平均 +18 で約 4 勝", text)  # 100 のうち 42 RR
-        self.assertIn('<path class="line" d="M14.0,93.3 L786.0,56.7"/>', text)  # RR の推移: コンペティティブ 2 試合
+        self.assertIn('<path class="line" d="M14.0,119.3 L346.0,70.7"/>', text)  # RR の推移: コンペティティブ 2 試合
         self.assertIn("+3 RR", text)  # +18 - 15
         self.assertIn("<dd>59%", text)  # ラウンドごとの試合での KAST
         self.assertIn("<dt>ファーストキル</dt><dd>13", text)

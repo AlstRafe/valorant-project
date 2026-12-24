@@ -117,8 +117,8 @@ def match(pick, match_id: str, started: float, place: dict, agents: dict, weapon
         person["team_id"] = my_team if number < 5 else their_team
         person["tier"] = tier if number == 0 else max(3, min(27, tier + pick.randint(-2, 2)))
         person["level"] = 120 if number == 0 else pick.randint(24, 420)
-        person["weight"] = 1.15 if number == 0 else max(0.55, pick.gauss(1.0, 0.22))
-        person["aim"] = 0.5 if number == 0 else pick.uniform(0.3, 0.65)  # キルのうちヘッドショットの数
+        person["weight"] = 0.92 if number == 0 else max(0.55, pick.gauss(1.0, 0.22))
+        person["aim"] = 0.34 if number == 0 else pick.uniform(0.3, 0.65)  # キルのうちヘッドショットの数
     for side in (people[:5], people[5:]):  # 1 チームに違うエージェント 5 人
         taken = {person["agent"] for person in side if "agent" in person}
         free = [name for name in sorted(agents) if name not in taken]
