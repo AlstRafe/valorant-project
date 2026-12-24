@@ -5,14 +5,21 @@
 ``competitivetiers/<uuid>/<tier>/smallicon.png``）なので、このルートでほかのものは取れない。
 
 ニュースとeスポーツの絵（Riot のニュースサイト、チームのロゴ）も同じように、OUTSIDE にある少数のアドレスから、
-それぞれ決まった形のパスだけを取る（``outside``、/pic/ で配る）。"""
+それぞれ決まった形のパスだけを取る（``outside``、/pic/ で配る）。
+
+元の絵は大きい（エージェントの顔は 1024 × 1024 の PNG で 1 枚 400 KB ほど）ので、ページは出す大きさに合った幅の
+WebP を頼む（``small``、1 枚 5 KB ほど）。"""
 
 from __future__ import annotations
 
+import contextlib
+import importlib.util
 import os
 import re
+import sys
 import threading
 import time
+from collections import deque
 from pathlib import Path
 
 from valtracker import content, net
@@ -25,6 +32,12 @@ PNG = b"\x89PNG\r\n\x1a\n"
 MAX_BYTES = 4 * 1024 * 1024
 #: 軽くした絵（light）の高さ（px）。
 LIGHT_HEIGHT = 900
+#: 配る絵の幅（px、small）。これ以外の幅は頼めない（ディスクに際限なく作らせない）。
+WIDTHS = (64, 128, 256, 640, 1024)
+#: 出す大きさ（CSS の px）の何倍の絵を頼むか: スマホの画面は 1 px を 2〜3 点で描く。
+SHARPNESS = 2.5
+#: 待っている「小さくする仕事」はここまで（あふれた分は、次に頼まれたときに）。
+WAITING = 400
 #: /pic/<key>/<path>: 取りに行くアドレス（小さい絵を頼むための付け足しも含む）と、そこで頼むパスの形。
 OUTSIDE = {
     "rgpub": (
@@ -66,6 +79,41 @@ def outside_path(url) -> str | None:
     return None
 
 
+def _shrink(whole: Path, target: Path, width: int, height: int, trim: bool = False) -> bool:
+    """``whole`` を ``width`` × ``height`` に収まる WebP にして ``target`` に置く（元より大きくはしない）。
+    ``trim``: まわりの透明な余白を落とす。"""
+    from PIL import Image
+
+    try:
+        with Image.open(whole) as picture:
+            alpha = picture.mode in ("RGBA", "LA", "PA") or "transparency" in picture.info
+            small = picture.convert("RGBA" if alpha else "RGB")
+        box = small.getbbox() if trim else None
+        if box:
+            small = small.crop(box)
+        small.thumbnail((width, height), Image.Resampling.LANCZOS)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        temporary = target.with_suffix(f".{os.getpid()}.tmp")
+        small.save(temporary, "WEBP", quality=82, method=4)
+        temporary.replace(target)
+    except (OSError, ValueError, SyntaxError, Image.DecompressionBombError) as error:
+        print(f"VAL Tracker: {whole.name} を小さくできませんでした: {error!r}", flush=True)
+        return False
+    return True
+
+
+def _step_back() -> None:
+    """このスレッドだけ優先度を下げる（スレッド 1 本ずつ下げられるのは Linux。ほかでは何もしない）。"""
+    if sys.platform == "linux":
+        with contextlib.suppress(OSError):
+            os.setpriority(os.PRIO_PROCESS, threading.get_native_id(), 10)
+
+
+def width_for(shown: float) -> int:
+    """``shown`` px（CSS）の幅で出す絵に頼む幅（WIDTHS のどれか）。"""
+    return next((width for width in WIDTHS if width >= shown * SHARPNESS), WIDTHS[-1])
+
+
 #: 取れなかった絵はこの間もう頼まない。
 MISS_SECONDS = 600
 
@@ -77,6 +125,12 @@ class Media:
         self._locks: dict[str, threading.Lock] = {}
         self._guard = threading.Lock()
         self._missed: dict[str, float] = {}
+        #: Pillow はサーバーにはある（NewsBridge が使う）。PC アプリには無く、絵は手元のディスクから元のまま出す。
+        self.can_shrink = importlib.util.find_spec("PIL") is not None
+        self._jobs: deque[tuple[Path, Path, int]] = deque()
+        self._asked: set[Path] = set()  # 待っている・作っている・作れなかったもの
+        self._work = threading.Condition()
+        self._worker: threading.Thread | None = None
 
     def file(self, path: str) -> Path | None:
         """ディスクの絵。まだ無ければ先に取る。無ければ None。"""
@@ -91,25 +145,51 @@ class Media:
         if whole is None:
             return None
         target = self.folder / "light" / path.replace(".png", ".webp")
-        if target.is_file():
+        if target.is_file() or (self.can_shrink and _shrink(whole, target, LIGHT_HEIGHT * 2, LIGHT_HEIGHT, trim=True)):
             return target
-        try:
-            from PIL import Image
-        except ImportError:
-            return whole
-        try:
-            with Image.open(whole) as picture:
-                box = picture.getbbox()  # まわりの透明な余白を落とす
-                small = picture.convert("RGBA").crop(box) if box else picture.convert("RGBA")
-                small.thumbnail((LIGHT_HEIGHT * 2, LIGHT_HEIGHT))
-                target.parent.mkdir(parents=True, exist_ok=True)
-                temporary = target.with_suffix(f".{os.getpid()}.tmp")
-                small.save(temporary, "WEBP", quality=82, method=4)
-            temporary.replace(target)
-        except (OSError, ValueError, Image.DecompressionBombError) as error:
-            print(f"VAL Tracker: {path} を小さくできませんでした: {error!r}", flush=True)
-            return whole
-        return target
+        return whole
+
+    def sized(self, shown: float) -> dict[str, int]:
+        """``shown`` px の幅で出す絵のアドレス（url_for）に足す幅。小さくできない所では何も足さない（元の絵）。"""
+        return {"width": width_for(shown)} if shown and self.can_shrink else {}
+
+    def small(self, whole: Path, width: int) -> tuple[Path, bool]:
+        """ディスクの絵 ``whole`` を幅 ``width`` までの WebP にしたものと、それが最後の答えか。
+        まだ無ければ裏で 1 枚ずつ作り、できるまでは元の絵で答える（False: 長く残させない）: 1 枚に 0.3 秒ほどかかる
+        サーバーで、30 枚のページを最初に開いた人を待たせない。"""
+        place = self.folder / "small" / str(width) / whole.relative_to(self.folder)
+        target = place.with_name(place.name + ".webp")
+        if target.is_file():
+            return target, True
+        if not self.can_shrink:
+            return whole, True
+        with self._work:
+            if target not in self._asked and len(self._jobs) < WAITING:
+                self._asked.add(target)
+                self._jobs.append((whole, target, width))
+                if self._worker is None:
+                    self._worker = threading.Thread(target=self._shrink_all, name="val-pictures", daemon=True)
+                    self._worker.start()
+        return whole, False
+
+    def _shrink_all(self) -> None:
+        """待っている絵を 1 枚ずつ小さくする（無くなったら終わる）。ページを開いている人を先にする。"""
+        _step_back()
+        while True:
+            with self._work:
+                if not self._jobs:
+                    self._worker = None
+                    self._work.notify_all()
+                    return
+                whole, target, width = self._jobs.popleft()
+            if _shrink(whole, target, width, width * 4):
+                with self._work:  # できたものはファイルで分かる。作れなかったものだけ覚えて、二度と試さない
+                    self._asked.discard(target)
+
+    def settle(self, seconds: float = 30.0) -> bool:
+        """待っている絵がすべて済むまで待つ（テスト用）。"""
+        with self._work:
+            return self._work.wait_for(lambda: self._worker is None, seconds)
 
     def outside(self, path: str) -> Path | None:
         """ニュース・eスポーツの絵（OUTSIDE の ``<key>/<path>``）。まだ無ければ先に取る。"""

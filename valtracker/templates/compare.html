@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% macro cell(row, value) -%}
-{% if row.kind == 'rank' %}{% if value and value.tier %}<span class="rank-cell">{% if value.icon %}<img src="{{ media(value.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ value.name }}</span></span>{% else %}—{% endif %}
-{%- elif row.kind == 'agents' %}{% if value %}<span class="agent-list">{% for agent in value %}<span title="{{ t('{games} 試合', games='{:,}'.format(agent.games)) }}">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="24" height="24" loading="lazy">{% endif %}{{ agent.name }}</span>{% endfor %}</span>{% else %}—{% endif %}
+{% if row.kind == 'rank' %}{% if value and value.tier %}<span class="rank-cell">{% if value.icon %}<img src="{{ media(value.icon, 28) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ value.name }}</span></span>{% else %}—{% endif %}
+{%- elif row.kind == 'agents' %}{% if value %}<span class="agent-list">{% for agent in value %}<span title="{{ t('{games} 試合', games='{:,}'.format(agent.games)) }}">{% if agent.icon %}<img src="{{ media(agent.icon, 24) }}" alt="" width="24" height="24" loading="lazy">{% endif %}{{ agent.name }}</span>{% endfor %}</span>{% else %}—{% endif %}
 {%- elif value is none %}—{% elif row.signed %}{{ '%+d'|format(value) }}{% else %}{{ value }}{{ row.unit }}{% endif %}
 {%- endmacro %}
 {% block title %}{% if rows %}{{ sides|map(attribute='asked')|join(' vs ') }} · {% endif %}{{ t('プレイヤー比較') }} · {{ site_name }}{% endblock %}
@@ -29,7 +29,7 @@
 {% for side in sides %}{% if side.problem %}<p class="problem" id="problem-{{ loop.index }}" role="alert">{{ side.asked }}: {{ side.problem }}</p>{% endif %}{% endfor %}
 {% if rows %}
 <ul class="compare-who">
-{% for side in sides %}<li><a href="{{ url_for('player', name=side.found.name, tag=side.found.tag, span=span or None) }}">{% if side.found.card %}<img src="{{ media('https://media.valorant-api.com/playercards/' ~ side.found.card ~ '/smallart.png') }}" alt="" width="48" height="48" loading="lazy">{% endif %}<span><strong>{{ side.found.name }}<span class="tag">#{{ side.found.tag }}</span></strong><small>{{ t('{count} 項目で優勢', count=wins[loop.index0]) }}</small></span></a></li>
+{% for side in sides %}<li><a href="{{ url_for('player', name=side.found.name, tag=side.found.tag, span=span or None) }}">{% if side.found.card %}<img src="{{ media('https://media.valorant-api.com/playercards/' ~ side.found.card ~ '/smallart.png', 48) }}" alt="" width="48" height="48" loading="lazy">{% endif %}<span><strong>{{ side.found.name }}<span class="tag">#{{ side.found.tag }}</span></strong><small>{{ t('{count} 項目で優勢', count=wins[loop.index0]) }}</small></span></a></li>
 {% endfor %}</ul>
 <div class="table-wrap"><table class="board plain versus-two">
 <caption class="sr">{{ t('{names} の比較', names=sides|map(attribute='asked')|join(' · ')) }}</caption>

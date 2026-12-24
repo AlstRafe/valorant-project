@@ -2,7 +2,7 @@
 {% if comps %}
 <ol class="comps">
 {% for comp in comps %}<li>
-<span class="comp-agents">{% for agent in comp.agents %}<a href="{{ url_for('agent', uuid=agent.uuid) }}" title="{{ agent.name }}">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="{{ agent.name }}" width="36" height="36" loading="lazy">{% else %}{{ agent.name }}{% endif %}</a>{% endfor %}</span>
+<span class="comp-agents">{% for agent in comp.agents %}<a href="{{ url_for('agent', uuid=agent.uuid) }}" title="{{ agent.name }}">{% if agent.icon %}<img src="{{ media(agent.icon, 36) }}" alt="{{ agent.name }}" width="36" height="36" loading="lazy">{% else %}{{ agent.name }}{% endif %}</a>{% endfor %}</span>
 <span class="comp-numbers">{% if comp.few %}<strong>—</strong>{% else %}<strong class="{{ 'win' if comp.win >= 50 else 'loss' }}">{{ comp.win }}%</strong>{% endif %}<small>{{ t('{count} 試合', count='{:,}'.format(comp.games)) }}</small></span>
 </li>
 {% endfor %}</ol>

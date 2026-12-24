@@ -101,7 +101,7 @@ class PagesTest(unittest.TestCase):
         text = self.page("/p/Tester/JP1?full=1")
         self.assertIn("キルとデスの場所", text)
         self.assertIn('<details class="heat-panel" name="heat-map" open>', text)
-        self.assertIn("/media/maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/displayicon.png", text)
+        self.assertRegex(text, r"/media/(\d+/)?maps/7eaecc1b-4337-bbf6-6ab9-04b8f06b3319/displayicon\.png")
         self.assertGreater(text.count('<circle cx="'), 5)
         self.assertIn('<th scope="row">A ツリー</th>', text, "where the player died, by name")
         self.assertIn("A ツリーでデスが多い", text)

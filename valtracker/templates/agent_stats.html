@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{{ t('ピック率と勝率') }} · {{ t('エージェント') }} · {{ site_name }}{% endblock %}
+{% block title %}{% for item in maps if item.key == map %}{{ item.name }} · {% endfor %}{% for item in bands if item.key == band %}{{ item.name }} · {% endfor %}{{ t('ピック率と勝率') }} · {{ t('エージェント') }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('エージェント別のピック率と勝率（当サイト集計）。') }}{% endblock %}
 {% block main %}
 <section class="hero">
@@ -37,7 +37,7 @@
 <thead><tr><th scope="col">{{ t('エージェント', one=True) }}</th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>
 <tbody>
 {% for row in rows %}<tr{% if row.few %} class="few"{% endif %}>
-<th scope="row"><a class="agent-cell" href="{{ url_for('agent', uuid=row.uuid) }}">{% if row.icon %}<img src="{{ media(row.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ row.name }}<small>{{ row.role }}</small></span></a></th>
+<th scope="row"><a class="agent-cell" href="{{ url_for('agent', uuid=row.uuid) }}">{% if row.icon %}<img src="{{ media(row.icon, 28) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span>{{ row.name }}<small>{{ row.role }}</small></span></a></th>
 <td><svg class="share-bar" viewBox="0 0 100 6" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="6" rx="3" class="back"/><rect width="{{ (100 * row.pick / top_pick)|round(1) if top_pick else 0 }}" height="6" rx="3"/></svg><strong>{{ row.pick }}%</strong></td>
 <td>{% if row.few %}—{% else %}<strong class="{{ 'win' if row.win >= 50 else 'loss' }}">{{ row.win }}%</strong>{% endif %}</td>
 <td>{{ row.picks }}</td>

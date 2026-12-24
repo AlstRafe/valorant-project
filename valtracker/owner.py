@@ -511,7 +511,9 @@ def register(app: Flask) -> None:
         else:
             _last_match(found)  # 別のページを開いている間にプレイした試合は、あとで /live からリンクする
             told = live_page.state(found, current_app.config["VAL_CONTENT"], g.lang)
-            told["icons"] = [url_for("media", path=media_path(url)) for url in told["icons"] if media_path(url)]
+            # エージェント選択の四角（live.html）と同じ大きさ: 同じアドレスでないと、先に取っておく意味が無い
+            size = current_app.config["VAL_MEDIA"].sized(48)
+            told["icons"] = [url_for("media", path=media_path(url), **size) for url in told["icons"] if media_path(url)]
             answer = jsonify(told | {"problem": ""})
         answer.headers["Cache-Control"] = "no-store"
         return answer

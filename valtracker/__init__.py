@@ -188,14 +188,16 @@ def create_app(
                 versions[name] = "0"
         return url_for("static", filename=name, v=versions[name], _external=external)
 
-    def media(url) -> str:
+    def media(url, shown: float) -> str:
+        """ゲームの絵の、こちらのアドレス（ほかのものは ""）。``shown``: ページでの幅（CSS の px）。それに合う
+        軽い絵になる: エージェントの顔の元の絵は 1 枚 400 KB ほどあり、一覧だけで 12 MB になっていた。"""
         path = content.media_path(url)
-        return url_for("media", path=path) if path else ""
+        return url_for("media", path=path, **app.config["VAL_MEDIA"].sized(shown)) if path else ""
 
-    def picture(url) -> str:
+    def picture(url, shown: float) -> str:
         """/pic/ 経由のニュース・eスポーツの絵（media.OUTSIDE）。ほかのアドレスは ""。"""
         path = outside_path(url)
-        return url_for("picture", path=path) if path else ""
+        return url_for("picture", path=path, **app.config["VAL_MEDIA"].sized(shown)) if path else ""
 
     app.add_template_filter(content.plain, "plain")
     app.add_template_filter(i18n.phrases, "phrases")

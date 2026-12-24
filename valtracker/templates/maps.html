@@ -20,7 +20,7 @@
 <ul class="map-grid">
 {% for card in cards %}
 <li><a href="{{ url_for('map_page', uuid=card.uuid, queue=queue if queue != 'competitive' else None) }}">
-{% if card.image %}<img src="{{ media(card.image) }}" alt="" width="452" height="128" loading="lazy">{% endif %}
+{% if card.image %}<img src="{{ media(card.image, 452) }}" alt="" width="452" height="128" loading="lazy">{% endif %}
 <span class="map-name"><strong>{{ card.name }}</strong>{% if card.pool %}<span class="badge">{{ t('プール') }}</span>{% endif %}</span>
 <small>{{ card.sites }}{% if card.sides %} · {{ t('攻撃側 {atk}%', atk=card.sides.atk) }}{% endif %}{% if card.games %} · {{ t('{count} 試合', count='{:,}'.format(card.games)) }}{% endif %}</small>
 </a></li>

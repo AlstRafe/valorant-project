@@ -21,7 +21,8 @@ python -m unittest discover -s tests
 - 所持品（`/val/collection`、持ち主だけ）は、設定に Riot の `ssid` クッキーを一度貼ると見られる（手順は設定ページ。仕組みは [DESIGN.md](docs/DESIGN.md#riot-のログイン段階2valtrackerriotpy)）
 - Riot のアカウントは 8 個まで連携でき、ホーム・ショップ・所持品などの上のチップか設定で切り替える（PC アプリも同じ。
   ライブだけはいつも Riot クライアントのアカウント）
-- エージェントやマップの名前と絵は valorant-api.com から取り、`instance/` にためて自分のアドレスで出す（外部の読み込みはしない）
+- エージェントやマップの名前と絵は valorant-api.com から取り、`instance/` にためて自分のアドレスで出す（外部の読み込みはしない）。
+  サーバーに Pillow があれば、出す大きさに合わせた軽い WebP にして配る
 
 ## PC アプリ（Windows）
 

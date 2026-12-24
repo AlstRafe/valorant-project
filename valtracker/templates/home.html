@@ -59,7 +59,7 @@
 <table>
 <thead><tr><th scope="col" colspan="2" class="sr-head"><span class="sr">{{ t('エージェント') }}</span></th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th></tr></thead>
 <tbody>
-{% for row in board.agents.rows %}<tr><td><img src="{{ media(row.icon) }}" alt="" width="36" height="36"></td><th scope="row"><a href="{{ url_for('agent', uuid=row.uuid) }}">{{ row.name }}</a></th><td><svg class="share" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="{{ (100 - 100 * row.pick / board.agents.top_pick)|round(1) }}" width="{{ (100 * row.pick / board.agents.top_pick)|round(1) }}" height="8"/></svg><span>{{ row.pick }}%</span></td><td><b>{{ row.win }}%</b></td></tr>
+{% for row in board.agents.rows %}<tr><td><img src="{{ media(row.icon, 36) }}" alt="" width="36" height="36"></td><th scope="row"><a href="{{ url_for('agent', uuid=row.uuid) }}">{{ row.name }}</a></th><td><svg class="share" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect x="{{ (100 - 100 * row.pick / board.agents.top_pick)|round(1) }}" width="{{ (100 * row.pick / board.agents.top_pick)|round(1) }}" height="8"/></svg><span>{{ row.pick }}%</span></td><td><b>{{ row.win }}%</b></td></tr>
 {% endfor %}</tbody>
 </table>
 </section>{% endif %}
@@ -82,7 +82,7 @@
 <h2 id="maps-title"><a href="{{ url_for('maps') }}">{{ t('マップごとの攻めの勝率') }}</a></h2>
 <p class="gist">{{ t('右は、そのマップで勝率の高いエージェント') }}</p>
 <ul>
-{% for row in board.maps %}<li><a href="{{ url_for('map_page', uuid=row.uuid) }}"><img class="ground" src="{{ media(row.image) }}" alt="" width="456" height="100" loading="lazy"><b class="place">{{ row.name }}</b><span class="atk">{{ t('攻め') }} <b>{{ row.sides.atk }}%</b></span><span class="strong">{% for agent in row.best %}<img src="{{ media(agent.icon) }}" alt="{{ agent.name }}" title="{{ agent.name }} {{ agent.win }}%" width="32" height="32" loading="lazy">{% endfor %}</span></a></li>
+{% for row in board.maps %}<li><a href="{{ url_for('map_page', uuid=row.uuid) }}"><img class="ground" src="{{ media(row.image, 456) }}" alt="" width="456" height="100" loading="lazy"><b class="place">{{ row.name }}</b><span class="atk">{{ t('攻め') }} <b>{{ row.sides.atk }}%</b></span><span class="strong">{% for agent in row.best %}<img src="{{ media(agent.icon, 32) }}" alt="{{ agent.name }}" title="{{ agent.name }} {{ agent.win }}%" width="32" height="32" loading="lazy">{% endfor %}</span></a></li>
 {% endfor %}</ul>
 </section>{% endif %}
 {% if board.bands %}<section class="bands" aria-labelledby="bands-title">
@@ -91,7 +91,7 @@
 <table>
 <thead><tr><th scope="col">{{ t('ランク') }}</th>{% for stat in board.bands[0].stats %}<th scope="col">{% if stat == 'hs' %}<abbr title="{{ t('ヘッドショット率') }}">HS</abbr>{% else %}{{ {'acs': 'ACS', 'kd': 'K/D', 'kast': 'KAST'}[stat] }}{% endif %}</th>{% endfor %}</tr></thead>
 <tbody>
-{% for row in board.bands %}<tr><th scope="row"><span class="band-icons">{% if row.low.icon %}<img src="{{ media(row.low.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}{% if row.high.icon %}<img src="{{ media(row.high.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}</span><span>{{ row.name }}</span></th>{% for stat in row.stats %}<td>{% if stat == 'kd' %}{{ '%.2f'|format(row[stat]) }}{% else %}{{ row[stat]|round|int }}{% if stat != 'acs' %}%{% endif %}{% endif %}</td>{% endfor %}</tr>
+{% for row in board.bands %}<tr><th scope="row"><span class="band-icons">{% if row.low.icon %}<img src="{{ media(row.low.icon, 28) }}" alt="" width="28" height="28" loading="lazy">{% endif %}{% if row.high.icon %}<img src="{{ media(row.high.icon, 28) }}" alt="" width="28" height="28" loading="lazy">{% endif %}</span><span>{{ row.name }}</span></th>{% for stat in row.stats %}<td>{% if stat == 'kd' %}{{ '%.2f'|format(row[stat]) }}{% else %}{{ row[stat]|round|int }}{% if stat != 'acs' %}%{% endif %}{% endif %}</td>{% endfor %}</tr>
 {% endfor %}</tbody>
 </table>
 <p class="after"><a href="{{ url_for('ranks') }}">{{ t('ランクの分布') }}</a> <a href="{{ url_for('help_page') }}#numbers">{{ t('用語集') }}</a></p>

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% macro person(row) -%}
 <li class="seat{% if row.me %} me{% endif %}{% if row.state %} {{ row.state }}{% endif %}">
-{% if row.agent_icon %}<img src="{{ media(row.agent_icon) }}" alt="" width="40" height="40">{% elif row.card %}<img src="{{ media(row.card) }}" alt="" width="40" height="40">{% else %}<span class="no-agent" aria-hidden="true">?</span>{% endif %}
+{% if row.agent_icon %}<img src="{{ media(row.agent_icon, 40) }}" alt="" width="40" height="40">{% elif row.card %}<img src="{{ media(row.card, 40) }}" alt="" width="40" height="40">{% else %}<span class="no-agent" aria-hidden="true">?</span>{% endif %}
 <span class="seat-text">
 <strong>{% if row.name %}<a href="{{ url_for('player', name=row.name, tag=row.tag) }}">{{ row.name }}<span class="tag">#{{ row.tag }}</span></a>{% elif row.me %}{{ t('あなた') }}{% else %}<span class="hidden-name">{{ t('非公開') }}</span>{% endif %}{% if row.owner %} <span class="badge">{{ t('リーダー') }}</span>{% endif %}{% if row.party and phase != 'menus' %}{% set said = t('パーティーの可能性 {number}（過去の試合で同じパーティー）', number=row.party) if row.party_guess else t('パーティー {number}', number=row.party) %} <span class="party p{{ (row.party - 1) % 5 + 1 }}{% if row.party_guess %} guess{% endif %}" title="{{ said }}"><span aria-hidden="true">{{ row.party }}</span><span class="sr">{{ said }}</span></span>{% endif %}</strong>
 {%- set parts = [] -%}
@@ -12,7 +12,7 @@
 {% if row.record %}<small class="seat-record">{{ t('今アクト {wins} 勝 / {games} 試合（{rate}%）', wins=row.record.wins, games=row.record.games, rate=row.record.win_rate) }}</small>{% endif %}
 </span>
 {% if row.rank or row.act_peak or row.peak %}<span class="seat-ranks">
-{% for label, rank in ((t('現在'), row.rank), (t('今アクト最高'), row.act_peak), (t('通算最高'), row.peak)) if rank %}<span class="seat-rank">{% if row.act_peak or row.peak %}<span class="rank-label">{{ label }}</span>{% endif %}{% if rank.icon %}<img src="{{ media(rank.icon) }}" alt="" width="28" height="28">{% endif %}<span class="rank-words"><span>{{ rank.name }}</span>{% if rank.rr is defined and rank.rr is not none %} <span>{{ rank.rr }} RR</span>{% endif %}</span></span>{% endfor %}
+{% for label, rank in ((t('現在'), row.rank), (t('今アクト最高'), row.act_peak), (t('通算最高'), row.peak)) if rank %}<span class="seat-rank">{% if row.act_peak or row.peak %}<span class="rank-label">{{ label }}</span>{% endif %}{% if rank.icon %}<img src="{{ media(rank.icon, 28) }}" alt="" width="28" height="28">{% endif %}<span class="rank-words"><span>{{ rank.name }}</span>{% if rank.rr is defined and rank.rr is not none %} <span>{{ rank.rr }} RR</span>{% endif %}</span></span>{% endfor %}
 </span>{% endif %}
 </li>
 {%- endmacro %}
@@ -29,7 +29,7 @@
     close together, nothing explained that the owner has read before: that is on the page while the game is closed
     and in the menus) #}
 {% set playing = phase in ('pregame', 'ingame') %}
-<div{% if playing %} class="live-wide"{% endif %} data-refresh="{{ every or 20 }}"{% if desktop %} data-push="{{ url_for('live_next') }}" data-push-version="{{ push_version }}"{% endif %} data-live-phase="{{ live_state.phase if live_state else '' }}" data-live-words="{{ live_state.words if live_state else '' }}"{% if warm %} data-warm="{% for url in warm %}{{ media(url) }}{% if not loop.last %} {% endif %}{% endfor %}"{% endif %}>
+<div{% if playing %} class="live-wide"{% endif %} data-refresh="{{ every or 20 }}"{% if desktop %} data-push="{{ url_for('live_next') }}" data-push-version="{{ push_version }}"{% endif %} data-live-phase="{{ live_state.phase if live_state else '' }}" data-live-words="{{ live_state.words if live_state else '' }}"{% if warm %} data-warm="{% for url in warm %}{{ media(url, 48) }}{% if not loop.last %} {% endif %}{% endfor %}"{% endif %}>
 <section class="hero{% if playing %} sr{% endif %}">
 <h1>{{ t('ライブ') }}</h1>
 {#- in agent select and a match, what is happening takes the room: the team and the agents to pick in one screen
@@ -93,7 +93,7 @@
 <p class="note">{{ t('パーティーを読み込めませんでした。') }}</p>
 {% endif %}
 {% else %}
-<p class="live-head">{% if map.image %}<img src="{{ media(map.image) }}" alt="" width="160" height="60">{% endif %}<span><strong>{{ map.name or t('マップ', one=True) }}</strong>{% if queue %} · {{ queue }}{% endif %} · {{ t('エージェント選択') if phase == 'pregame' else t('対戦中') }}{% if left %} · {{ t('残り {seconds} 秒', seconds=left) }}{% endif %}</span></p>
+<p class="live-head">{% if map.image %}<img src="{{ media(map.image, 160) }}" alt="" width="160" height="60">{% endif %}<span><strong>{{ map.name or t('マップ', one=True) }}</strong>{% if queue %} · {{ queue }}{% endif %} · {{ t('エージェント選択') if phase == 'pregame' else t('対戦中') }}{% if left %} · {{ t('残り {seconds} 秒', seconds=left) }}{% endif %}</span></p>
 {% if phase == 'pregame' %}
 <div class="live-cols pregame-cols">
 <section class="live-ally" aria-labelledby="ally-title">
@@ -105,12 +105,12 @@
 <section class="live-pick" aria-labelledby="pick-title">
 <h2 id="pick-title">{{ t('ピック') }}</h2>
 {% if picker.locked %}
-<div class="locked-agent">{% if picker.portrait %}<img src="{{ media(picker.portrait) }}" alt="" width="260" height="260">{% endif %}<p><span class="badge">{{ t('確定') }}</span><strong>{{ picker.current_name }}</strong>{% if picker.current_role %}<small>{{ picker.current_role }}</small>{% endif %}</p></div>
+<div class="locked-agent">{% if picker.portrait %}<img src="{{ media(picker.portrait, 260) }}" alt="" width="260" height="260">{% endif %}<p><span class="badge">{{ t('確定') }}</span><strong>{{ picker.current_name }}</strong>{% if picker.current_role %}<small>{{ picker.current_role }}</small>{% endif %}</p></div>
 {% else %}
 {% if picker.current %}<form method="post" action="{{ url_for('live_act') }}" class="live-act lock-row"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="value" value="{{ picker.current }}"><button type="submit" name="do" value="lock">{{ t('{agent} で確定', agent=picker.current_name) }}</button></form>{% endif %}
 <form method="post" action="{{ url_for('live_act') }}" class="live-act"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="do" value="select">
 {% if picker.best %}<p class="note pick-best">{{ t('このマップの勝率上位:') }} {% for agent in picker.best %}<strong>{{ agent.name }}</strong> {{ agent.win|round|int }}%{% if not loop.last %}{{ t('、') }}{% endif %}{% endfor %}{{ t('（{count} 試合の集計）', count='{:,}'.format(picker.matches)) }}</p>{% endif %}
-<ul class="pick-grid">{% for agent in picker.agents %}<li><button type="submit" name="value" value="{{ agent.id }}" class="pick{% if agent.id == picker.current %} on{% endif %}"{% if agent.taken %} disabled aria-disabled="true"{% endif %} aria-label="{{ t('{agent} を選ぶ（味方が確定済み）', agent=agent.name) if agent.taken else t('{agent} を選ぶ', agent=agent.name) }}">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="48" height="48">{% endif %}<span>{{ agent.name }}</span>{% if agent.win is not none %}<small class="pick-win">{{ agent.win|round|int }}%</small>{% endif %}</button></li>{% endfor %}</ul>
+<ul class="pick-grid">{% for agent in picker.agents %}<li><button type="submit" name="value" value="{{ agent.id }}" class="pick{% if agent.id == picker.current %} on{% endif %}"{% if agent.taken %} disabled aria-disabled="true"{% endif %} aria-label="{{ t('{agent} を選ぶ（味方が確定済み）', agent=agent.name) if agent.taken else t('{agent} を選ぶ', agent=agent.name) }}">{% if agent.icon %}<img src="{{ media(agent.icon, 48) }}" alt="" width="48" height="48">{% endif %}<span>{{ agent.name }}</span>{% if agent.win is not none %}<small class="pick-win">{{ agent.win|round|int }}%</small>{% endif %}</button></li>{% endfor %}</ul>
 </form>
 <p class="note">{{ t('選択はまだ仮です。「確定」でロックされます。') }}</p>
 {% endif %}
@@ -121,7 +121,7 @@
 {% if missing_roles %}
 <p>{{ t('チームに足りないロール') }}</p>
 <ul class="roles">
-{% for role in missing_roles %}<li><strong>{{ role.name }}</strong>{% if role.agents %}<span class="role-agents">{% for agent in role.agents %}<span class="role-agent">{% if agent.icon %}<img src="{{ media(agent.icon) }}" alt="" width="28" height="28">{% endif %}{{ agent.name }}</span>{% endfor %}</span>{% else %}<small>{{ t('所持エージェントなし') }}</small>{% endif %}</li>
+{% for role in missing_roles %}<li><strong>{{ role.name }}</strong>{% if role.agents %}<span class="role-agents">{% for agent in role.agents %}<span class="role-agent">{% if agent.icon %}<img src="{{ media(agent.icon, 28) }}" alt="" width="28" height="28">{% endif %}{{ agent.name }}</span>{% endfor %}</span>{% else %}<small>{{ t('所持エージェントなし') }}</small>{% endif %}</li>
 {% endfor %}</ul>
 <p class="note">{{ t('所持していて、まだ選ばれていないエージェントです。') }}</p>
 {% else %}

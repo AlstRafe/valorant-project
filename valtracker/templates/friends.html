@@ -26,7 +26,7 @@
 <ul class="seats">
 {% for row in playing %}
 <li class="seat friend{% if row.mine %} me{% endif %}" data-name="{{ (row.name ~ '#' ~ row.tag)|lower }}">
-{% if row.card %}<img src="{{ media(row.card) }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="no-agent" aria-hidden="true">{{ row.name[:1] }}</span>{% endif %}
+{% if row.card %}<img src="{{ media(row.card, 40) }}" alt="" width="40" height="40" loading="lazy">{% else %}<span class="no-agent" aria-hidden="true">{{ row.name[:1] }}</span>{% endif %}
 <span class="seat-text">
 {{ name_of(row) }}
 {%- set parts = [t(row.words)] -%}
@@ -40,7 +40,7 @@
 {%- if row.note %}{% set _ = more.append(row.note) %}{% endif %}
 {% if more %}<small>{{ more|join(' · ') }}</small>{% endif %}
 </span>
-{% if row.rank %}<span class="seat-rank">{% if row.rank.icon %}<img src="{{ media(row.rank.icon) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span class="rank-words"><span>{{ row.rank.name }}</span></span></span>{% endif %}
+{% if row.rank %}<span class="seat-rank">{% if row.rank.icon %}<img src="{{ media(row.rank.icon, 28) }}" alt="" width="28" height="28" loading="lazy">{% endif %}<span class="rank-words"><span>{{ row.rank.name }}</span></span></span>{% endif %}
 </li>
 {% endfor %}
 </ul>

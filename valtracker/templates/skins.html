@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}{{ t('スキン図鑑') }} · {{ site_name }}{% endblock %}
+{% block title %}{% if q %}{{ q }} · {% endif %}{% if request.args.weapon %}{% for item in weapons if item.uuid == weapon %}{{ item.name }} · {% endfor %}{% endif %}{% for item in tiers if item.key == tier %}{{ item.name }} · {% endfor %}{{ t('スキン図鑑') }} · {{ site_name }}{% endblock %}
 {% block description %}{{ t('VALORANT の全武器スキン。動画とバリエーションを確認できます。') }}{% endblock %}
 {% macro card(item) -%}
 <li class="item{% if item.tier.key %} tier-{{ item.tier.key }}{% endif %}"><a class="skin-link" href="{{ item.url }}">
-<img src="{{ media(item.image) }}" alt="" width="256" height="96" loading="lazy">
+<img src="{{ media(item.image, 256) }}" alt="" width="256" height="96" loading="lazy">
 <span class="iname">{{ item.name }}</span>
 {% if item.wanted %}<span class="badge">{{ t('欲しい') }}</span>{% endif %}
-<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon) }}" alt="" width="16" height="16">{% endif %}<span title="{{ item.tier.name }}">{{ item.tier.short }}</span>{% if item.average is defined %} · <span class="stars-text">★ {{ item.average }}</span>{% elif item.videos %} · {{ t('動画 {count}', count=item.videos) }}{% endif %}</small>
+<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon, 16) }}" alt="" width="16" height="16">{% endif %}<span title="{{ item.tier.name }}">{{ item.tier.short }}</span>{% if item.average is defined %} · <span class="stars-text">★ {{ item.average }}</span>{% elif item.videos %} · {{ t('動画 {count}', count=item.videos) }}{% endif %}</small>
 </a></li>
 {%- endmacro %}
 {% block main %}
