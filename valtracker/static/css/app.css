@@ -1189,7 +1189,8 @@ body.app .live-tab .live-dot {
   background: var(--bg);
   color: var(--ink);
 }
-main:not([data-page="live"]) > :is(.hero:not(.missing), .crumb):first-child {
+main:not([data-page="live"]) > :is(.hero:not(.missing), .crumb):first-child,
+main[data-page="live"] > [data-refresh]:first-child {
   margin-top: -1rem;
 }
 main > .hero:not(.missing) + :not(.game-nav, .page-tabs),
