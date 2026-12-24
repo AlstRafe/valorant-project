@@ -3164,13 +3164,19 @@ body:has(main > .feature) .foot {
 .back {
   font-size: 0.9rem;
 }
-/* 1 行だけのリンクも指で押せる高さに（見た目の行の高さは変えない） */
+/* 1 行だけのリンクも指で押せる高さに（リンクの行が縦に続くフッターでは、押せる範囲が重ならないよう行の間も広げる） */
 .back,
 .crumb a,
 .foot .help-link {
   display: inline-block;
-  padding-block: 0.6rem;
-  margin-block: -0.6rem;
+  padding-block: 0.4rem;
+}
+.crumb a {
+  margin-block: -0.4rem;
+}
+.foot p:has(> .back),
+.foot .foot-links {
+  margin-block: 0;
 }
 
 /* ツールのページ（tools.py）: 種類ごとに 1 区画（地の色を交互に）、ツールは細い線でつないだ格子のタイル。 */
