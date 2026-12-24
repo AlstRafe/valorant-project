@@ -93,6 +93,14 @@ class PhrasesTest(unittest.TestCase):
         self.assertIn("1〜3", mark("ランクは 1〜3 の段階に分かれています", "ja").replace("\u2060", ""))
         self.assertIn("1\u2060〜\u20603", mark("ランクは 1〜3 の段階に分かれています", "ja"))
 
+    def test_long_names_and_brackets(self):
+        cut = lambda text, lang="ja": mark(text, lang).split("<wbr>")  # noqa: E731
+        # 「（キングダムクレジット）」 was wider than a small phone's screen
+        self.assertEqual(cut("アクセサリー（キングダムクレジット）"), ["アクセサリー", "（キングダム", "クレジット）"])
+        self.assertEqual(cut("勝敗（古い順）"), ["勝敗", "（古い順）"])
+        self.assertEqual(cut("マップ・サーバーの混雑"), ["マップ・", "サーバーの", "混雑"])  # a list, not a name
+        self.assertIn("「仍要更新」", mark("現在會顯示「仍要更新」按鈕。", "zh-TW"))
+
     def test_the_text_is_escaped(self):
         marked = mark("<b>タグ</b>&を含むテキストです", "ja")
         self.assertNotIn("<b>", marked)

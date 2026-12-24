@@ -1082,10 +1082,10 @@ kbd {
     stroke-linejoin: round;
   }
 }
-/* 持ち主（ライブのタブもある 7 つ）の 390px より狭いスマホ: タブの名前を少し小さく */
+/* 持ち主（ライブのタブもある 7 つ）の 390px より狭いスマホ: タブの名前を少し小さく（文字を大きくしたときは帯の幅から） */
 @media (max-width: 389px) {
   .tabs:has(> .home-tab):has(> .live-tab) a:not(.home-tab) {
-    font-size: 0.66rem;
+    font-size: min(0.66rem, 2.9cqi);
   }
 }
 /* 360px より狭いスマホ: サイトのタブは開いているページのほかは絵だけ（名前は読み上げに残る） */
@@ -4149,6 +4149,7 @@ code {
 }
 .teams {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* 長いチーム名で枠より広くならない */
   gap: 0.3rem;
 }
 .team-row {
@@ -5507,7 +5508,7 @@ code {
 }
 .compare-who {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
   gap: 0.6rem;
   margin: 1rem 0;
   padding: 0;
@@ -6761,7 +6762,7 @@ html.leaving::after {
 .chart-days {
   display: flex;
   justify-content: space-between;
-  gap: 1rem;
+  gap: clamp(0.25rem, 3%, 1rem);
   margin: 0.3rem 0 0;
   color: var(--soft);
   font-size: 0.78rem;
@@ -7946,6 +7947,7 @@ main :has(+ h1) {
 }
 .desk-board td:last-child {
   width: 4.2rem;
+  padding-left: 0.5rem;
 }
 .desk-board td b {
   font: 800 1.25rem/1 var(--num);
@@ -9871,11 +9873,14 @@ main[data-page="player"] .player-missing {
 }
 .preset-form label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.3rem;
+  min-width: 0;
   font-size: 0.85rem;
   color: var(--soft);
 }
 .preset-form input {
+  max-width: 100%;
   min-height: 2.6rem;
   padding: 0 0.7rem;
   border: 1px solid var(--edge);
@@ -9913,6 +9918,7 @@ main[data-page="player"] .player-missing {
    - 列の多い表（スコアボードなど）: 名前の列を左に残して横に送る。右に続きがある間だけ右端に影 */
 .table-wrap,
 .bands,
+.desk-board,
 .habit-tables {
   container-type: inline-size;
 }
@@ -10097,6 +10103,39 @@ main[data-page="player"] .player-missing {
   }
   .board.plain .agent-cell small {
     display: none;
+  }
+}
+/* いちばん狭いスマホ（320px）で文字「特大」: ランクの絵を省き、余白をもう一段つめる */
+@container (max-width: 15rem) {
+  .bands .band-icons {
+    display: none;
+  }
+  .bands tbody th {
+    height: auto;
+    padding-left: 0;
+  }
+  .bands :is(td, thead th:not(:first-child)) {
+    padding-left: 0.5rem;
+  }
+  .bands td {
+    font-size: 1.1rem;
+  }
+  .habit-tables :is(td, th),
+  .player-more .habit-tables :is(td, th) {
+    padding-inline: 0.1rem;
+    font-size: 0.84rem;
+  }
+  .board.versus-two th:first-child {
+    width: 32%;
+  }
+  .versus-two :is(.rank-cell, .agent-list) {
+    font-size: 0.62rem;
+  }
+  .desk-board .share {
+    display: none;
+  }
+  .desk-board tbody th {
+    padding-left: 0;
   }
 }
 /* 試合の行: 数字を途中で切らない（320px で K/D が「1…」、HS が「2…」になっていた）。
