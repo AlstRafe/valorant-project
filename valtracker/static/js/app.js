@@ -321,6 +321,14 @@
     });
   }
 
+  // 横にはみ出す表は、キーボードでも送れるようにする（はみ出していない間はタブの止まり場所を増やさない）。
+  function sideways() {
+    document.querySelectorAll("main .table-wrap").forEach(function (box) {
+      if (box.scrollWidth > box.clientWidth + 1) box.tabIndex = 0;
+      else box.removeAttribute("tabindex");
+    });
+  }
+
   // 並びの先の方のモード（スマホでのプレミア）は見えるところまでスクロールする。
   function chosen() {
     var current = document.querySelector(".modes a[aria-current]");
@@ -407,6 +415,7 @@
         share();
         showCopies();
         glue(box);
+        sideways();
       })
       .catch(failed);
   }
@@ -435,6 +444,7 @@
           box.hidden = !html.trim();
           times();
           glue(box);
+          sideways();
         })
         .catch(failed);
     });
@@ -2560,6 +2570,7 @@
     prefs();
     part();
     chosen();
+    sideways();
     acts();
     autoSubmit();
     profile();
@@ -2595,6 +2606,7 @@
   addEventListener("storage", function (e) {
     if (e.key === FAVORITES || e.key === RECENT || e.key === null) lists();
   });
+  addEventListener("resize", sideways);
   // ブラウザーの戻るで帰ってきたらページは前のまま出る: その後一覧が変わっているかもしれない。
   addEventListener("pageshow", function (e) {
     if (e.persisted) lists();

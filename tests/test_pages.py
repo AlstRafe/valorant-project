@@ -1,5 +1,6 @@
 import base64
 import hashlib
+import html
 import json
 import os
 import re
@@ -152,7 +153,19 @@ class PagesTest(unittest.TestCase):
         self.assertIn('href="https://github.com/AlstRafe/valorant-project/pull/', text)
         apps = self.get("/changes?only=app").get_data(as_text=True)
         self.assertIn('<a href="/changes?only=app" aria-current="page">PC アプリだけ</a>', apps)
-        self.assertLess(apps.count('class="note-line"'), text.count('class="note-line"'))
+        # 1 ページは日の単位で 25 行ほど。続きは ?before= で、全部たどると全行が 1 度ずつ出る
+        for start in ("/changes", "/changes?only=app"):
+            seen, turn = 0, start
+            while turn:
+                page = self.get(turn).get_data(as_text=True)
+                seen += page.count('class="note-line"')
+                following = re.search(r'<a href="([^"]+)" rel="next">', page)
+                self.assertNotEqual(following and following.group(1), turn)
+                turn = following and html.unescape(following.group(1))
+            wanted = [line for line in data["changes"] if line.get("app") or "only" not in start]
+            self.assertEqual(seen, len(wanted), start)
+        self.assertLess(text.count('class="note-line"'), len(data["changes"]))
+        self.assertEqual(self.get("/changes?before=x").status_code, 200)
         self.assertEqual(apps.count('class="note-line"'), apps.count('class="note-app"'))
         self.assertIn(
             'href="/changes">リリースノート</a>', self.get("/agents").get_data(as_text=True)

@@ -256,6 +256,28 @@ class WorldTest(unittest.TestCase):
         self.page("/esports")
         self.assertEqual(len(self.fetch.asked), asked, "kept a while")
 
+    def test_esports_undecided_matches_are_gathered(self):
+        """どちらのチームも未定で、大会も時刻も同じ試合は 1 枚に数だけ（枠が先に載る予選）。"""
+        blank = {"name": "TBD", "code": "TBD", "icon": "", "won": False, "wins": 0}
+        slot = {
+            "at": "2099-01-14T15:00:00Z",
+            "state": "unstarted",
+            "league": {"id": "cup", "name": "Cup", "icon": ""},
+            "tournament": "Open",
+            "best_of": 3,
+            "teams": [blank, blank],
+            "vod": "",
+        }
+        known = slot | {"teams": [blank | {"name": "Known Five"}, blank]}
+        later = slot | {"at": "2099-01-15T15:00:00Z"}
+        found = [slot] * 40 + [known, later]
+        with mock.patch.object(self.app.config["VAL_RIOT_WEB"], "esports", lambda lang: found):
+            text = self.page("/esports")
+        self.assertEqual(text.count('<li class="game '), 3)
+        self.assertIn("<strong>40 試合</strong> <span>対戦チームは未定</span>", text)
+        self.assertIn('data-team="Known Five"', text, "a match with one team known keeps its card")
+        self.assertEqual(text.count('class="undecided"'), 1, "a match on its own keeps its card too")
+
     def test_esports_in_english_when_the_language_does_not_answer(self):
         original = FakeFetch.__call__
 

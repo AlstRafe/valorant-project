@@ -851,6 +851,7 @@ TEXTS = {
         "zh-TW": "例：更新、特務",
     },
     "未定": {"ko": "미정", "en-GB": "TBD", "zh-TW": "未定"},
+    "対戦チームは未定": {"ko": "대진 미정", "en-GB": "teams to be decided", "zh-TW": "對戰隊伍未定"},
     "カレンダーに追加": {"ko": "캘린더에 추가", "en-GB": "Add to calendar", "zh-TW": "加入行事曆"},
     "お気に入りチームの試合だけカレンダーに追加": {
         "ko": "즐겨찾는 팀 경기만 캘린더에 추가",
@@ -3937,6 +3938,17 @@ TEXTS = {
         "zh-TW": "這項診斷需要 JavaScript。",
     },
     # リリースノート（/changes、PC アプリの更新のお知らせ）
+    "これより前の変更（{n} 件）": {
+        "ko": "이전 변경 사항({n}건)",
+        "en-GB": "Earlier changes ({n})",
+        "zh-TW": "更早的更動（{n} 筆）",
+    },
+    "いちばん新しい変更へ": {
+        "ko": "가장 최근 변경 사항으로",
+        "en-GB": "Back to the newest changes",
+        "zh-TW": "回到最新的更動",
+    },
+    "前後の変更": {"ko": "이전·이후 변경 사항", "en-GB": "Newer and older changes", "zh-TW": "前後的更動"},
     "リリースノート": {"ko": "릴리스 노트", "en-GB": "Release notes", "zh-TW": "版本資訊"},
     "VAL Tracker と PC アプリで変わったことを、新しい順に載せています。": {
         "ko": "VAL Tracker와 PC 앱에서 바뀐 내용을 최신순으로 싣습니다.",
