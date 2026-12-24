@@ -80,7 +80,7 @@
 <div class="panels">
 {% if board.maps %}<section class="map-board" aria-labelledby="maps-title">
 <h2 id="maps-title"><a href="{{ url_for('maps') }}">{{ t('マップごとの攻めの勝率') }}</a></h2>
-<p class="gist">{{ t('右の 3 人は、そのマップで勝率の高いエージェント') }}</p>
+<p class="gist">{{ t('右は、そのマップで勝率の高いエージェント') }}</p>
 <ul>
 {% for row in board.maps %}<li><a href="{{ url_for('map_page', uuid=row.uuid) }}"><img class="ground" src="{{ media(row.image) }}" alt="" width="456" height="100" loading="lazy"><b class="place">{{ row.name }}</b><span class="atk">{{ t('攻め') }} <b>{{ row.sides.atk }}%</b></span><span class="strong">{% for agent in row.best %}<img src="{{ media(agent.icon) }}" alt="{{ agent.name }}" title="{{ agent.name }} {{ agent.win }}%" width="32" height="32" loading="lazy">{% endfor %}</span></a></li>
 {% endfor %}</ul>
@@ -100,7 +100,8 @@
 {% elif not desktop %}<div class="coming" data-load="{{ url_for('home_next') }}" data-quiet></div>{% endif %}
 </div>
 
-<nav class="index" aria-labelledby="index-title">
+{#- <nav> ではなく role で: <nav> の中は 1 行のメニューとみなされ、改行の位置が付かない（phrases の _ONE_LINE） #}
+<div class="index" role="navigation" aria-labelledby="index-title">
 <h2 id="index-title">{{ t('すべてのページ') }}</h2>
 <section><h3>{{ t('プレイヤー') }}</h3><ul>
 {{ go('leaderboard', t('ランキング'), t('地域別の上位プレイヤー')) }}
@@ -126,7 +127,7 @@
 {{ go('esports', t('eスポーツ'), t('大会の日程・結果・ライブスコア')) }}
 {{ go('news', t('ニュース'), t('パッチノートと公式ニュース')) }}
 </ul></section>
-</nav>
+</div>
 <section class="pc-app plate" id="app" aria-labelledby="app-title">
 <h2 id="app-title">{{ t('PC アプリ') }}</h2>
 <div><p>{{ t('Windows 用アプリです。VALORANT をプレイする PC で使うと、サイトにはない機能が使えます。')|phrases }}</p>

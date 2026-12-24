@@ -380,17 +380,6 @@ h3 {
     white-space: nowrap;
   }
 }
-/* スマホではサイト一覧へのボタンは下のタブバーに移るので、サイト名はとても狭い画面でだけ省く */
-@media (max-width: 330px) {
-  .bar:has(.home-link) .brand span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
 /* スマホの下のタブバーの最初のタブ（.home-tab）: 広い画面では出さない */
 .tabs .home-tab {
   display: none;
@@ -7639,16 +7628,22 @@ a.smurf:hover {
   fill: #ffe39a;
 }
 .callout-list {
+  container-type: inline-size;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .callout-list li {
   display: grid;
-  grid-template-columns: 7rem minmax(0, 1fr);
+  grid-template-columns: 7.4rem minmax(0, 1fr); /* 「ディフェンス側」が 1 行に入る幅 */
   gap: 0 1rem;
   padding: 0.7rem 0;
   border-bottom: 1px solid var(--line);
+}
+@container (max-width: 17.9rem) {
+  .callout-list li {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 /* 5 体の構成（_comps.html） */
 .comps {
@@ -8048,14 +8043,36 @@ main :has(+ h1) {
   color: #ffffff;
   text-decoration: none;
 }
-/* 狭いスマホ: 名前が先（「アイスボックス」）。勝っているエージェントは 2 人まで */
-@media (max-width: 26rem) {
+/* 狭いスマホ: 名前が先（「アイスボックス」）。勝っているエージェントは 2 人まで。
+   もっと狭い幅では、攻めの勝率を名前の下に */
+.map-board ul {
+  container-type: inline-size;
+}
+@container (max-width: 26rem) {
   .map-board li a {
     grid-template-columns: minmax(0, 1fr) auto 4.7rem;
     gap: 0.6rem;
   }
   .strong img:nth-child(3) {
     display: none;
+  }
+}
+@container (max-width: 20.4rem) {
+  .map-board li a {
+    grid-template-columns: minmax(0, 1fr) 4.7rem;
+    gap: 0 0.5rem;
+    padding-block: 0.4rem;
+  }
+  .map-board .place {
+    align-self: end;
+    font-size: min(1.02rem, 7.1cqi);
+    line-height: 1.3;
+  }
+  .map-board .atk {
+    grid-area: 2 / 1;
+  }
+  .map-board .strong {
+    grid-area: 1 / 2 / 3;
   }
 }
 .map-board .ground {
@@ -10029,19 +10046,46 @@ main[data-page="player"] .player-missing {
   .onigiri {
     --w: min(2.1rem, 11cqi);
   }
+}
+/* ランク帯の表: 5 列あるので、スマホの幅で 3 段につめる（絵を小さく → 絵を省く → 数字も小さく）。
+   見出しの最初の列（ランク）は左端のまま */
+@container (max-width: 24rem) {
   .bands td {
     padding-left: 0.5rem;
-    font-size: 1.1rem;
+    font-size: 1.15rem;
   }
-  .bands thead th {
+  .bands thead th:not(:first-child) {
     padding-left: 0.5rem;
   }
   .bands tbody th {
-    padding-left: 3.6rem;
+    padding-left: 3.5rem;
+    font-size: 0.86rem;
   }
   .bands .band-icons img {
-    width: 1.4rem;
-    height: 1.4rem;
+    width: 1.35rem;
+    height: 1.35rem;
+  }
+}
+@container (max-width: 18.4rem) {
+  .bands .band-icons {
+    display: none;
+  }
+  .bands tbody th {
+    height: 2.9rem;
+    padding-left: 0;
+  }
+}
+@container (max-width: 14.5rem) {
+  .bands td {
+    padding-left: 0.35rem;
+    font-size: 0.98rem;
+  }
+  .bands thead th:not(:first-child) {
+    padding-left: 0.35rem;
+    font-size: 0.72rem;
+  }
+  .bands tbody th {
+    font-size: 0.76rem;
   }
 }
 /* 比べる表: ランクの絵は名前の上に、名前の列は少し広く（「アセンダ / ント」「ファーストキ / ル率」と切れていた） */
@@ -10086,6 +10130,9 @@ main[data-page="player"] .player-missing {
   .versus-two :is(.rank-cell, .agent-list) {
     font-size: 0.72rem;
   }
+  .board.versus-two tbody th {
+    font-size: min(0.78rem, 4.3cqi); /* 「ファーストキル率」が 1 行に */
+  }
   .board.plain .agent-cell {
     gap: 0.35rem;
   }
@@ -10105,21 +10152,8 @@ main[data-page="player"] .player-missing {
     display: none;
   }
 }
-/* いちばん狭いスマホ（320px）で文字「特大」: ランクの絵を省き、余白をもう一段つめる */
+/* いちばん狭いスマホ（320px）で文字「特大」: 余白をもう一段つめる */
 @container (max-width: 15rem) {
-  .bands .band-icons {
-    display: none;
-  }
-  .bands tbody th {
-    height: auto;
-    padding-left: 0;
-  }
-  .bands :is(td, thead th:not(:first-child)) {
-    padding-left: 0.5rem;
-  }
-  .bands td {
-    font-size: 1.1rem;
-  }
   .habit-tables :is(td, th),
   .player-more .habit-tables :is(td, th) {
     padding-inline: 0.1rem;
@@ -10178,10 +10212,26 @@ time[datetime] {
     padding-inline: 0.2rem;
   }
 }
+/* スマホのヘッダー: 文字を大きくして右のボタン（横断検索・テーマ・言語）と並ばないときは、サイト名が次の行へ折れて
+   隠れ、絵だけが残る（右端のボタンが画面の外へ出たり、検索のボタンが消えたりしていた） */
+@media (max-width: 760px) {
+  .brand {
+    flex: 0 1 auto;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 0 0.45rem;
+    min-width: 2.75rem;
+    height: 2.75rem;
+    overflow: hidden;
+  }
+  .brand svg {
+    flex: none;
+    margin-block: 0.75rem;
+  }
+}
 /* 指で押すところ: 絵だけになったヘッダーの名前も、文字だけのリンクも 24px 以上に（行の高さは変えない） */
 @media (pointer: coarse) {
   .brand {
-    justify-content: center;
     min-width: 2.75rem;
     min-height: 2.75rem;
   }
