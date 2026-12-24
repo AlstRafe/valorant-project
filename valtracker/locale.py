@@ -4532,10 +4532,10 @@ TEXTS = {
         "zh-TW": "近 {days} 天統計",
     },
     "マップごとの攻めの勝率": {"ko": "맵별 공격 승률", "en-GB": "Attack win rate by map", "zh-TW": "各地圖進攻勝率"},
-    "右の 3 人は、そのマップで勝率の高いエージェント": {
-        "ko": "오른쪽 세 명은 그 맵에서 승률이 높은 요원",
-        "en-GB": "The three on the right win most on that map",
-        "zh-TW": "右邊 3 位是在該地圖勝率高的特務",
+    "右は、そのマップで勝率の高いエージェント": {
+        "ko": "오른쪽은 그 맵에서 승률이 높은 요원",
+        "en-GB": "On the right, the agents who win most on that map",
+        "zh-TW": "右邊是在該地圖勝率高的特務",
     },
     "攻め": {"ko": "공격", "en-GB": "Attack", "zh-TW": "進攻"},
     "ランク帯ごとの真ん中の成績": {
