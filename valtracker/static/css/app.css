@@ -8074,7 +8074,7 @@ main :has(+ h1) {
 .map-board li a > :not(.ground) {
   position: relative;
 }
-.place {
+.map-board .place {
   font-size: 1.02rem;
 }
 .atk {

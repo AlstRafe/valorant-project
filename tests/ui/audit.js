@@ -162,13 +162,16 @@ function inspect() {
       const style = css(el);
       const pinned = style.position === "fixed" || style.position === "sticky";
       let box = parent.box;
-      if (style.overflowX !== "visible" || style.overflowY !== "visible") {
+      // clip-path: inset(…) も同じように切る（.bits の行頭に来た「·」）。
+      const inset = /^inset\(([^)]*)\)/.exec(style.clipPath);
+      if (inset || style.overflowX !== "visible" || style.overflowY !== "visible") {
         const own = el.getBoundingClientRect();
+        const [top, right = top, bottom = top, left = right] = inset ? inset[1].split(" ").map(parseFloat) : [0];
         box = {
-          left: Math.max(box.left, own.left),
-          top: Math.max(box.top, own.top),
-          right: Math.min(box.right, own.right),
-          bottom: Math.min(box.bottom, own.bottom),
+          left: Math.max(box.left, own.left + left),
+          top: Math.max(box.top, own.top + top),
+          right: Math.min(box.right, own.right - right),
+          bottom: Math.min(box.bottom, own.bottom - bottom),
         };
       }
       kept.set(el, {
