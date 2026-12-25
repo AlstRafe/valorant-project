@@ -607,7 +607,7 @@
     var year = new Date().getFullYear();
     return function (moment) {
       return {
-        key: moment.getFullYear() + "-" + moment.getMonth() + "-" + moment.getDate(),
+        key: moment.getFullYear() + "-" + (moment.getMonth() + 1) + "-" + moment.getDate(),
         label: (moment.getFullYear() === year ? format : dated).format(moment),
       };
     };
@@ -816,6 +816,7 @@
         game.classList.toggle("fav", any);
         game.hidden = Boolean(only && only.checked && !any);
       });
+      emptyDays();
       if (only) only.parentNode.parentNode.hidden = names.length === 0;
       // お気に入りチームの試合だけのカレンダー（/esports/calendar.ics?team=…）
       var cal = document.querySelector(".fav-cal");
@@ -845,14 +846,23 @@
       write(TEAMS, names.slice(-100));
       paint();
     });
+    // お気に入りだけのとき: 出す試合の無い日は、見出しも隠す
+    function emptyDays() {
+      list.querySelectorAll(".day").forEach(function (head) {
+        var game = head.nextElementSibling;
+        while (game && game.hidden && game.className !== "day") game = game.nextElementSibling;
+        head.hidden = !game || game.className === "day";
+      });
+    }
     if (only) only.addEventListener("change", paint);
-    paint();
     dayHeads(list, ".game");
+    paint();
   }
 
-  // 各日の最初の項目の前の見出し: 訪問者自身の時計と言語での日付。
+  // 各日の最初の項目の前の見出し: 訪問者自身の時計での日付。サーバーが書いてある（world._by_day）ので、日付が
+  // 違うとき（初めての訪問で、時計が言語の国と違う人）だけ書き直す。
   function dayHeads(list, items) {
-    var name = !list.querySelector(".day") && dayNamer();
+    var name = dayNamer();
     if (!name) return;
     var last = "";
     list.querySelectorAll(items).forEach(function (item) {
@@ -860,14 +870,22 @@
       var moment = time ? new Date(time.getAttribute("datetime")) : null;
       if (!moment || isNaN(moment)) return;
       var day = name(moment);
-      if (day.key === last) return;
+      var head = item.previousElementSibling;
+      head = head && head.className === "day" ? head : null;
+      if (day.key === last) {
+        if (head) head.remove();
+        return;
+      }
       last = day.key;
-      var head = document.createElement("li");
-      head.className = "day";
-      var title = document.createElement("strong");
-      title.textContent = day.label;
-      head.appendChild(title);
-      list.insertBefore(head, item);
+      if (head && head.getAttribute("data-day") === day.key) return;
+      if (!head) {
+        head = document.createElement("li");
+        head.className = "day";
+        head.appendChild(document.createElement("strong"));
+        list.insertBefore(head, item);
+      }
+      head.setAttribute("data-day", day.key);
+      head.firstElementChild.textContent = day.label;
     });
   }
 
@@ -2277,7 +2295,6 @@
       own.elements.name.value = "";
       draw();
     });
-    box.hidden = false;
     draw();
   }
   function targets() {

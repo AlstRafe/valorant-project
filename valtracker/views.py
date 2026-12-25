@@ -324,6 +324,13 @@ def _map(metadata: dict) -> dict:
     }
 
 
+def _when(moment: datetime | None) -> str:
+    """試合の始まりを短く、訪問者の時計で。"""
+    from valtracker.tools import here  # tools は views を読むので、ここで
+
+    return i18n.when(g.lang, here(moment)) if moment else ""
+
+
 def match_row(match: dict, player: dict, rr_changes: dict) -> dict:
     """プレイヤーの一覧の試合 1 つ。"""
     metadata = match.get("metadata") or {}
@@ -343,7 +350,7 @@ def match_row(match: dict, player: dict, rr_changes: dict) -> dict:
         "queue": _queue(metadata),
         "server": cluster(metadata.get("cluster")),
         "started": moment,
-        "when": i18n.when(g.lang, moment) if moment else "",
+        "when": _when(moment),
         "length": to_int(metadata.get("game_length_in_ms")),
         "agent_id": agent["id"],
         "agent_name": agent["name"],
@@ -1112,7 +1119,7 @@ def _thin_row(line: dict, region: str, rr_changes: dict) -> dict:
         "queue": queue_name(queue_id),
         "server": cluster(line.get("cluster")),
         "started": moment,
-        "when": i18n.when(g.lang, moment) if moment else "",
+        "when": _when(moment),
         "length": 0,
         "agent_id": agent["id"],
         "agent_name": agent["name"],
@@ -1441,7 +1448,7 @@ def _match_page(found: dict, me: str) -> dict:
         "queue": _queue(metadata),
         "server": cluster(metadata.get("cluster")),
         "started": moment,
-        "when": i18n.when(g.lang, moment) if moment else "",
+        "when": _when(moment),
         "minutes": to_int(metadata.get("game_length_in_ms")) // 60000,
         "rounds": rounds,
         "teams": teams,
@@ -1553,7 +1560,8 @@ def _board() -> dict:
     """トップページのデータ盤（home.py）。"""
     from valtracker import home
 
-    return {"board": home.board(), "coming": home.coming() if current_app.config["VAL_LOCAL"] is None else None}
+    coming = home.coming() if current_app.config["VAL_LOCAL"] is None else None
+    return {"board": home.board(), "coming": coming, "notice": home.notice()}
 
 
 def register(app: Flask) -> None:

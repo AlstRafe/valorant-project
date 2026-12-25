@@ -37,6 +37,8 @@ EVENT = re.compile(r'\{"__typename":"EventMatch"')
 #: そのときページは HenrikDev に聞く）。
 KEEP = {"news": 1800, "status": 300, "esports": 900}
 FAILED_KEEP = 120
+#: トップページが、聞き直す前にとりあえず出す「最後に読んだお知らせ」を持つ秒数（seen_status）。
+STATUS_LAST = 3600
 
 
 class RiotWebError(Exception):
@@ -68,7 +70,15 @@ class RiotWeb:
     def status(self, region: str) -> dict:
         """リージョンのお知らせ: ``{"maintenances": [...], "incidents": [...]}``（henrik.slim_status）。"""
         region = known_region(region)
-        return self._get(("status", region), STATUS.format(region=region), KEEP["status"], slim_status)
+        found = self._get(("status", region), STATUS.format(region=region), KEEP["status"], slim_status)
+        self.cache.put(("status-last", region), found, STATUS_LAST)
+        return found
+
+    def seen_status(self, region: str) -> tuple[dict | None, bool]:
+        """聞きに行かずに: 最後に読んだお知らせ（1 時間以内。無ければ None）と、それがまだ新しいか。"""
+        region = known_region(region)
+        fresh = self.cache.get(("status", region))
+        return (fresh, True) if fresh is not None else (self.cache.get(("status-last", region)), False)
 
     def esports(self, lang: str) -> list:
         """eスポーツの予定（全リーグの次の 40 試合ほど）を henrik._slim_esports の形で、時刻順に。

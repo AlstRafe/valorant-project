@@ -16,7 +16,7 @@ from valtracker.activity import BANDS, FEW, LINES_ENOUGH, WINDOW_DAYS
 from valtracker.content import media_path
 from valtracker.henrik import HenrikError
 from valtracker.riotweb import RiotWebError
-from valtracker.tools import HOME_REGION, _clock_text, _zone, moment_info
+from valtracker.tools import HOME_REGION, _clock_text, _notices, _zone, moment_info
 from valtracker.util import as_dict
 from valtracker.views import band_name, cluster, rank_info, tr
 
@@ -199,6 +199,15 @@ def coming(ask: bool = False) -> dict | None:
             for item in news[:NEWS_NEXT]
         ],
     }
+
+
+def notice() -> dict:
+    """トップページの 1 行のお知らせ（メンテナンス・障害）: 聞きに行かずに、最後に読んだもの。``ask``: 無いか古いので、
+    ページのスクリプトが聞き直す（/status/notice）。あとから差し込むだけだと、障害の間ずっと、開くたびに検索の欄が
+    読み込みの 1、2 秒後に 1 段下がった（2026-12-25）。"""
+    region = HOME_REGION.get(g.lang, "ap")
+    found, fresh = current_app.config["VAL_RIOT_WEB"].seen_status(region)
+    return {"listed": _notices(found) if found else [], "region": region, "ask": not fresh}
 
 
 def preview(app: Flask):

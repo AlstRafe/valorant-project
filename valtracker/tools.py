@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 import time
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta, timezone
 
 from flask import Flask, abort, current_app, g, jsonify, make_response, redirect, render_template, request, url_for
 
@@ -100,9 +100,15 @@ def _moment(value) -> datetime | None:
     return found.astimezone(JST) if found.tzinfo else found.replace(tzinfo=JST)
 
 
+def here(moment: datetime) -> datetime:
+    """訪問者の時計（_zone）での時刻。ページのスクリプト（app.js の times）も同じ時計で書き直すので、最初から合っていれば
+    文字は変わらず、スクリプトの無いブラウザーでも正しい（日本時間で書いていて、ほかの国では 1 度書き換わっていた）。"""
+    return moment.astimezone(timezone(timedelta(hours=_zone()[0])))
+
+
 def moment_info(value) -> dict | None:
     found = _moment(value)
-    return {"iso": found.isoformat(), "text": i18n.when(g.lang, found)} if found else None
+    return {"iso": found.isoformat(), "text": i18n.when(g.lang, here(found))} if found else None
 
 
 def _page_number() -> int:

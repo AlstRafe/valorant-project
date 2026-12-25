@@ -15,7 +15,10 @@
 </dl>{% endif %}
 <section class="desk plate{% if star %} with-star{% endif %}" aria-labelledby="top-title">
 <div class="desk-find">
-<div class="notice-box" data-load="{{ url_for('status_notice') }}" data-quiet hidden></div>
+{#- お知らせ: 最後に読んだものを最初から入れ、古いか無ければスクリプトが聞き直す（home.notice） #}
+<div class="notice-box"{% if notice.ask %} data-load="{{ url_for('status_notice') }}" data-quiet{% endif %}{% if not notice.listed %} hidden{% endif %}>
+{%- if notice.listed %}{% with notices = notice.listed, region = notice.region %}{% include "_notice.html" %}{% endwith %}{% endif -%}
+</div>
 {% include "_wish.html" %}
 <h1 id="top-title">{{ t('Riot ID で戦績を見る') }}</h1>
 {% if no_key %}<p class="app-update first-key"><strong>{{ t('HenrikDev の API キーが未設定です。') }}</strong> {{ t('プレイヤー検索に必要です（無料）。ライブ・ストア・所持品はキーなしで使えます。') }} <a href="{{ url_for('settings') }}">{{ t('キーを設定') }}</a></p>

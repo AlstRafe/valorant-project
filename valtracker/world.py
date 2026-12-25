@@ -11,11 +11,11 @@ from datetime import UTC, datetime
 
 from flask import Flask, current_app, g, make_response, render_template, request, url_for
 
-from valtracker import security, shared_url
+from valtracker import i18n, security, shared_url
 from valtracker.activity import BANDS, FEW, WINDOW_DAYS
 from valtracker.henrik import HenrikError
 from valtracker.riotweb import RiotWebError
-from valtracker.tools import _ics, moment_info
+from valtracker.tools import _ics, here, moment_info
 from valtracker.util import as_dict, as_list
 from valtracker.views import QUEUES, band_name, failure_info, tr
 
@@ -310,8 +310,24 @@ def _esports_page() -> tuple[dict, int]:
         games += [item for item in picked if item["state"] not in ("completed", "inProgress")]
         games = _gathered(games)
     values["live"] = sum(1 for item in picked if item["state"] == "inProgress")
-    values["games"] = [item | {"when": moment_info(item["at"])} for item in games[:GAMES_SHOWN]]
+    values["games"] = _by_day([item | {"when": moment_info(item["at"])} for item in games[:GAMES_SHOWN]])
     return values, 200
+
+
+def _by_day(games: list[dict]) -> list[dict]:
+    """その日の最初の試合に ``day``: 上に出す見出し（訪問者の時計での日付）。進行中の試合には時刻を出さないので付けない。
+    ページのスクリプトは、日付が違っていたときだけ書き直す（app.js の dayHeads。初めての訪問ではずれを知らない）。"""
+    last = ""
+    for game in games:
+        if game["state"] == "inProgress" or not game["when"]:
+            continue
+        moment = here(datetime.fromisoformat(game["when"]["iso"]))
+        key = f"{moment.year}-{moment.month}-{moment.day}"
+        if key != last:
+            words = i18n.weekday if moment.year == datetime.now(moment.tzinfo).year else i18n.day
+            game["day"] = {"key": key, "text": words(g.lang, moment)}
+            last = key
+    return games
 
 
 def _upcoming() -> list:
