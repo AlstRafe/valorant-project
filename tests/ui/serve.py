@@ -4,7 +4,9 @@
 作りもののプレイヤーの通算（複数ページ、長いグラフ）、持ち主のロードアウトの保存セット 2 つ、
 訪問者から見たページを出す ``visitor=1`` cookie、 ``/collection?loadout=none``（Riot がロードアウトを出さない）。
 
-python tests/ui/serve.py [port, 既定 5077] [--desktop] [--real]
+python tests/ui/serve.py [port, 既定 5077] [--visitor] [--desktop] [--real]
+
+--visitor: 訪問者から見たページ（``visitor=1`` の cookie と同じ。どの要求でも）。
 
 --desktop: PC アプリ（valtracker/desktop.py）が出すページ: 貼った ssid ではなく、
 PC の作りものの Riot Client（tests/test_desktop.py の FakeClient）でサインイン。
@@ -842,9 +844,10 @@ def build(flags: list[str], localise: bool = False):
     inner = app.wsgi_app
     next_live: list[str] = []
     lockfile = local.lockfile if local is not None else None
+    visitor = "--visitor" in flags
 
     def wsgi(environ, start):
-        if "visitor=1" in environ.get("HTTP_COOKIE", ""):
+        if visitor or "visitor=1" in environ.get("HTTP_COOKIE", ""):
             environ["homepage.visitor"] = True
         if local is None:  # Home Page の下で動くとき: ヘッダーに「サイト一覧」（PC アプリには無い）
             environ["homepage.home"] = "/"

@@ -148,6 +148,9 @@ def create_app(
     @app.before_request
     def _language():
         asked = i18n.asked(request.environ)
+        if asked and request.path.endswith(".ics"):  # カレンダーアプリは cookie を持たない: この答えだけをその言語で
+            g.lang = asked[0]
+            return None
         if asked:  # Home Page のサーバーがこちらより先に答える。単独で動かすときは同じようにする
             code, rest = asked
             response = app.redirect(request.script_root + request.path + (f"?{rest}" if rest else ""), 303)
@@ -188,6 +191,8 @@ def create_app(
             except OSError:
                 versions[name] = "0"
         return url_for("static", filename=name, v=versions[name], _external=external)
+
+    app.config["VAL_ASSET"] = asset  # テンプレートの外で使うもの（tools.web_manifest）
 
     def media(url, shown: float) -> str:
         """ゲームの絵の、こちらのアドレス（ほかのものは ""）。``shown``: ページでの幅（CSS の px）。それに合う

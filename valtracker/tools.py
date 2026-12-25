@@ -10,7 +10,7 @@ from datetime import UTC, date, datetime, timedelta, timezone
 
 from flask import Flask, abort, current_app, g, jsonify, make_response, redirect, render_template, request, url_for
 
-from valtracker import changes, economy, i18n, queues, security, shared_url, wishes
+from valtracker import NAME, changes, economy, i18n, queues, security, shared_url, wishes
 from valtracker import crosshair as crosshairs
 from valtracker import shop as store
 from valtracker.activity import BANDS, ENOUGH, FEW, LINE_QUEUES, RANKS_ENOUGH, WINDOW_DAYS
@@ -576,6 +576,39 @@ def register(app: Flask) -> None:
         """初めて開いた人向けのサイトの使い方: 何を入力するか、プレイヤーが見つからない理由、数値の新しさ、
         隠しているプレイヤー、数値の意味と出どころ。"""
         return render_template("help.html")
+
+    @app.get("/manifest.webmanifest")
+    def web_manifest():
+        """ホーム画面に追加したとき（Android、PC の Chrome と Edge）の名前、絵、長押し・右クリックのメニュー。"""
+        icons = (("icon-192.png", 192, "any"), ("icon-512.png", 512, "any"), ("icon-maskable.png", 512, "maskable"))
+        menu = (
+            ("ランキング", "leaderboard"),
+            ("ストア", "shop"),
+            ("クロスヘア", "crosshair"),
+            ("eスポーツ", "esports"),
+        )
+        asset = current_app.config["VAL_ASSET"]
+        response = make_response(
+            {
+                "name": NAME,
+                "short_name": NAME,
+                "description": tr("VALORANT の戦績トラッカー。ランク、試合履歴、エージェント、ストア、クロスヘア。"),
+                "lang": g.lang,
+                "id": url_for("top"),
+                "start_url": url_for("top"),
+                "scope": url_for("top"),
+                "display": "standalone",
+                "background_color": "#0e1722",
+                "theme_color": "#0a111a",
+                "icons": [
+                    {"src": asset(name), "sizes": f"{size}x{size}", "type": "image/png", "purpose": purpose}
+                    for name, size, purpose in icons
+                ],
+                "shortcuts": [{"name": tr(name), "url": url_for(page)} for name, page in menu],
+            }
+        )
+        response.mimetype = "application/manifest+json"
+        return response
 
     @app.get("/survey")
     def survey_page():
