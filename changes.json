@@ -3,7 +3,7 @@
     {
       "day": "2026-12-26",
       "kind": "fix",
-      "pr": [138],
+      "pr": [140],
       "ja": "デスマッチの試合で、12 人がそれぞれ「勝利」「MVP」のチームとして出ていました。キル数の順位表 1 つにし、戦績の一覧にも順位を出します。チームデスマッチとスカーミッシュでは「ADR 0」のような意味のない数字を消しました。",
       "ko": "데스매치 경기에서 12명이 저마다 ‘승리’, ‘MVP’인 팀으로 나왔습니다. 이제 킬 순위표 하나로 보여 주고, 전적 목록에도 순위가 나옵니다. 팀 데스매치와 스커미시에서는 ‘ADR 0’처럼 의미 없는 숫자를 없앴습니다.",
       "en-GB": "Deathmatch used to show all twelve players as teams of their own, each with a win and an MVP. It is now one table ordered by kills, and match lists show where you placed. Team Deathmatch and Skirmish no longer show empty numbers such as “ADR 0”.",
@@ -12,7 +12,7 @@
     {
       "day": "2026-12-26",
       "kind": "fix",
-      "pr": [138],
+      "pr": [140],
       "ja": "試合のページで、画面の幅によって共有ボタンがマップの絵に半分隠れていました。隠れない場所に移しました。",
       "ko": "경기 페이지에서 화면 너비에 따라 공유 버튼이 맵 그림에 반쯤 가려졌습니다. 가려지지 않는 자리로 옮겼습니다.",
       "en-GB": "On match pages, the map picture used to cover half of the share button at some window widths. The button now has a place of its own.",
