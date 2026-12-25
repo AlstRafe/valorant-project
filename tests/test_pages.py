@@ -6,6 +6,7 @@ import os
 import re
 import unittest
 from unittest import mock
+from urllib.parse import unquote
 
 import helpers
 from helpers import make_app
@@ -55,6 +56,21 @@ class PagesTest(unittest.TestCase):
         self.assertEqual(answer.status_code, 303)
         self.assertTrue(answer.headers["Location"].endswith("/agents"))
         self.assertIn("lang=ko; Path=/", answer.headers["Set-Cookie"])
+
+    def test_what_the_page_showed_outlives_a_choice_of_language(self):
+        # メニューのリンクは言語だけを持つ。検索や地域は、来たページのアドレス（Referer）にある
+        for page, choice, then in (
+            ("/leaderboard?region=kr&q=Name", "/leaderboard?lang=ko", "/leaderboard?region=kr&q=Name"),
+            ("/p/%E7%AB%B9/JP1?mode=all&lang=ja", "/p/竹/JP1?lang=ko", "/p/竹/JP1?mode=all"),
+            ("/leaderboard?region=kr", "/leaderboard?region=eu&lang=ko", "/leaderboard?region=eu"),  # 自分のものが先
+            ("/leaderboard?region=kr", "/ranks?lang=ko", "/ranks"),  # 別のページの検索は持ち込まない
+        ):
+            with self.subTest(choice=choice):
+                answer = self.client.get(choice, headers={"Referer": "http://localhost" + page})
+                self.assertEqual(unquote(answer.headers["Location"]), then)
+        for elsewhere in ("https://other.example/ranks?region=kr", "http://[/ranks?region=kr", "about:blank"):
+            answer = self.client.get("/ranks?lang=ko", headers={"Referer": elsewhere})
+            self.assertEqual(answer.headers["Location"], "/ranks")
 
     def test_browser_language_without_a_cookie(self):
         text = self.client.get("/", headers={"Accept-Language": "zh-HK,zh;q=0.9"}).get_data(as_text=True)

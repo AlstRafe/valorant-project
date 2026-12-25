@@ -601,45 +601,48 @@
     });
   }
 
-  // 時刻はサーバーが日本時間で書く。訪問者のタイムゾーンと言語で出す。
+  // 時刻はサーバーが訪問者の時計で書く（初めての訪問では、その言語の国の時計）。訪問者の時計が違うときだけ書き直す。
+  // 形はサーバーと同じ（i18n.py の when）: 24 時間で、今年でなければ年も。違う形だと、開いたあとに文字が替わる。
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  function clockText(moment) {
+    return moment.getHours() + ":" + ("0" + moment.getMinutes()).slice(-2);
+  }
+  function whenText(moment) {
+    var lang = document.documentElement.lang;
+    var year = moment.getFullYear() === new Date().getFullYear() ? 0 : moment.getFullYear();
+    var month = moment.getMonth();
+    var day = moment.getDate();
+    if (lang === "en-GB") return day + " " + MONTHS[month] + (year ? " " + year : "") + " " + clockText(moment);
+    if (lang === "ko") return (year ? year + "년 " : "") + (month + 1) + "월 " + day + "일 " + clockText(moment);
+    return (year ? year + "年" : "") + (month + 1) + "月" + day + "日\u00a0" + clockText(moment);
+  }
   function times() {
-    if (!window.Intl || !Intl.DateTimeFormat) return;
-    var format;
-    var clock;
-    try {
-      format = new Intl.DateTimeFormat(document.documentElement.lang, {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-      });
-      clock = new Intl.DateTimeFormat(document.documentElement.lang, { hour: "numeric", minute: "2-digit" });
-    } catch (e) {
-      return;
-    }
     document.querySelectorAll("time[datetime]").forEach(function (el) {
       var written = el.getAttribute("datetime");
       if (written.indexOf("T") < 0) return; // 日付だけ（リリースノートの日）: 時刻は無いのでサーバーの文のまま
       var moment = new Date(written);
       if (isNaN(moment)) return;
       // 日ごとの見出しの下の試合は時刻だけ（日付は見出しにある。スマホで「7月14日 3:0…」と切れていた）
-      var under = el.closest(".match-list[data-day]");
-      el.textContent = (under ? clock : format).format(moment);
-      if (under) el.title = format.format(moment);
+      var under = el.closest(".match-list[data-day], .schedule");
+      var text = under ? clockText(moment) : whenText(moment);
+      if (el.textContent.replace(/\s/g, " ") !== text.replace(/\s/g, " ")) el.textContent = text;
+      if (under) el.title = whenText(moment);
     });
   }
 
   // サーバーのページは訪問者自身の時計で時間を数える: UTC からのずれを cookie に（分）入れ、
   // 別の時計で数えていたらページをもう 1 回読む。cookie が変わったときだけなので、繰り返しにはならない。
+  // cookie を断るブラウザーでは読み直さない（同じページが来て、止まらなくなる）。
   function zone() {
-    var minutes = -new Date().getTimezoneOffset();
-    if (!isFinite(minutes)) return;
-    var had = (document.cookie.match(/(?:^|; )tz=(-?\d+)/) || [])[1];
-    if (had === String(minutes)) return;
+    var minutes = String(-new Date().getTimezoneOffset());
+    function kept() {
+      return (document.cookie.match(/(?:^|; )tz=(-?\d+)/) || [])[1] === minutes;
+    }
+    if (kept()) return;
     document.cookie =
       "tz=" + minutes + "; path=/; max-age=31536000; SameSite=Lax" + (location.protocol === "https:" ? "; Secure" : "");
     var page = document.querySelector("[data-offset]");
-    if (page && page.getAttribute("data-offset") !== String(minutes)) location.reload();
+    if (page && page.getAttribute("data-offset") !== minutes && kept()) location.reload();
   }
 
   // eスポーツ: 訪問者が印を付けたチーム（このブラウザーに保存）の試合を目立たせ、頼まれればそれだけ出す。

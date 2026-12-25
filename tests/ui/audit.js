@@ -684,6 +684,7 @@ async function main() {
   if (!live && !desktop && !app) {
     if (!still) await livePage(browser);
     await jumps(browser);
+    await clocks(browser);
   }
   await browser.close();
   for (const [kind, where, what, text] of early) add(kind, where, what, text, "once");
@@ -817,6 +818,45 @@ async function jumps(browser) {
     }
     await context.close();
   }
+}
+
+// 時刻はサーバーが言語の国の時計で書き、スクリプト（app.js の times）は訪問者の時計が違うときだけ書き直す。その国にいる人には、
+// 開いたあとも同じ文字のまま（2026-12-25: 韓国語と中国語で「23:00」が「오후 11:00」に替わり、去年の試合から年が消えていた）。
+async function clocks(browser) {
+  for (const lang of LANGS) {
+    const seen = {}; // 「ページ 時刻」-> サーバーが書いた文字
+    for (const javaScriptEnabled of [false, true]) {
+      const context = await browser.newContext({ locale: lang, timezoneId: ZONES[lang], javaScriptEnabled });
+      await context.addCookies(
+        [`lang=${lang}`, "visitor=1"].map((one) => one.split("=")).map(([name, value]) => ({ name, value, url: base })),
+      );
+      const page = await context.newPage();
+      for (const where of ["/", "/esports", "/news", "/m/ap/aaaaaaaa-0000-4000-8000-000000000001"]) {
+        await page.goto(base + where, { waitUntil: "load", timeout: 60000 });
+        const texts = await page.$$eval('time[datetime*="T"]', (all) =>
+          all.map((el) => [el.getAttribute("datetime"), el.textContent.replace(/\s+/g, " ").trim()]),
+        );
+        for (const [moment, text] of texts) {
+          const key = `${where} ${moment}`;
+          if (!javaScriptEnabled) seen[key] = text;
+          else if (seen[key] && seen[key] !== text)
+            early.push(["time rewritten", where, "", `${lang}: ${seen[key]} → ${text}`]);
+        }
+      }
+      await context.close();
+    }
+  }
+  // cookie を断るブラウザーで、時計の違う国から: 時計を cookie に入れて読み直すページ（app.js の zone）が、cookie が
+  // 残らないのに読み直し続けていた（2026-12-25: /servers が 1 秒に 200 回）
+  const context = await browser.newContext({ locale: "ja", timezoneId: "Europe/Paris" });
+  await context.addInitScript(() => Object.defineProperty(document, "cookie", { get: () => "", set: () => {} }));
+  const page = await context.newPage();
+  let loads = 0;
+  page.on("load", () => loads++);
+  await page.goto(base + "/servers", { waitUntil: "load", timeout: 60000 }).catch(() => {});
+  await page.waitForTimeout(1500);
+  if (loads > 1) early.push(["reloads for ever", "/servers", "", `${loads} loads without cookies`]);
+  await context.close();
 }
 
 // 本番のサイト: 本物のプレイヤー（ランキングに最初に出る人）、その最新の試合、エージェント。

@@ -13,7 +13,7 @@ import string
 from datetime import datetime
 from html import escape
 from http.cookies import SimpleCookie
-from urllib.parse import parse_qsl, urlencode
+from urllib.parse import parse_qsl, unquote, urlencode, urlsplit
 
 from markupsafe import Markup
 
@@ -151,14 +151,31 @@ def from_browser(header: str) -> str:
 
 
 def asked(environ) -> tuple[str, str] | None:
-    """GET の ``?lang=<code>``: （コード, それを除いたクエリ）、無ければ None。"""
+    """GET の ``?lang=<code>``: （コード, 続けるクエリ）、無ければ None。"""
     if environ.get("REQUEST_METHOD", "GET") not in ("GET", "HEAD"):
         return None
     pairs = parse_qsl(environ.get("QUERY_STRING", ""), keep_blank_values=True)
     values = [value for key, value in pairs if key == COOKIE]
     if not values or values[-1] not in LANGS:
         return None
-    return values[-1], urlencode([(key, value) for key, value in pairs if key != COOKIE])
+    return values[-1], _without_lang(pairs) or _shown_before(environ)
+
+
+def _without_lang(pairs) -> str:
+    return urlencode([(key, value) for key, value in pairs if key != COOKIE])
+
+
+def _shown_before(environ) -> str:
+    """言語を選んだページのクエリ。メニューのリンクは言語だけを持つ（どのページでも同じ）ので、そのままでは検索や選んだ
+    地域が消える: 同じページから来たとブラウザーが言えば（Referer）、そのクエリで続ける（homepage/i18n.py と同じ）。"""
+    try:
+        page = urlsplit(environ.get("HTTP_REFERER", ""))
+    except ValueError:
+        return ""
+    here = environ.get("SCRIPT_NAME", "") + environ.get("PATH_INFO", "")
+    if page.netloc != environ.get("HTTP_HOST") or unquote(page.path, "latin-1") != here:  # WSGI の文字は latin-1
+        return ""
+    return _without_lang(parse_qsl(page.query, keep_blank_values=True))
 
 
 def cookie_header(lang: str, secure: bool = False) -> str:

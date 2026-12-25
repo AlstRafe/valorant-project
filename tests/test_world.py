@@ -160,11 +160,11 @@ class WorldTest(unittest.TestCase):
         self.assertEqual(self.days("/esports"), ["2026-11-21", "2026-11-27"], "Japan's days for a Japanese reader")
         first = text.index('data-day="2026-11-21"')
         self.assertLess(first, text.index('class="game unstarted"'), "the day stands above its first match")
-        self.assertIn('<time datetime="2026-11-21T07:00:00+09:00">11月21日 7:00</time>', text.replace("<wbr>", ""))
+        self.assertIn('<time datetime="2026-11-21T07:00:00+09:00">7:00</time>', text, "the day is in the heading")
         self.client.set_cookie("lang", "en-GB")
         text = self.page("/esports")
         self.assertEqual(self.days("/esports"), ["2026-11-20", "2026-11-26"], "Britain's, before the page's script")
-        self.assertRegex(text, r'<time datetime="2026-11-21T07:00:00\+09:00">20 Nov( 2026)? 22:00</time>')
+        self.assertIn('<time datetime="2026-11-21T07:00:00+09:00">22:00</time>', text)
         self.client.set_cookie("tz", "840")  # キリバス（UTC+14）
         self.assertEqual(self.days("/esports"), ["2026-11-21", "2026-11-27"])
 
