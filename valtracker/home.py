@@ -20,7 +20,7 @@ from valtracker.tools import HOME_REGION, _clock_text, _notices, _zone, moment_i
 from valtracker.util import as_dict
 from valtracker.views import band_name, cluster, rank_info, tr
 
-#: 盤を持つ秒数（言語と時計ごと）。元の集計は 10 分ごとに変わる。
+#: 盤を持つ秒数（言語と時計ごと）。元の集計は 1 時間ごとに変わる。
 KEEP_SECONDS = 60
 #: 強いエージェントに数えるのに必要なピック率（%）と、出す数。
 PICKED_ENOUGH = 5

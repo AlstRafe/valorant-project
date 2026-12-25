@@ -4242,10 +4242,10 @@ TEXTS = {
         "zh-TW": "根據低於同場玩家的數據，以及較難取勝的情況。",
     },
     "目標": {"ko": "목표", "en-GB": "Goals", "en-GB:1": "Goal", "zh-TW": "目標"},
-    "目標はこのブラウザーにだけ保存されます。": {
-        "ko": "목표는 이 브라우저에만 저장됩니다.",
-        "en-GB": "Goals are saved in this browser only.",
-        "zh-TW": "目標只會儲存在這個瀏覽器中。",
+    "目標はこのブラウザーに保存されます。このサイトのアカウントにログインしていれば、ほかの端末でも同じ目標が出ます。": {
+        "ko": "목표는 이 브라우저에 저장됩니다. 이 사이트의 계정에 로그인하면 다른 기기에서도 같은 목표가 나옵니다.",
+        "en-GB": "Goals are saved in this browser. Sign in to an account on this site and your other devices show them too.",
+        "zh-TW": "目標會儲存在這個瀏覽器中。登入本站帳號後，其他裝置也會顯示相同的目標。",
     },
     "数値": {"ko": "수치", "en-GB": "Stat", "zh-TW": "數據"},
     "追加": {"ko": "추가", "en-GB": "Add", "zh-TW": "新增"},

@@ -147,17 +147,28 @@ class KeptOnDiskTest(unittest.TestCase):
 
 
 class SummariesOnDiskTest(unittest.TestCase):
-    def test_summaries_and_yardsticks_come_back_after_a_restart(self):
-        with tempfile.TemporaryDirectory() as folder:
-            activity = Activity(Path(folder))
-            activity.behind = True
-            activity._summary[("maps", "competitive")] = (time.time(), 3, {"maps": [1, 2]})
-            activity._yardsticks = (time.time(), {"": ({"kd": [1.0]}, 5)})
-            activity.save_summaries()
-            again = Activity(Path(folder))
-            kept = again._summary[("maps", "competitive")]
-            self.assertEqual((kept[1], kept[2]), (-1, {"maps": [1, 2]}), "version -1: rebuilt once behind the page")
-            self.assertEqual(again._yardsticks[1][""][1], 5)
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+        activity = Activity(self.folder)
+        activity.behind = True
+        activity._summary[("maps", "competitive")] = (5.0, 3, {"maps": [1, 2]})
+        activity._summary[("sticks",)] = (6.0, None, {"": ({"kd": [1.0]}, 5)})
+        activity.save_summaries()
+
+    def test_summaries_come_back_after_a_restart(self):
+        kept = Activity(self.folder)._summary
+        self.assertEqual(
+            kept[("maps", "competitive")], (5.0, -1, {"maps": [1, 2]}), "version -1: rebuilt once behind the page"
+        )
+        self.assertEqual(kept[("sticks",)], (6.0, None, {"": ({"kd": [1.0]}, 5)}), "what takes long waits for its time")
+
+    def test_summaries_made_by_other_code_are_not_used(self):
+        with mock.patch("valtracker.activity.zlib.crc32", return_value=1):
+            self.assertEqual(Activity(self.folder)._summary, {})
+        (self.folder / "summaries.pickle").write_bytes(b"broken")
+        self.assertEqual(Activity(self.folder)._summary, {})
 
 
 class FirstYardsticksTest(unittest.TestCase):
