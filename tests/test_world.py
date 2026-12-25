@@ -6,11 +6,13 @@ import re
 import unittest
 from unittest import mock
 
+from flask import g
 from helpers import FakeFetch, make_app
 
 from valtracker.cache import Budget
 from valtracker.hosting import DISALLOW
 from valtracker.media import outside_path
+from valtracker.world import calendar
 
 VISITOR = {"homepage.visitor": True}
 VANDAL = "9c82e19d-4575-0200-1a81-3eacf00cf872"
@@ -232,10 +234,61 @@ class WorldTest(unittest.TestCase):
             self.client.get("/esports/calendar.ics?league=vct_pacific").get_data(as_text=True).count("BEGIN:VEVENT"), 1
         )
         self.assertNotIn("BEGIN:VEVENT", self.client.get("/esports/calendar.ics?league=nothing").get_data(as_text=True))
-        text = self.page("/esports")
-        self.assertIn('href="/esports/calendar.ics"', text)
-        self.assertIn('class="fav-cal"', text)
         self.assertNotIn("calendar.ics", self.page("/esports?show=results"))
+
+    def test_ways_into_a_calendar(self):
+        address = "localhost/esports/calendar.ics?lang=ja"
+        text = self.page("/esports")
+        self.assertIn(f'href="webcal://{address}"', text)
+        self.assertIn(f'data-copy="http://{address}"', text)
+        self.assertIn('href="/esports/calendar.ics?lang=ja" download', text)
+        self.assertEqual(self.page("/esports?league=vct_pacific").count("lang=ja&amp;league=vct_pacific"), 3)
+        phone = {"User-Agent": "Mozilla/5.0 (Linux; Android 16; Pixel 10) AppleWebKit/537.36 Chrome/150.0 Mobile"}
+        text = self.client.get("/esports", environ_base=VISITOR, headers=phone).get_data(as_text=True)
+        self.assertNotIn("webcal:", text, "no app opens it there")
+        self.assertIn(f'data-copy="http://{address}"', text)
+
+    def test_a_calendar_app_gets_the_language_of_the_address(self):
+        answer = self.client.get("/esports/calendar.ics?lang=ko")
+        self.assertEqual(answer.status_code, 200, "no redirect: the app keeps no cookie")
+        self.assertNotIn("Set-Cookie", answer.headers)
+        self.assertIn("X-WR-CALNAME:VALORANT e스포츠", answer.get_data(as_text=True))
+        self.assertIn("eスポーツ", self.client.get("/esports/calendar.ics").get_data(as_text=True))
+
+    def test_matches_with_no_teams_yet_are_one_calendar_entry(self):
+        def game(at, *teams, **more):
+            league = {"name": "Türkiye", "id": "turkiye"}
+            return {
+                "at": at,
+                "state": "unstarted",
+                "league": league,
+                "tournament": "Open Qualifier 1 · Day 1",
+                "best_of": 3,
+                "teams": [{"name": name} for name in teams],
+            } | more
+
+        open_day = [game("2027-01-14T15:00:00Z", "TBD", "TBD", id=str(number)) for number in range(40)]
+        games = [*open_day, game("2027-01-15T15:00:00Z", "TBD", "tbd"), game("2027-01-16T15:00:00Z", "Eldorado", "TBD")]
+        with self.app.test_request_context("/", environ_base=VISITOR):
+            g.lang = "en-GB"
+            text = calendar(games, "Esports", 0).replace("\r\n ", "")
+            titles = [line[8:] for line in text.split("\r\n") if line.startswith("SUMMARY:")]
+            uids = [line for line in text.split("\r\n") if line.startswith("UID:")]
+            self.assertEqual(
+                titles,
+                [
+                    "Open Qualifier 1 · Day 1 · 40 matches · teams to be decided",
+                    "Open Qualifier 1 · Day 1 · teams to be decided",
+                    "Eldorado vs TBD (Türkiye)",
+                ],
+            )
+            self.assertEqual(len(set(uids)), 3)
+            # A match keeps its entry when its time or a team changes
+            known = [
+                calendar([game(at, "Eldorado", other, id="1138")], "Esports", 0).split("UID:")[1][:24]
+                for at, other in (("2027-01-16T15:00:00Z", "TBD"), ("2027-01-16T17:30:00Z", "Fut Esports"))
+            ]
+            self.assertEqual(known[0], known[1])
 
     def test_esports_calendar_when_no_schedule_can_be_read(self):
         self.failing("/v1/esports/schedule", status=500)

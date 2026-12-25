@@ -4,6 +4,7 @@ import html
 import json
 import os
 import re
+import struct
 import unittest
 from unittest import mock
 from urllib.parse import unquote
@@ -30,6 +31,23 @@ class PagesTest(unittest.TestCase):
     def get(self, path, lang="ja", **kwargs):
         self.client.set_cookie("lang", lang)
         return self.client.get(path, **kwargs)
+
+    def test_an_app_on_the_home_screen(self):
+        page = self.get("/", "ko").get_data(as_text=True)
+        # cookie を送らせないと、選んだ言語でなくブラウザーの言語の名前になる
+        self.assertIn('<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">', page)
+        answer = self.get("/manifest.webmanifest", "ko")
+        self.assertEqual(answer.mimetype, "application/manifest+json")
+        app = json.loads(answer.get_data())
+        self.assertEqual((app["name"], app["lang"], app["start_url"]), ("VAL Tracker", "ko", "/"))
+        self.assertEqual([icon["purpose"] for icon in app["icons"]], ["any", "any", "maskable"])
+        for icon in app["icons"]:
+            with self.client.get(icon["src"]) as picture:
+                width, height = struct.unpack(">II", picture.get_data()[16:24])  # PNG の IHDR
+            self.assertEqual(f"{width}x{height}", icon["sizes"])
+        self.assertEqual([item["name"] for item in app["shortcuts"]], ["리더보드", "상점", "조준선", "e스포츠"])
+        for item in app["shortcuts"]:
+            self.assertLess(self.client.get(item["url"]).status_code, 500)
 
     def test_top_page(self):
         page = self.get("/")

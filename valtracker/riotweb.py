@@ -204,6 +204,7 @@ def _slim_schedule(page: str) -> list:
             )
         games.append(
             {
+                "id": str(item["id"])[:80],
                 "at": str(item.get("startTime") or ""),
                 "state": str(item.get("state") or ""),
                 "league": {

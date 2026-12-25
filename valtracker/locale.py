@@ -862,15 +862,26 @@ TEXTS = {
     "未定": {"ko": "미정", "en-GB": "TBD", "zh-TW": "未定"},
     "対戦チームは未定": {"ko": "대진 미정", "en-GB": "teams to be decided", "zh-TW": "對戰隊伍未定"},
     "カレンダーに追加": {"ko": "캘린더에 추가", "en-GB": "Add to calendar", "zh-TW": "加入行事曆"},
-    "お気に入りチームの試合だけカレンダーに追加": {
-        "ko": "즐겨찾는 팀 경기만 캘린더에 추가",
-        "en-GB": "Add only your favourite teams' matches to a calendar",
-        "zh-TW": "只把收藏隊伍的比賽加入行事曆",
+    "いま表示している試合が入ります。購読すると、新しい試合や時刻の変更も自動で入ります。": {
+        "ko": "지금 표시된 경기가 들어갑니다. 구독하면 새 경기와 시간 변경도 자동으로 들어갑니다.",
+        "en-GB": "Adds the matches shown on this page. If you subscribe, new matches and changed times are added automatically.",
+        "zh-TW": "加入目前顯示的比賽。訂閱後，新的比賽和時間異動也會自動加入。",
     },
-    "リンクのアドレスをカレンダーアプリの「URL で追加」に貼ると、新しい試合も自動で入ります。": {
-        "ko": "링크 주소를 캘린더 앱의 'URL로 추가'에 붙여 넣으면 새 경기도 자동으로 들어갑니다.",
-        "en-GB": "Paste the link's address into your calendar app's 'add by URL' and new matches are added automatically.",
-        "zh-TW": "把連結的網址貼到行事曆應用程式的「以網址新增」，新的比賽也會自動加入。",
+    "カレンダーアプリで購読": {
+        "ko": "캘린더 앱에서 구독",
+        "en-GB": "Subscribe in a calendar app",
+        "zh-TW": "用行事曆應用程式訂閱",
+    },
+    "購読用のアドレスをコピー": {
+        "ko": "구독용 주소 복사",
+        "en-GB": "Copy the address to subscribe to",
+        "zh-TW": "複製訂閱用網址",
+    },
+    "ファイルを保存": {"ko": "파일 저장", "en-GB": "Save a file", "zh-TW": "儲存檔案"},
+    "Google カレンダーは、PC で「他のカレンダー」→「URL で追加」を開いて、アドレスを貼ります。": {
+        "ko": "Google Calendar는 컴퓨터에서 ‘다른 캘린더’ → ‘URL로 추가’를 열고 주소를 붙여 넣습니다.",
+        "en-GB": "For Google Calendar, open “Other calendars” → “From URL” on a computer and paste the address.",
+        "zh-TW": "使用 Google 日曆時，請在電腦上開啟「其他日曆」→「加入日曆網址」，再貼上網址。",
     },
     "VALORANT eスポーツ": {"ko": "VALORANT e스포츠", "en-GB": "VALORANT esports", "zh-TW": "VALORANT 電競"},
     "お気に入りチームのみ": {"ko": "즐겨찾는 팀만", "en-GB": "My teams only", "zh-TW": "只看我的最愛隊伍"},

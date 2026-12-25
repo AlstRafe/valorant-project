@@ -235,8 +235,12 @@ def _news_page() -> tuple[dict, int]:
     return values, 200
 
 
+#: 対戦チームが決まっていないときに入っている名前。
+UNDECIDED = ("", "TBD", "TBA")
+
+
 def _undecided(game: dict) -> bool:
-    return game["state"] == "unstarted" and all(team["name"].upper() in ("", "TBD", "TBA") for team in game["teams"])
+    return game["state"] == "unstarted" and all(team["name"].upper() in UNDECIDED for team in game["teams"])
 
 
 def _gathered(games: list) -> list:
@@ -302,6 +306,8 @@ def _esports_page() -> tuple[dict, int]:
         key: url_for("esports", show=key if key != "upcoming" else None, league=values["league"] or None)
         for key in SHOWS
     }
+    if show == "upcoming":
+        values["calendar"] = _calendar_links(values["league"])
     picked = [item for item in found if not values["league"] or item["league"]["id"] == values["league"]]
     if show == "results":
         games = [item for item in picked if item["state"] == "completed"][::-1]
@@ -351,8 +357,28 @@ def _ics_time(at: str) -> str | None:
     return moment.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
 
 
+def _event(game: dict) -> tuple[str, str]:
+    """予定 1 件の（名前, 同じ予定だとわかる印）。対戦チームがどちらも未定の試合は、ページと同じく大会と時刻ごとに 1 件
+    （``_gathered``）: 予選の枠だけが先に載ると「TBD vs TBD」が 40 件、同じ UID で並んだ（2026-12-25）。
+    印は Riot の試合の番号から（時刻やチームが変わっても同じ予定のまま動く）、無ければ大会・時刻・チームから。"""
+    league, stage = game["league"]["name"], game["tournament"]
+    names = [_named(team["name"]) for team in game["teams"]]
+    if "count" in game:
+        many = tr("{count} 試合", count=game["count"]) if game["count"] > 1 else ""
+        title = " · ".join(part for part in (stage or league, many, tr("対戦チームは未定")) if part)
+        same = [game["league"]["id"], stage, game["at"], str(game["best_of"])]
+    else:
+        title = " vs ".join(names) + (f" ({league})" if league else "")
+        same = [game["id"]] if game.get("id") else [game["league"]["id"], game["at"], *sorted(names)]
+    return title, hashlib.sha256("|".join(same).encode()).hexdigest()[:24]
+
+
+def _named(team: str) -> str:
+    return tr("未定") if team.upper() in UNDECIDED else team
+
+
 def calendar(games: list, name: str, now: float) -> str:
-    """試合の予定の iCalendar（RFC 5545）。UID は大会・チーム・開始時刻から作る（読み直しても同じ予定のまま）。"""
+    """試合の予定の iCalendar（RFC 5545）。"""
     stamp = datetime.fromtimestamp(now, UTC).strftime("%Y%m%dT%H%M%SZ")
     lines = [
         "BEGIN:VCALENDAR",
@@ -360,26 +386,25 @@ def calendar(games: list, name: str, now: float) -> str:
         "PRODID:-//VAL Tracker//Esports//EN",
         "CALSCALE:GREGORIAN",
         "METHOD:PUBLISH",
+        "NAME:" + _ics(name),
         "X-WR-CALNAME:" + _ics(name),
         f"REFRESH-INTERVAL;VALUE=DURATION:PT{CALENDAR_REFRESH // 3600}H",
         f"X-PUBLISHED-TTL:PT{CALENDAR_REFRESH // 3600}H",
     ]
-    for game in games:
+    for game in _gathered(games):
         start = _ics_time(game["at"])
         if start is None:
             continue
-        names = [team["name"] for team in game["teams"]]
-        title = " vs ".join(names)
+        title, same = _event(game)
         where = " · ".join(part for part in (game["league"]["name"], game["tournament"]) if part)
         about = where + (f" · Bo{game['best_of']}" if game["best_of"] else "")
-        key = hashlib.sha256("|".join([game["league"]["id"], start, *sorted(names)]).encode()).hexdigest()[:24]
         lines += [
             "BEGIN:VEVENT",
-            f"UID:{key}@val-tracker-esports",
+            f"UID:{same}@val-tracker-esports",
             "DTSTAMP:" + stamp,
             "DTSTART:" + start,
             f"DURATION:PT{HOURS_A_MAP * max(1, game['best_of'])}H",
-            "SUMMARY:" + _ics(f"{title} ({game['league']['name']})" if game["league"]["name"] else title),
+            "SUMMARY:" + _ics(title),
             "DESCRIPTION:" + _ics(about + "\n" + shared_url("esports")),
             "URL:" + shared_url("esports"),
             "TRANSP:TRANSPARENT",
@@ -398,6 +423,20 @@ def calendar(games: list, name: str, now: float) -> str:
             data = b" " + data[cut:]
         folded.append(data.decode())
     return "\r\n".join(folded) + "\r\n"
+
+
+def _calendar_links(league: str) -> dict:
+    """カレンダーに入れる 3 つの道: ``webcal``（iPhone・Mac・Outlook が購読の画面を開く。Android には開くアプリが無く
+    エラーになるので出さない。PC アプリのウィンドウからも開けない）、``address``（Google カレンダーなどに貼る）、
+    ``file``（いまある試合だけ）。カレンダーアプリは cookie を持たないので、言語はアドレスに書く。"""
+    asked = {"lang": g.lang} | ({"league": league} if league else {})
+    address = shared_url("esports_calendar", **asked)
+    opens = "Android" not in request.headers.get("User-Agent", "") and not current_app.config.get("VAL_PUBLIC")
+    return {
+        "webcal": "webcal" + address[address.index(":") :] if opens else "",
+        "address": address,
+        "file": url_for("esports_calendar", **asked),
+    }
 
 
 def _calendar_response():

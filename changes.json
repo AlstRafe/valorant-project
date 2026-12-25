@@ -1,6 +1,33 @@
 {
   "changes": [
     {
+      "day": "2026-12-26",
+      "kind": "fix",
+      "pr": [138],
+      "ja": "eスポーツの試合をカレンダーに追加すると、対戦チームが未定の試合が「TBD vs TBD」という同じ予定で 40 件並んでいました。大会ごとに 1 件にまとめ、時刻や対戦チームが変わっても同じ予定が動くようにしました。",
+      "ko": "e스포츠 경기를 캘린더에 추가하면 대진이 정해지지 않은 경기가 ‘TBD vs TBD’라는 같은 일정으로 40개나 들어갔습니다. 대회마다 하나로 묶고, 시각이나 팀이 바뀌어도 같은 일정이 움직이도록 했습니다.",
+      "en-GB": "Adding esports matches to a calendar put in 40 identical “TBD vs TBD” entries for matches whose teams aren't known yet. They're now one entry per event, and a match keeps its entry when its time or teams change.",
+      "zh-TW": "把電競比賽加入行事曆時，對戰隊伍未定的比賽會變成 40 筆相同的「TBD vs TBD」。現在每個賽事合併成一筆，時間或隊伍有異動時，也會更新同一筆行程。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "better",
+      "pr": [138],
+      "ja": "eスポーツの日程を、カレンダーアプリ（iPhone・Mac・Outlook）からボタン 1 つで購読できます。Google カレンダー用にアドレスのコピーも付けました。予定は見ている言語で届き、「お気に入りチームのみ」の絞り込みも効きます。",
+      "ko": "e스포츠 일정을 캘린더 앱(iPhone·Mac·Outlook)에서 버튼 하나로 구독할 수 있습니다. Google Calendar용으로 주소 복사도 넣었습니다. 일정은 보고 있는 언어로 오고, ‘즐겨찾는 팀만’ 필터도 적용됩니다.",
+      "en-GB": "Subscribe to the esports schedule from a calendar app (iPhone, Mac, Outlook) with one button, or copy the address for Google Calendar. Entries come in the language you're reading, and “My teams only” applies to them too.",
+      "zh-TW": "在行事曆應用程式（iPhone、Mac、Outlook）中，按一個按鈕就能訂閱電競賽程；使用 Google 日曆時可以複製網址。行程會以你瀏覽的語言顯示，「只看我的最愛隊伍」的篩選也會套用。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "new",
+      "pr": [138],
+      "ja": "VAL Tracker を、Android のホーム画面や PC の Chrome・Edge にアプリとして追加できます（ブラウザーのメニューの「ホーム画面に追加」「インストール」）。アイコンの長押しで、ランキング・ストア・クロスヘア・eスポーツを直接開けます。",
+      "ko": "VAL Tracker를 Android 홈 화면이나 PC의 Chrome·Edge에 앱으로 추가할 수 있습니다(브라우저 메뉴의 ‘홈 화면에 추가’, ‘설치’). 아이콘을 길게 누르면 리더보드·상점·조준선·e스포츠를 바로 열 수 있습니다.",
+      "en-GB": "You can add VAL Tracker as an app to an Android home screen or to Chrome or Edge on a PC (“Add to Home screen” or “Install” in the browser's menu). Press and hold its icon to open the leaderboard, the store, crosshairs or esports.",
+      "zh-TW": "可以把 VAL Tracker 當成應用程式加入 Android 主畫面，或加入電腦的 Chrome、Edge（瀏覽器選單的「加到主畫面」「安裝」）。長按圖示，就能直接開啟排行榜、商店、準星和電競。"
+    },
+    {
       "day": "2026-12-25",
       "kind": "better",
       "pr": [136],
