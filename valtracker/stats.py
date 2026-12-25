@@ -7,9 +7,34 @@ from datetime import UTC, datetime, timedelta, timezone
 from valtracker.util import as_dict, as_list, to_int
 
 JST = timezone(timedelta(hours=9))
+#: ラウンドで勝敗を決めないモード（キュー ID）。記録では試合まるごとが 1 ラウンドになり、``teams`` の ``rounds.won`` は
+#: ラウンドではなくキル数や点数（HenrikDev の実データ、2026-12-25）。ラウンドあたりの数字と MVP はここには無い。
+#: "solo": 個人戦（``teams`` は 1 人に 1 つで、名前はただの uuid）、"points": チームで点数を競う。
+KINDS = {"deathmatch": "solo", "hurm": "points", "ggteam": "points", "snowball": "points"}
+
+
+def kind(match: dict) -> str:
+    """試合の数え方: "rounds"（ラウンド制）、"solo"、"points"（KINDS）。知らないモード（カスタムなど）は記録の形で見分ける。"""
+    queue = as_dict(as_dict(match.get("metadata")).get("queue"))
+    known = KINDS.get(str(queue.get("id") or "").lower())
+    if known:
+        return known
+    teams = [team for team in as_list(match.get("teams")) if isinstance(team, dict)]
+    if str(queue.get("mode_type") or "").lower() == "deathmatch" or len(teams) > 2:
+        return "solo"
+    if str(queue.get("mode_type") or "").lower() == "standard" and str(queue.get("id") or "").lower() != "custom":
+        return "rounds"
+    if len(as_list(as_dict(match.get("digest")).get("rounds"))) == 1 and any(
+        to_int(as_dict(team.get("rounds")).get("won")) > 1 for team in teams
+    ):
+        return "points"  # 1 ラウンドで 2 点以上: 数えているのはラウンドではない
+    return "rounds"
 
 
 def rounds_played(match: dict) -> int:
+    """ラウンド数。ラウンド制でないモードは 0（ラウンドあたりの数字を出さない）。"""
+    if kind(match) != "rounds":
+        return 0
     teams = [team for team in as_list(match.get("teams")) if isinstance(team, dict)]
     if teams:
         rounds = teams[0].get("rounds") or {}
@@ -29,8 +54,24 @@ def started(match: dict) -> datetime | None:
     return moment.astimezone(JST)
 
 
+def measured(match: dict) -> bool:
+    """命中とダメージの記録がある試合か: HenrikDev はデスマッチとスカーミッシュでは全員を 0 で出す（0% ではなく「無い」）。"""
+    for player in as_list(match.get("players")):
+        found = as_dict(as_dict(player).get("stats"))
+        if any(to_int(found.get(key)) for key in ("headshots", "bodyshots", "legshots")):
+            return True
+        if to_int(as_dict(found.get("damage")).get("dealt")):
+            return True
+    return False
+
+
 def advanced(match: dict, player: dict) -> dict:
-    """試合のラウンドとキルからのプレイヤーの数値（``digest``、rounds.py）。無ければ {}。"""
+    """試合のラウンドとキルからのプレイヤーの数値（``digest``、rounds.py）。無いか、ラウンド制でなければ {}。"""
+    return digested(match, player) if kind(match) == "rounds" else {}
+
+
+def digested(match: dict, player: dict) -> dict:
+    """ダイジェストのプレイヤーの分（武器ごとのキルはどのモードでも正しい）。"""
     digest = match.get("digest") or {}
     each = digest.get("players") or []
     players = [other for other in as_list(match.get("players")) if isinstance(other, dict)]
@@ -89,6 +130,8 @@ def lobby(match: dict, player: dict, rounds: int) -> dict | None:
     found = {key: sum(item[key] for item in lines) / len(lines) for key in ("acs", "adr", "kills", "deaths")}
     shots = sum(item["shots"] for item in lines)
     found["hs"] = 100 * sum(item["headshots"] for item in lines) / shots if shots else 0
+    if not measured(match):
+        found["adr"] = found["hs"] = None
     kast = [item["kast"] for item in lines if item["kast"] is not None]
     found["kast"] = sum(kast) / len(kast) if kast else None
     if all(item["fk"] is not None for item in lines):
@@ -115,21 +158,28 @@ def mates(match: dict, player: dict) -> list[dict]:
 
 def team_result(match: dict, team_id: str) -> dict:
     """``{"won": True/False/None（引き分けかチーム無し）, "us": 取ったラウンド, "them": 取られたラウンド, "rounds":
-    モードにラウンドがあるか}``。チームデスマッチとエスカレーションにはラウンドが無く、勝敗だけ。"""
-    for team in as_list(match.get("teams")):
-        if isinstance(team, dict) and str(team.get("team_id")) == str(team_id):
-            rounds = team.get("rounds") or {}
+    モードにラウンドがあるか}``。チームデスマッチとエスカレーションの ``us``・``them`` は点数（無ければ 0 と 0 で、勝敗だけ）。
+    個人戦（デスマッチ）には勝敗も点数も無い: 順位（placing）で見る。"""
+    how = kind(match)
+    teams = [team for team in as_list(match.get("teams")) if isinstance(team, dict)] if how != "solo" else []
+    for team in teams:
+        if str(team.get("team_id")) == str(team_id):
+            rounds = as_dict(team.get("rounds"))
             us, them = to_int(rounds.get("won")), to_int(rounds.get("lost"))
+            if how == "points" and not them:  # 相手の点数は相手のチームにだけ書いてある
+                them = max(
+                    (to_int(as_dict(other.get("rounds")).get("won")) for other in teams if other is not team), default=0
+                )
             won = team.get("won")
             if not us and not them:
                 return {"won": won if isinstance(won, bool) else None, "us": 0, "them": 0, "rounds": False}
-            return {"won": None if us == them else bool(won), "us": us, "them": them, "rounds": True}
+            return {"won": None if us == them else bool(won), "us": us, "them": them, "rounds": how == "rounds"}
     return {"won": None, "us": 0, "them": 0, "rounds": False}
 
 
 def placing(match: dict, player: dict) -> dict:
-    """全員の中での順位: ``{"place": 1.., "of": 人数, "mvp": "match" / "team" / ""}``。チームの無い試合（デスマッチ）
-    はキル数、ほかはコンバットスコアで順位。 MVP（ゲームのバッジ）はラウンドのある試合だけ。"""
+    """全員の中での順位: ``{"place": 1.., "of": 人数, "mvp": "match" / "team" / ""}``。ラウンドのある試合は
+    コンバットスコア、ほか（デスマッチなど）はキル数で順位。 MVP（ゲームのバッジ）はラウンドのある試合だけ。"""
     players = [other for other in as_list(match.get("players")) if isinstance(other, dict)]
     teams = bool(team_result(match, str(player.get("team_id") or ""))["rounds"])
     measure = "score" if teams else "kills"
@@ -201,7 +251,8 @@ def _totals(rows: list[dict]) -> dict:
     deaths = sum(row["line"]["deaths"] for row in rows)
     shots = sum(row["line"]["shots"] for row in rows)
     with_rounds = [row for row in rows if row.get("rounds")]
-    rounds = sum(row["rounds"] for row in with_rounds)
+    hit = [row for row in with_rounds if row.get("measured", True)]  # ダメージの記録がある試合
+    rounds = sum(row["rounds"] for row in hit)
     detailed = [row for row in with_rounds if row.get("adv") and row["adv"].get("rounds")]
     kast_rounds = sum(row["adv"]["rounds"] for row in detailed)
     return {
@@ -211,11 +262,11 @@ def _totals(rows: list[dict]) -> dict:
         "win_rate": _rate(wins, wins + losses) or 0,
         "kd": round(kills / deaths, 2) if deaths else float(kills),
         "acs": round(sum(row["line"]["acs"] for row in with_rounds) / len(with_rounds)) if with_rounds else None,
-        "adr": round(sum(row["line"]["adr"] for row in with_rounds) / len(with_rounds)) if with_rounds else None,
-        "dd": round(sum(row["line"].get("damage", 0) - row["line"].get("taken", 0) for row in with_rounds) / rounds)
+        "adr": round(sum(row["line"]["adr"] for row in hit) / len(hit)) if hit else None,
+        "dd": round(sum(row["line"].get("damage", 0) - row["line"].get("taken", 0) for row in hit) / rounds)
         if rounds
         else None,
-        "hs": round(100 * sum(row["line"]["headshots"] for row in rows) / shots) if shots else 0,
+        "hs": round(100 * sum(row["line"]["headshots"] for row in rows) / shots) if shots else None,
         "kast": round(100 * sum(row["adv"]["kast"] for row in detailed) / kast_rounds) if kast_rounds else None,
         "minutes": round(sum(row.get("length") or 0 for row in rows) / 60000),
     }
@@ -242,7 +293,7 @@ def _per_map(played: list[dict]) -> list[dict]:
     maps: dict[str, list] = {}
     for row in played:
         name = as_dict(row.get("map")).get("name") or ""
-        if name and row.get("rounds"):
+        if name and (row.get("rounds") or row["result"]["won"] is not None):  # 勝敗の無いデスマッチは除く
             maps.setdefault(name, []).append(row)
     table = []
     for name, rows in maps.items():
@@ -367,7 +418,14 @@ def summary(rows: list[dict]) -> dict:
             seen[1] += measured
             seen[2] = max(seen[2], longest)
     tried = sum(item[1] for item in clutch.values())
-    econ = [row["line"]["econ"] for row in with_rounds if row["line"].get("econ") is not None]
+    econ = [
+        row["line"]["econ"] for row in with_rounds if row["line"].get("econ") is not None and row.get("measured", True)
+    ]
+    places = [to_int(as_dict(row.get("placing")).get("place")) for row in played]
+    solo = all(places) and all(
+        row["result"]["won"] is None and not row["result"].get("us") and not row["result"].get("rounds")
+        for row in played
+    )
     best = max(played, key=lambda row: (row["line"]["kills"], row["line"]["acs"]))
     return {
         "games": count,
@@ -436,6 +494,10 @@ def summary(rows: list[dict]) -> dict:
         if shots
         else None,
         "decided": totals["wins"] + totals["losses"],  # 0: 勝ち負けと言えるものが無い（デスマッチ）
+        # 個人戦だけのとき、勝敗の代わりに: 平均順位、1 位の回数、各試合の順位（新しい順）
+        "places": {"average": round(sum(places) / count, 1), "first": places.count(1), "form": places}
+        if solo
+        else None,
         "left_out": len([row for row in rows if row.get("line")]) - count,
         "form": [
             "win" if row["result"]["won"] is True else "loss" if row["result"]["won"] is False else "draw"

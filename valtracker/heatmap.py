@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import math
 
+from valtracker import stats
 from valtracker.rounds import SPOT_LIMIT
 from valtracker.util import as_list
 
@@ -78,17 +79,19 @@ def callout(drawn: dict, spot) -> str:
 def points(match: dict, mine: int) -> list[dict]:
     """試合の ``players`` の ``mine`` 番目のプレイヤーのキルとデス（ダイジェスト、 rounds.py から）
     : それぞれ ``{"kind": "k" か "d", "at": 位置, "other": 相手の位置, "side": "atk"/"def"/"", "round", "first":
-    ラウンド最初のキル}``。味方を倒したキルは省き、味方にやられたデスは残す。"""
+    ラウンド最初のキル}``。味方を倒したキルは省き、味方にやられたデスは残す。ラウンド制でないモードは ``round`` が 0。"""
     digest = match.get("digest") or {}
     kills = digest.get("kills") or []
-    rounds = digest.get("rounds") or []
+    counted = stats.kind(match) == "rounds"
+    rounds = (digest.get("rounds") or []) if counted else []
     team = [str(player.get("team_id") or "") for player in match.get("players") or [] if isinstance(player, dict)]
     if not 0 <= mine < len(team):
         return []
     found, opened = [], set()
     for kill in kills:
-        first = kill[0] not in opened
+        first = counted and kill[0] not in opened
         opened.add(kill[0])
+        number = kill[0] + 1 if counted else 0
         if len(kill) < 8 or not 0 <= kill[3] < len(team):
             continue  # 場所を持つ前に保存したもの（rounds.py）、または誰のものでもない
         attack = rounds[kill[0]].get("a") if 0 <= kill[0] < len(rounds) else ""
@@ -96,11 +99,11 @@ def points(match: dict, mine: int) -> list[dict]:
         victim_at, killer_at = kill[6], kill[7]
         if kill[2] == mine and kill[3] != mine and team[kill[3]] != team[mine] and killer_at:
             found.append(
-                {"kind": "k", "at": killer_at, "other": victim_at, "side": side, "round": kill[0] + 1, "first": first}
+                {"kind": "k", "at": killer_at, "other": victim_at, "side": side, "round": number, "first": first}
             )
         elif kill[3] == mine and victim_at:
             found.append(
-                {"kind": "d", "at": victim_at, "other": killer_at, "side": side, "round": kill[0] + 1, "first": first}
+                {"kind": "d", "at": victim_at, "other": killer_at, "side": side, "round": number, "first": first}
             )
     return found
 
@@ -144,6 +147,7 @@ def drawing(drawn: dict, spots: list[dict], lines: bool = False, most: int | Non
         "kills": sum(dot["kind"] == "k" for dot in dots),
         "deaths": sum(dot["kind"] == "d" for dot in dots),
         "sides": bool({dot["side"] for dot in dots} - {""}),
+        "rounds": any(dot["round"] for dot in dots),  # ファーストデスを数えられるか
         "places": busiest[:PLACES_SHOWN],
         # プレイヤーが撃ち合いに一番負ける場所: 角度を変えるか、先にユーティリティを使う価値がある
         "worst": worst if worst and worst["deaths"] - worst["kills"] >= 2 else None,

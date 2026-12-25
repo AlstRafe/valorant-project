@@ -1,6 +1,24 @@
 {
   "changes": [
     {
+      "day": "2026-12-26",
+      "kind": "fix",
+      "pr": [138],
+      "ja": "デスマッチの試合で、12 人がそれぞれ「勝利」「MVP」のチームとして出ていました。キル数の順位表 1 つにし、戦績の一覧にも順位を出します。チームデスマッチとスカーミッシュでは「ADR 0」のような意味のない数字を消しました。",
+      "ko": "데스매치 경기에서 12명이 저마다 ‘승리’, ‘MVP’인 팀으로 나왔습니다. 이제 킬 순위표 하나로 보여 주고, 전적 목록에도 순위가 나옵니다. 팀 데스매치와 스커미시에서는 ‘ADR 0’처럼 의미 없는 숫자를 없앴습니다.",
+      "en-GB": "Deathmatch used to show all twelve players as teams of their own, each with a win and an MVP. It is now one table ordered by kills, and match lists show where you placed. Team Deathmatch and Skirmish no longer show empty numbers such as “ADR 0”.",
+      "zh-TW": "死鬥模式的對戰原本把 12 名玩家各自顯示成「勝利」又是「MVP」的隊伍。現在改為一張依擊殺數排序的排名表，戰績列表也會顯示名次。團隊死鬥與小規模戰鬥不再顯示「ADR 0」這類沒有意義的數字。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "fix",
+      "pr": [138],
+      "ja": "試合のページで、画面の幅によって共有ボタンがマップの絵に半分隠れていました。隠れない場所に移しました。",
+      "ko": "경기 페이지에서 화면 너비에 따라 공유 버튼이 맵 그림에 반쯤 가려졌습니다. 가려지지 않는 자리로 옮겼습니다.",
+      "en-GB": "On match pages, the map picture used to cover half of the share button at some window widths. The button now has a place of its own.",
+      "zh-TW": "在對戰頁面，某些視窗寬度下分享按鈕會被地圖圖片遮住一半。現在已移到不會被遮住的位置。"
+    },
+    {
       "day": "2026-12-25",
       "kind": "better",
       "pr": [136],

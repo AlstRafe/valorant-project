@@ -31,7 +31,7 @@ ENDINGS = {
 HALF = {"competitive": 12, "unrated": 12, "premier": 12, "custom": 12, "swiftplay": 4, "spikerush": 3}
 #: 最初のラウンド前のプレイヤー 1 人分の数値。mk: 2・3・4・5 キル（エース）のラウンド数。
 EMPTY = {"fk": 0, "fd": 0, "kast": 0, "rounds": 0, "clutches": 0, "clutch_best": 0, "plants": 0, "defuses": 0}
-#: これより長いキルの一覧は残さない（デスマッチ: キルが何百もあり、出すラウンドも無い）。
+#: これより長いキルの一覧は残さない（デスマッチは 1 試合 200〜300 キル: 対面成績と場所に使う）。
 MAX_KILLS = 400
 
 

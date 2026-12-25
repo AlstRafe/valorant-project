@@ -165,6 +165,9 @@ TEXTS = {
     "チーム MVP": {"ko": "팀 MVP", "en-GB": "Team MVP", "zh-TW": "隊伍 MVP"},
     "{place} 位": {"ko": "{place}위", "en-GB": "#{place}", "zh-TW": "第 {place} 名"},
     "{count} 人中": {"ko": "{count}명 중", "en-GB": "of {count}", "zh-TW": "共 {count} 人"},
+    "平均順位": {"ko": "평균 순위", "en-GB": "Average place", "zh-TW": "平均排名"},
+    "1 位 {count} 回": {"ko": "1위 {count}번", "en-GB": "#1 {count} {count:time|times}", "zh-TW": "第 1 名 {count} 次"},
+    "順位（新しい順）": {"ko": "순위(최신순)", "en-GB": "Placings, newest first", "zh-TW": "排名（由新到舊）"},
     "順位": {"ko": "순위", "en-GB": "Standings", "zh-TW": "排名"},
     "このモードの最近の試合はありません。": {
         "ko": "이 모드의 최근 경기가 없습니다.",
@@ -4420,6 +4423,21 @@ TEXTS = {
         "ko": "{team}: 전반 {early}–{early_them}, 후반 {late}–{late_them}",
         "en-GB": "{team}: first half {early}–{early_them}, second half {late}–{late_them}",
         "zh-TW": "{team}：上半場 {early}–{early_them}，下半場 {late}–{late_them}",
+    },
+    "1 位: {name}（{agent}、{kills}/{deaths}/{assists}）": {
+        "ko": "1위: {name}({agent}, {kills}/{deaths}/{assists})",
+        "en-GB": "#1: {name} ({agent}, {kills}/{deaths}/{assists})",
+        "zh-TW": "第 1 名：{name}（{agent}，{kills}/{deaths}/{assists}）",
+    },
+    "最多キル: {name}（{agent}、{kills}/{deaths}/{assists}）": {
+        "ko": "최다 킬: {name}({agent}, {kills}/{deaths}/{assists})",
+        "en-GB": "Most kills: {name} ({agent}, {kills}/{deaths}/{assists})",
+        "zh-TW": "最多擊殺：{name}（{agent}，{kills}/{deaths}/{assists}）",
+    },
+    "{name}: {count} 人中 {place} 位": {
+        "ko": "{name}: {count}명 중 {place}위",
+        "en-GB": "{name}: #{place} of {count}",
+        "zh-TW": "{name}：{count} 人中第 {place} 名",
     },
     "マッチ MVP: {name}（{agent}、{kills}/{deaths}/{assists}）": {
         "ko": "경기 MVP: {name}({agent}, {kills}/{deaths}/{assists})",
