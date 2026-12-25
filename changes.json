@@ -3,6 +3,24 @@
     {
       "day": "2026-12-26",
       "kind": "fix",
+      "pr": [142],
+      "ja": "iPhone の「フルページ」など、ページ全体を写すスクリーンショットで、戦績の K/D・勝率・試合の一覧・詳しい数字が白く抜けていたのを直しました。",
+      "ko": "iPhone의 ‘전체 페이지’처럼 페이지 전체를 담는 스크린샷에서 전적의 K/D·승률·경기 목록·상세 수치가 하얗게 비어 있던 문제를 고쳤습니다.",
+      "en-GB": "A screenshot of a whole page, such as an iPhone’s “Full Page”, no longer leaves out a player’s K/D, win rate, matches and detailed numbers.",
+      "zh-TW": "用 iPhone 的「整頁」等方式擷取整個頁面時，戰績中的 K/D、勝率、對戰列表與詳細數據會變成空白的問題已修正。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "better",
+      "pr": [142],
+      "ja": "勝率や上位 % の棒を、どのブラウザーでも同じ見た目にそろえました。",
+      "ko": "승률과 상위 % 막대가 어느 브라우저에서나 같은 모습으로 보입니다.",
+      "en-GB": "The bars for win rates and top percentages now look the same in every browser.",
+      "zh-TW": "勝率與前幾 % 的長條，在各種瀏覽器中的外觀已統一。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "fix",
       "pr": [138],
       "ja": "eスポーツの試合をカレンダーに追加すると、対戦チームが未定の試合が「TBD vs TBD」という同じ予定で 40 件並んでいました。大会ごとに 1 件にまとめ、時刻や対戦チームが変わっても同じ予定が動くようにしました。",
       "ko": "e스포츠 경기를 캘린더에 추가하면 대진이 정해지지 않은 경기가 ‘TBD vs TBD’라는 같은 일정으로 40개나 들어갔습니다. 대회마다 하나로 묶고, 시각이나 팀이 바뀌어도 같은 일정이 움직이도록 했습니다.",

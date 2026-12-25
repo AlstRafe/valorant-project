@@ -2179,9 +2179,25 @@ abbr[title] {
   font-size: 0.78rem;
   font-weight: 400;
 }
+/* 割合の棒は、どのブラウザーでもトップの表と同じ姿に（作り付けの姿は Chrome が緑、Safari が艶のある緑） */
 meter {
+  appearance: none;
   width: 7rem;
   height: 0.5rem;
+  border: 0;
+  background: var(--rule);
+}
+meter::-webkit-meter-bar {
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--rule);
+}
+meter::-webkit-meter-optimum-value {
+  background: var(--ink);
+}
+meter::-moz-meter-bar {
+  background: var(--ink);
 }
 /* エージェント別、マップ別、武器、パーティー */
 .by .board td small {
@@ -8414,7 +8430,10 @@ body:has(main > .index) .foot {
    訪問者が動きを減らすよう求めていないときだけ（PC アプリもサイトと同じ: Windows の設定に従う）。動きが無くても、
    スクロールに結び付けられないブラウザーでも、すべてが最初から見えて使える。動きはすでにあるものを見せるだけ。
    スクロールに結び付けたもの（animation-timeline、JavaScript なし）は上へ戻ると逆に再生される。ひとりでに動くのは
-   開いたときの登場（1 回）だけ。戦績・試合・比較・ライブのような数字の多いページは読みやすさを優先し、題の登場だけ。 */
+   開いたときの登場（1 回）だけ。戦績・試合・比較・ライブのような数字の多いページは読みやすさを優先し、題の登場だけ。
+   スクロールに結び付けた動きは、ずれた所・小さい所から始まるだけで、薄くも隠れもしない: スマホの「ページ全体」の
+   スクリーンショットは、まだ見ていない部分を動きの始まりの姿で写す。opacity: 0 から始めていたころは、試合の一覧も
+   数字も白く抜けた（2026-12-26。tests/ui/audit.js が確かめる）。 */
 @media (prefers-reduced-motion: no-preference) {
   html {
     scroll-behavior: smooth;
@@ -8448,16 +8467,12 @@ body:has(main > .index) .foot {
        スクロールの時間軸と時間の再生を同じ要素に重ねると、Edge（WebView2）で再生が何度もやり直されて、
        見本が薄く右にずれたまま止まっていた（2026-12-12、tests/ui/audit.js --edge --motion）。 */
     @scope (body:not(.app)) {
-      /* タイルは上下から組み上がる（隣どうしで向きを変える） */
+      /* タイルは下から組み上がる（列ごとに少し遅れて） */
       :is(.me-links) li,
       main[data-page="tools"] .tool-grid li {
-        animation: assemble var(--follow) both;
+        animation: lift-tile var(--follow) both;
         animation-timeline: view();
         animation-range: entry 0% cover 22%;
-      }
-      :is(.me-links) li:nth-child(even),
-      main[data-page="tools"] .tool-grid li:nth-child(even) {
-        animation-name: assemble-down;
       }
       :is(.me-links) li:nth-child(n + 3),
       main[data-page="tools"] .tool-grid li:nth-child(n + 3) {
@@ -8474,17 +8489,33 @@ body:has(main > .index) .foot {
         )
         > section:not(.hero)
         > h2 {
-        animation: rise-small var(--follow) both;
+        animation: lift var(--follow) both;
         animation-timeline: view();
         animation-range: entry 0% entry 100%;
       }
       /* リリースノートの行も 1 行ずつ横から */
       .note-line {
-        animation: slide-in var(--follow) both;
+        animation: glide var(--follow) both;
         animation-timeline: view();
         animation-range: entry 0% cover 24%;
       }
     }
+  }
+}
+/* スクロールに結び付けた 3 つ: 始まりの姿でも読める */
+@keyframes lift {
+  from {
+    transform: translateY(var(--lift, 1rem));
+  }
+}
+@keyframes lift-tile {
+  from {
+    transform: translateY(1.25rem) scale(0.96);
+  }
+}
+@keyframes glide {
+  from {
+    transform: translateX(-0.75rem);
   }
 }
 @keyframes arrive {
@@ -8518,11 +8549,6 @@ body:has(main > .index) .foot {
     transform: translateY(1rem);
   }
 }
-@keyframes fade {
-  from {
-    opacity: 0;
-  }
-}
 @keyframes assemble {
   from {
     opacity: 0;
@@ -8543,7 +8569,7 @@ body:has(main > .index) .foot {
 }
 /* PC アプリ（body.app）: ウィンドウはグラフィックカードを使わない（desktop.py の --disable-gpu）ので、描き直しは
    すべて CPU。スクロールに結び付けた動きはスクロールの間ずっと毎フレーム描き直すので（tests/ui/perf.js）、アプリでは
-   同じ動き（同じキーフレーム）を、画面に入ったときに一度だけ時間で再生する（app.js の reveal()）。
+   同じ要素の動き（こちらは薄い所から）を、画面に入ったときに一度だけ時間で再生する（app.js の reveal()）。
    入るまでは最初のコマで止めておき（paused + both）、再生が終われば何も描かない。
    スクリプトが無ければ body に .reveal が付かず、サイトと同じ。 */
 @media (prefers-reduced-motion: no-preference) {
@@ -9545,15 +9571,11 @@ main[data-page="match"] .team h2 strong {
       animation: pan linear both;
       animation-timeline: view();
     }
-    body:not(.app) main[data-page="player"] :is(.match-list > li, .numbers.big > div, .details .numbers > div) {
-      animation: rise-small linear both;
+    body:not(.app) main[data-page="player"] :is(.match-list > li, .numbers.big > div) {
+      --lift: 0.5rem;
+      animation: lift linear both;
       animation-timeline: view();
-      animation-range: entry 0% entry 60%;
-    }
-    body:not(.app) main[data-page="match"] .board tbody tr {
-      animation: fade linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 80%;
+      animation-range: entry 0% entry 100%;
     }
   }
 }

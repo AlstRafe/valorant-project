@@ -1144,6 +1144,22 @@ class AppMotionTest(unittest.TestCase):
             self.assertTrue(selector.startswith("body:not(.app)"), selector)
         self.assertNotIn("body.app", inside)
 
+    def test_scroll_motion_starts_readable(self):
+        """スマホの「ページ全体」のスクリーンショットは、まだ見ていない部分を動きの始まりの姿で写す。薄い・切り抜いた所から
+        始めていたころは、戦績の数字と試合の一覧が白く抜けた（2026-12-26）。"""
+        frames = dict(re.findall(r"@keyframes ([\w-]+) \{\n(.*?)\n\}", self.CSS, re.S))
+        tied = set()
+        for start in re.finditer(r"@supports \(animation-timeline: view\(\)\) \{", self.CSS):
+            depth, at = 1, start.end()
+            while depth:
+                depth += (self.CSS[at] == "{") - (self.CSS[at] == "}")
+                at += 1
+            for value in re.findall(r"animation(?:-name)?:([^;]+);", self.CSS[start.end() : at]):
+                tied.update(name for name in re.findall(r"[\w-]+", value) if name in frames)
+        self.assertGreater(len(tied), 3)
+        for name in sorted(tied):
+            self.assertNotRegex(frames[name], r"opacity|clip-path|visibility|filter", name)
+
     def test_every_scroll_motion_plays_once_in_the_app(self):
         """サイトのスクロールの動きそれぞれに、アプリの一度だけの再生（body.app.reveal、app.js の REVEAL）がある。"""
         inside, outside = self.split()
