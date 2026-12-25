@@ -171,6 +171,8 @@ class FakeRiot:
         self.second_renewals = 0
         self.refuse = 0
         self.broken: set[str] = set()
+        #: ランキングで探した名前に誰もいないときの答え: "null"（一覧が null）か "404"。
+        self.nobody = "null"
         self.pd = json.loads(fixture("riot_pd.json"))
         #: 別のプレイヤーの試合履歴、試合 2 つと RR（riot_match.json）。
         self.pd |= json.loads(fixture("riot_match.json"))
@@ -280,7 +282,11 @@ class FakeRiot:
             query = parse_qs(urlsplit(url).query).get("query", [""])[0]
             if query:  # Riot はそう始まる名前を探す
                 board["Players"] = [p for p in board["Players"] if p["gameName"].lower().startswith(query.lower())]
-            return self._answer("leaderboard", board)
+                if not board["Players"]:  # 誰もいない
+                    if self.nobody == "404":
+                        return missing
+                    board["Players"] = None
+            return self._answer("leaderboard" if not query else "leaderboard search", board)
         if f"/match-history/v1/history/{self.pd['player']}?" in url:
             asked = parse_qs(urlsplit(url).query)
             start, end = int(asked["startIndex"][0]), int(asked["endIndex"][0])

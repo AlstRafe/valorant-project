@@ -1054,6 +1054,11 @@ TEXTS = {
         "en-GB": "No skins match.",
         "zh-TW": "沒有符合的造型。",
     },
+    "ほかの武器・ティアに {count} 件": {
+        "ko": "다른 무기·등급에 {count}개",
+        "en-GB": "{count} in other weapons or tiers",
+        "zh-TW": "其他武器或等級有 {count} 款",
+    },
     "同じシリーズ": {
         "ko": "같은 시리즈",
         "en-GB": "Same series",
@@ -2310,6 +2315,11 @@ TEXTS = {
         "ko": "아직 기록이 없습니다. 상점 페이지를 열면 기록됩니다.",
         "en-GB": "Nothing yet. Each day you open the Store page is kept here.",
         "zh-TW": "尚無紀錄。開啟商店頁面後就會記錄。",
+    },
+    "試合は、プレイヤーの戦績ページからも開けます。": {
+        "ko": "경기는 플레이어의 전적 페이지에서도 열 수 있습니다.",
+        "en-GB": "You can also open matches from a player's stats page.",
+        "zh-TW": "也可以從玩家的戰績頁開啟對戰。",
     },
     "試合が見つかりません。古い試合や終わったばかりの試合は、取得元にまだ無いことがあります。": {
         "ko": "경기를 찾을 수 없습니다. 오래된 경기나 방금 끝난 경기는 아직 데이터 출처에 없을 수 있습니다.",

@@ -3,6 +3,24 @@
     {
       "day": "2026-12-25",
       "kind": "fix",
+      "pr": [134],
+      "ja": "ランキングにいない名前を探すと「取得元が応答しません」と出て、そのあとしばらく、その地域のランキングが Riot 公式のものでなくなっていました。いないことをそのまま表示します。名前だけで探すと、その名前で始まる人も並びます。",
+      "ko": "리더보드에 없는 이름을 찾으면 데이터 제공처가 응답하지 않는다고 나오고, 그 뒤 한동안 그 지역의 리더보드가 Riot 공식 데이터가 아니게 되었습니다. 이제 없다고 그대로 표시합니다. 이름만으로 찾으면 그 이름으로 시작하는 플레이어도 나옵니다.",
+      "en-GB": "Looking for a name that isn't on the leaderboard said that the data source wasn't answering, and that region's leaderboard then stopped using Riot's own data for a while. It now says that the name isn't there. A name without its tag also finds players whose names start with it.",
+      "zh-TW": "搜尋不在排行榜上的名稱時，會顯示資料來源沒有回應，之後一段時間該地區的排行榜也不再是 Riot 官方資料。現在會直接顯示不在榜上。只輸入名稱時，也會列出以該名稱開頭的玩家。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "better",
+      "pr": [134],
+      "ja": "見つからない試合のページから、Riot ID で探し直せます。スキン図鑑で 0 件のとき、同じ名前がほかの武器にあれば、その数とリンクを出します。",
+      "ko": "찾을 수 없는 경기 페이지에서 Riot ID로 다시 찾을 수 있습니다. 스킨 도감에서 결과가 0개일 때, 같은 이름이 다른 무기에 있으면 개수와 링크를 보여 줍니다.",
+      "en-GB": "A match that can't be found now offers a Riot ID search. When the skin library finds nothing, it says how many skins of that name other weapons have and links to them.",
+      "zh-TW": "找不到對戰的頁面可以直接用 Riot ID 重新搜尋。造型圖鑑沒有結果時，若其他武器有同名造型，會顯示數量與連結。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
       "pr": [133],
       "ja": "ランキング、感度変換、eスポーツ、プレイスタイル診断と、障害のお知らせや最近見たプレイヤーがあるときのトップページで、開いた直後に下の内容が動いていました。最初から同じ位置に出るようにしました。",
       "ko": "리더보드, 감도 변환, e스포츠, 플레이 스타일 진단과, 장애 알림이나 최근 본 플레이어가 있을 때의 첫 페이지에서 열자마자 아래 내용이 움직였습니다. 이제 처음부터 같은 자리에 나옵니다.",

@@ -15,7 +15,7 @@ from valtracker import crosshair as crosshairs
 from valtracker import shop as store
 from valtracker.activity import BANDS, ENOUGH, FEW, LINE_QUEUES, RANKS_ENOUGH, WINDOW_DAYS
 from valtracker.diary import store_day
-from valtracker.henrik import BOARD_PAGE, HenrikError
+from valtracker.henrik import BOARD_PAGE, HALF_WIDTH, HenrikError
 from valtracker.paths import ROOT
 from valtracker.release import PAGE as RELEASE_PAGE
 from valtracker.riot import RiotError
@@ -124,8 +124,8 @@ def _wanted() -> tuple[str, str, str]:
     typed = " ".join(str(request.args.get("q", "")).split())[:40]
     if not typed:
         return "", "", ""
-    name, _, tag = typed.partition("#")
-    name, tag = name.strip(), tag.strip()
+    name, _, tag = typed.replace("＃", "#").partition("#")  # 日本語キーボードの全角でも（henrik.split_riot_id と同じ）
+    name, tag = name.strip(), tag.strip().translate(HALF_WIDTH)
     if not 3 <= len(name) <= 16 or len(tag) > 5:
         return typed, "", ""
     return typed, name, tag
@@ -137,6 +137,16 @@ def _riot_board_act() -> str:
     if not found["linked"] or found["signed_out"]:
         return ""
     return ((current_app.config["VAL_CONTENT"].act(g.lang) or {}).get("uuid")) or ""
+
+
+def _looked_for(item: dict, name: str, tag: str) -> bool:
+    """ランキングの 1 人が、探している人か: タグまで打ってあればその人だけ、名前だけならそう始まる人もみな（Riot は
+    そう始まる名前を返す）。隠しているプレイヤーは名前では見つからない。"""
+    if item["hidden"]:
+        return False
+    if tag:
+        return (item["name"].casefold(), item["tag"].casefold()) == (name.casefold(), tag.casefold())
+    return item["name"].casefold().startswith(name.casefold())
 
 
 def _board(region: str, page: int) -> tuple[dict, int]:
@@ -157,6 +167,9 @@ def _board(region: str, page: int) -> tuple[dict, int]:
             source = "riot"
         except RiotError:
             found = None
+    if found is None and typed and not tag:  # HenrikDev はタグも要る（無ければ HTTP 400）
+        values["problem"] = tr("タグも入力してください。例: {example}", example=f"{name}#JP1")
+        return values | {"players": [], "thresholds": []}, 400
     if found is None:
         try:
             found = current_app.config["VAL_HENRIK"].leaderboard(region, start, name, tag)
@@ -171,9 +184,7 @@ def _board(region: str, page: int) -> tuple[dict, int]:
             return values | {"players": [], "thresholds": []}, status
     players = []
     for item in found["players"]:
-        if typed and (item["hidden"] or item["name"].casefold() != name.casefold()):
-            continue  # Riot はそう始まる名前を探す。隠しているプレイヤーは名前では見つからない
-        if typed and tag and item["tag"].casefold() != tag.casefold():
+        if typed and not _looked_for(item, name, tag):
             continue
         players.append(
             item

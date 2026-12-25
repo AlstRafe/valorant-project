@@ -43,7 +43,7 @@
 {% endif %}
 <p class="meta" role="status">{{ t('{found} 件（全 {total} 件）', found='{:,}'.format(found), total='{:,}'.format(total)) }}</p>
 {% if not groups %}
-<p class="note">{{ t('該当するスキンがありません。') }}</p>
+<p class="note">{{ t('該当するスキンがありません。') }}{% if elsewhere %} <a href="{{ url_for('skins', q=q, weapon='all') }}">{{ t('ほかの武器・ティアに {count} 件', count=elsewhere) }}</a>{% endif %}</p>
 {% else %}
 {% for group in groups %}
 <section class="weapon">
