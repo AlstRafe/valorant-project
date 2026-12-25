@@ -12,7 +12,7 @@ from unittest import mock
 
 from helpers import FakeFetch, make_app
 
-from valtracker import net
+from valtracker import create_app, hosting, net
 from valtracker.activity import Activity
 from valtracker.archive import Archive
 from valtracker.cache import Budget
@@ -283,3 +283,57 @@ class NetTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TemplatesTest(unittest.TestCase):
+    """画面のひな形は起動のときに全部読み、直したものを残す（hosting.prepare）。"""
+
+    def setUp(self):
+        self.app, self.fetch, self.folder = make_app()
+
+    def compiled(self, app, changed: str = "") -> list[str]:
+        """prepare が直したひな形の名前。``changed``: 中身が変わったことにするもの。"""
+        env, names = app.jinja_env, []
+        source, compile_one = env.loader.get_source, type(env).compile
+
+        def get_source(environment, name):
+            text, path, fresh = source(environment, name)
+            return (text + "<!-- 新しい -->" if name == changed else text), path, fresh
+
+        def compile_(this, text, name=None, *rest, **more):
+            names.append(name)
+            return compile_one(this, text, name, *rest, **more)
+
+        with mock.patch.object(type(env), "compile", compile_), mock.patch.object(env.loader, "get_source", get_source):
+            hosting.prepare(app)
+        return names
+
+    def again(self):
+        """再起動したアプリ（同じ instance/）。"""
+        app = create_app(instance=self.folder, fetch=self.fetch)
+        for name in ("VAL_ACTIVITY", "VAL_RATINGS", "VAL_GALLERY", "VAL_ARCHIVE"):
+            self.addCleanup(app.config[name].close)
+        self.addCleanup(app.config["VAL_HENRIK"].lasts.close)
+        app.config["TESTING"] = True
+        return app
+
+    def test_only_what_changed_is_compiled_again(self):
+        (self.folder / "templates-0.1").mkdir()  # 前の版の Jinja のもの
+        self.assertCountEqual(self.compiled(self.app), self.app.jinja_env.list_templates())
+        self.assertEqual(len(list(self.folder.glob("templates-*"))), 1)
+        self.assertEqual(self.compiled(self.again()), [])
+        self.assertEqual(self.compiled(self.again(), "help.html"), ["help.html"])
+
+    def test_pages_do_not_need_the_folder(self):
+        hosting.prepare(self.app)
+        kept = next(self.folder.glob("templates-*"))
+        for file in kept.iterdir():
+            file.write_bytes(file.read_bytes()[:20])  # 途中で切れたもの
+        broken = self.again()
+        hosting.prepare(broken)
+        self.assertEqual(broken.test_client().get("/help").status_code, 200)
+        self.assertFalse(kept.exists(), "the next start makes them anew")
+        kept.write_text("ここにフォルダは作れない", encoding="utf-8")
+        refused = self.again()
+        hosting.prepare(refused)
+        self.assertEqual(refused.test_client().get("/help").status_code, 200)
