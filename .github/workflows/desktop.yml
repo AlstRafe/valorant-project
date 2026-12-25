@@ -80,23 +80,25 @@ jobs:
           $files = Get-ChildItem $marked -Recurse -File | Where-Object Name -ne "VALTracker.exe"
           $files | ForEach-Object { Set-Content -LiteralPath $_.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]", "ZoneId=3" }
           "Marked $($files.Count) files as come from the internet."
-          # runner には始めから Edge が裏で動いていることがある（名前の無い、もう終わったプロセスも返る）
-          # : アプリを開く前からあったものと、もう終わったものは数えない
+          # runner には始めから Edge が裏で動いていることがある: アプリを開く前からあったものは数えない
           $before = @(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | ForEach-Object Id)
           $env:VAL_TRAY_TEST = "1" # 通知領域のアイコンと通知（tray.py）を出してみる
           $app = Start-Process "$marked\VALTracker.exe" -ArgumentList "--close-after", "30" -PassThru
           Start-Sleep -Seconds 20
           $window = Get-CimInstance Win32_Process | Where-Object { $_.Name -eq "msedgewebview2.exe" -and $_.ParentProcessId -eq $app.Id }
-          $browsers = @(Get-Process msedge, chrome, firefox -ErrorAction SilentlyContinue | Where-Object { $_.Id -notin $before -and -not $_.HasExited -and $_.ProcessName })
+          # Edge は Windows が自分で裏に出すこともある（更新のあとなど、--no-startup-window）: 数えるのは、
+          # アドレスを渡されて開いたものと、アプリが始めたもの
+          $seen = @(Get-CimInstance Win32_Process | Where-Object { $_.Name -in "msedge.exe", "chrome.exe", "firefox.exe" -and $_.ProcessId -notin $before -and $_.CommandLine -notmatch "--type=" })
+          $browsers = @($seen | Where-Object { $_.ParentProcessId -eq $app.Id -or $_.CommandLine -match "https?://" })
           # × で閉じる（WM_CLOSE）: 既定では通知領域にしまって動き続ける（--close-after で終わる）
           $null = $app.CloseMainWindow()
           Start-Sleep -Seconds 3
           $tray = -not $app.HasExited
           if (-not $app.WaitForExit(40000)) { Stop-Process -Id $app.Id -Force; "The app was ended by hand (a message box was waiting)." }
-          $browsers | Stop-Process -Force -ErrorAction SilentlyContinue
+          $seen | ForEach-Object { "Browser seen: $($_.CommandLine)"; Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
           Get-Content "$env:VAL_DESKTOP_HOME\desktop.log"
           if (-not $window) { "NO WINDOW: the app did not open its own window."; exit 1 }
-          if ($browsers) { "A BROWSER WAS OPENED: $(($browsers | ForEach-Object ProcessName | Select-Object -Unique) -join ', ')"; exit 1 }
+          if ($browsers) { "A BROWSER WAS OPENED: $(($browsers | ForEach-Object CommandLine) -join ' | ')"; exit 1 }
           $left = @(Get-ChildItem $marked -Recurse -File | Where-Object { Get-Item -LiteralPath $_.FullName -Stream Zone.Identifier -ErrorAction SilentlyContinue }).Count
           if ($left) { "STILL MARKED: $left files"; exit 1 }
           $env:VAL_TRAY_TEST = ""
