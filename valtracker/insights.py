@@ -326,7 +326,7 @@ def highlights(rows: list[dict]) -> list[dict]:
             kinds.append(("4k", to_int(multi[2])))
         if to_int(adv.get("clutch_best")) >= 3:
             kinds.append(("clutch", to_int(adv.get("clutch_best"))))
-        if to_int(line.get("kills")) >= 30:
+        if to_int(line.get("kills")) >= 30 and row.get("rounds"):  # デスマッチの 30 キルは普通
             kinds.append(("kills", to_int(line.get("kills"))))
         if kinds and row.get("id"):
             found.append({"row": row, "kinds": kinds})
@@ -441,6 +441,10 @@ def export_rows(rows: list[dict]) -> list[dict]:
     for row in rows:
         line, result = as_dict(row.get("line")), as_dict(row.get("result"))
         won = result.get("won")
+        scored = bool(result.get("us") or result.get("them"))
+        # 記録の無い数字は 0 ではなく空に: ラウンドの無いモードの ACS など、命中の記録が無い試合の HS率など
+        missing = set() if row.get("rounds") else {"acs", "adr", "dd"}
+        missing |= set() if row.get("measured", True) else {"adr", "hs", "dd"}
         found.append(
             {
                 "match_id": row.get("id") or "",
@@ -448,12 +452,21 @@ def export_rows(rows: list[dict]) -> list[dict]:
                 "queue": row.get("queue_id") or "",
                 "map": as_dict(row.get("map")).get("name") or "",
                 "agent": row.get("agent_name") or "",
-                "result": "win" if won is True else "loss" if won is False else "draw",
-                "score_us": result.get("us"),
-                "score_them": result.get("them"),
+                # デスマッチは勝敗ではなく順位（"#3"）
+                "result": "win"
+                if won is True
+                else "loss"
+                if won is False
+                else "draw"
+                if scored
+                else f"#{place}"
+                if (place := as_dict(row.get("placing")).get("place"))
+                else "",
+                "score_us": result.get("us") if scored else None,
+                "score_them": result.get("them") if scored else None,
                 "rr": row.get("rr"),
-                **{key: line.get(key) for key in EXPORT_COLUMNS[9:20]},
-                "rounds": row.get("rounds"),
+                **{key: None if key in missing else line.get(key) for key in EXPORT_COLUMNS[9:20]},
+                "rounds": row.get("rounds") or None,
             }
         )
     return found

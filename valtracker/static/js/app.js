@@ -566,12 +566,15 @@
       var title = document.createElement("strong");
       title.textContent = group.label;
       var record = document.createElement("span");
-      record.textContent = list.getAttribute("data-day").replace("{wins}", wins).replace("{losses}", losses);
+      // デスマッチだけの日には勝敗が無い: K/D だけ
+      if (wins || losses)
+        record.textContent = list.getAttribute("data-day").replace("{wins}", wins).replace("{losses}", losses);
       head.appendChild(title);
       head.appendChild(record);
       if (kills || deaths) {
         // tracker.gg の日の見出しと同じく、その日の K/D
-        record.appendChild(document.createTextNode(" · K/D " + (deaths ? kills / deaths : kills).toFixed(2)));
+        var ratio = "K/D " + (deaths ? kills / deaths : kills).toFixed(2);
+        record.appendChild(document.createTextNode((record.textContent ? " · " : "") + ratio));
       }
       if (rated) {
         var net = document.createElement("span");
