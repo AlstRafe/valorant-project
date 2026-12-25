@@ -34,7 +34,7 @@
 
 <section class="by" aria-labelledby="goal-title" id="goals" data-goals='{{ goal_data|tojson }}' data-done="{{ t('達成') }}" data-remove="{{ t('削除') }}" hidden>
 <h2 id="goal-title">{{ t('目標') }}</h2>
-<p class="note">{{ t('目標はこのブラウザーにだけ保存されます。') }}</p>
+<p class="note">{{ t('目標はこのブラウザーに保存されます。このサイトのアカウントにログインしていれば、ほかの端末でも同じ目標が出ます。') }}</p>
 <ul class="goal-list" id="goal-list"></ul>
 <form class="goal-form" id="goal-form">
 <label><span>{{ t('数値') }}</span> <select name="stat">

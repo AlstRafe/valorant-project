@@ -851,8 +851,10 @@ async function clocks(browser) {
   const context = await browser.newContext({ locale: "ja", timezoneId: "Europe/Paris" });
   await context.addInitScript(() => Object.defineProperty(document, "cookie", { get: () => "", set: () => {} }));
   const page = await context.newPage();
+  // 「load」ではなく、ページを取りに行った回数を数える: Firefox は開く前の空のページの load も言い、読み直しが速いと
+  // load まで届かない
   let loads = 0;
-  page.on("load", () => loads++);
+  page.on("request", (request) => request.isNavigationRequest() && request.frame() === page.mainFrame() && loads++);
   await page.goto(base + "/servers", { waitUntil: "load", timeout: 60000 }).catch(() => {});
   await page.waitForTimeout(1500);
   if (loads > 1) early.push(["reloads for ever", "/servers", "", `${loads} loads without cookies`]);
