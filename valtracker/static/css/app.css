@@ -50,8 +50,9 @@
   --gutter: 1rem;
   --wide: 88rem;
   /* 本文の左右の余白: 中身は最大 --wide の 1 列、画面いっぱいの区画（.bleed）はこの分だけ外へ広げる。
-     100vw はスクロールバーを含むが、広げる量と余白が同じ値なので、ページより広くはならない */
-  --pad: max(var(--gutter), (100vw - var(--wide)) / 2);
+     100vw はスクロールバーを含むが、広げる量と余白が同じ値なので、ページより広くはならない。--view-zoom は、文字を
+     大きくしたとき 100vw が窓の何倍になるか（Home Page の early.js。無ければ、広い画面ほど中身が細くなった） */
+  --pad: max(var(--gutter), (100vw / var(--view-zoom, 1) - var(--wide)) / 2);
   --sans: "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", system-ui, sans-serif;
   --mono: ui-monospace, "SFMono-Regular", Consolas, monospace;
   --tabbar: 0px;
@@ -164,7 +165,8 @@ html {
   color: var(--ink);
   -webkit-text-size-adjust: 100%;
   accent-color: var(--accent);
-  scroll-padding-top: calc(var(--nav) + 0.5rem);
+  /* 飛んだ先とキーボードの位置が、上のヘッダーと、スマホの下のタブバーに隠れない */
+  scroll-padding-block: calc(var(--nav) + 0.5rem) calc(var(--tabbar) + 0.5rem);
 }
 body {
   margin: 0;
@@ -572,9 +574,9 @@ h3 {
 }
 /* コマンドパレット（Ctrl+K、app.js の palette）: 画面の上寄りに 1 枚、背景は暗く。 */
 .palette {
-  width: min(36rem, calc(100vw - 2rem));
-  max-height: min(32rem, calc(100vh - 6rem));
-  margin: 12vh auto auto;
+  width: min(36rem, calc(100% - 2rem));
+  max-height: min(32rem, calc(88% - 2rem));
+  margin: calc(12vh / var(--view-zoom, 1)) auto auto;
   padding: 0;
   border: 1px solid var(--line);
   border-radius: var(--r);
@@ -2761,7 +2763,7 @@ meter {
 }
 .round-feed {
   margin-top: 0.3rem;
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 0.75rem;
   border: 1px solid var(--rule);
   border-left: 4px solid var(--draw);
   border-radius: var(--r-m);
@@ -3507,6 +3509,10 @@ code {
     top: 3.25rem;
     padding: 0.5rem 0;
     background: var(--paper);
+  }
+  /* 上に残る見本の裏に、キーボードで選んだ欄が隠れない */
+  .xh-make :is(input, select, button) {
+    scroll-margin-top: 7.5rem;
   }
 }
 /* クロスヘアを作る欄: 縁取り・ドット・ラインごとの枠を並べ、スマホでは 1 列 */
@@ -4964,7 +4970,7 @@ code {
      中身とヘッダーが細い列に押し込まれた（ヘッダーのタブにボタンが重なり、ピックが味方の上に被った） */
   body:has(.live-wide) {
     --wide: 86rem;
-    --pad: max(var(--gutter), (100vw - var(--wide)) / 2);
+    --pad: max(var(--gutter), (100vw / var(--view-zoom, 1) - var(--wide)) / 2);
   }
   .live-wide .modes {
     margin-top: 0.8rem;
@@ -5193,7 +5199,7 @@ code {
 }
 .armory .weapon {
   margin-top: 1rem;
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 0.75rem;
 }
 .gun-head {
   display: flex;
@@ -6104,7 +6110,7 @@ html.leaving::after {
 /* ヘルプページ: 短いセクション。それぞれ見出しと数行。 */
 .help {
   margin-top: 1.6rem;
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 0.75rem;
 }
 .help h2 {
   margin: 0 0 0.4rem;
@@ -6160,7 +6166,7 @@ html.leaving::after {
   margin-top: 2rem;
   padding-top: 1.6rem;
   border-top: 1px solid var(--line);
-  scroll-margin-top: 4.5rem;
+  scroll-margin-top: 0.75rem;
 }
 .note-day h2 {
   margin: 0 0 0.9rem;
@@ -7330,8 +7336,8 @@ a.smurf:hover {
 }
 /* ライブの席の根拠: ページの上に重ねる（試合中もページを離れずに）。外を押すか Esc で閉じる */
 .smurf-pop {
-  width: min(28rem, calc(100vw - 2rem));
-  max-height: calc(100dvh - 2rem);
+  width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
   margin: auto;
   padding: 1rem 1.1rem;
   overflow: auto;
@@ -8958,6 +8964,12 @@ main[data-page="player"] .controls {
   padding: 0.6rem var(--pad);
   background: color-mix(in srgb, var(--bg) 94%, transparent);
   border-bottom: 1px solid var(--line);
+}
+/* 帯のぶんも空けて止まる（ページ内リンクで飛んだ先の見出しが、帯の裏に隠れていた） */
+@media (min-width: 761px) {
+  html:has(main[data-page="player"] .controls) {
+    scroll-padding-top: calc(var(--nav) + 4.4rem);
+  }
 }
 main[data-page="player"] .controls .spans,
 main[data-page="player"] .controls .modes {

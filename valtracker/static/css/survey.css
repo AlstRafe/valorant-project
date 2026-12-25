@@ -2,7 +2,7 @@
 .sv {
   max-width: 46rem;
   margin: 2rem 0 0;
-  scroll-margin-top: calc(var(--nav, 3.25rem) + 1.5rem);
+  scroll-margin-top: 1.5rem;
   text-align: left;
   word-break: keep-all;
   overflow-wrap: anywhere;
