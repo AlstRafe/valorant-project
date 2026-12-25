@@ -315,13 +315,15 @@ def _esports_page() -> tuple[dict, int]:
 
 
 def _by_day(games: list[dict]) -> list[dict]:
-    """その日の最初の試合に ``day``: 上に出す見出し（訪問者の時計での日付）。進行中の試合には時刻を出さないので付けない。
+    """その日の最初の試合に ``day``: 上に出す見出し（訪問者の時計での日付）。どの試合にも ``clock``: 見出しの下に出す
+    時刻だけ。進行中の試合には時刻を出さないので付けない。
     ページのスクリプトは、日付が違っていたときだけ書き直す（app.js の dayHeads。初めての訪問ではずれを知らない）。"""
     last = ""
     for game in games:
         if game["state"] == "inProgress" or not game["when"]:
             continue
         moment = here(datetime.fromisoformat(game["when"]["iso"]))
+        game["clock"] = f"{moment.hour}:{moment.minute:02d}"
         key = f"{moment.year}-{moment.month}-{moment.day}"
         if key != last:
             words = i18n.weekday if moment.year == datetime.now(moment.tzinfo).year else i18n.day
