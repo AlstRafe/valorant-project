@@ -4,10 +4,10 @@
       "day": "2026-12-25",
       "kind": "fix",
       "pr": [133],
-      "ja": "ランキング、感度変換、eスポーツ、プレイスタイル診断と、障害のお知らせが出ている間のトップページで、開いた直後に下の内容が動いていました。最初から同じ位置に出るようにしました。",
-      "ko": "리더보드, 감도 변환, e스포츠, 플레이 스타일 진단과, 장애 알림이 있을 때의 첫 페이지에서 열자마자 아래 내용이 움직였습니다. 이제 처음부터 같은 자리에 나옵니다.",
-      "en-GB": "The leaderboard, sensitivity converter, esports and playstyle quiz pages, and the home page while a service notice is showing, no longer shift just after opening. Everything now appears in its place from the start.",
-      "zh-TW": "排行榜、靈敏度換算、電競、遊戲風格診斷，以及有服務公告時的首頁，開啟後下方內容不再移動，一開始就會顯示在固定位置。"
+      "ja": "ランキング、感度変換、eスポーツ、プレイスタイル診断と、障害のお知らせや最近見たプレイヤーがあるときのトップページで、開いた直後に下の内容が動いていました。最初から同じ位置に出るようにしました。",
+      "ko": "리더보드, 감도 변환, e스포츠, 플레이 스타일 진단과, 장애 알림이나 최근 본 플레이어가 있을 때의 첫 페이지에서 열자마자 아래 내용이 움직였습니다. 이제 처음부터 같은 자리에 나옵니다.",
+      "en-GB": "The leaderboard, sensitivity converter, esports and playstyle quiz pages, and the home page with a service notice or recently viewed players, no longer shift just after opening. Everything now appears in its place from the start.",
+      "zh-TW": "排行榜、靈敏度換算、電競、遊戲風格診斷，以及有服務公告或最近查看的玩家時的首頁，開啟後下方內容不再移動，一開始就會顯示在固定位置。"
     },
     {
       "day": "2026-12-25",

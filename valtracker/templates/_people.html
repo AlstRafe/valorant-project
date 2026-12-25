@@ -1,0 +1,14 @@
+{#- このブラウザーに保存したプレイヤー（people.js が <template> から作る）: どちらも空なら区画ごと出さない。
+    スクリプトはここで読む（base.html の people ブロックは空にする）: 一覧が、最初に描かれる前に入る。 #}
+<template id="person"><li><a class="person"><img class="prank" alt="" width="24" height="24" hidden><span class="pname"></span><span class="ptag"></span></a></li></template>
+<div class="mine">
+<section class="people" aria-labelledby="fav-title">
+<h2 id="fav-title">{{ t('お気に入り') }}</h2>
+<ul class="people-list" id="favorites" data-base="{{ request.script_root }}/p/" data-empty="{{ t('プレイヤーページの ☆ で追加できます。') }}"></ul>
+</section>
+<section class="people" aria-labelledby="recent-title">
+<h2 id="recent-title">{{ t('最近見たプレイヤー') }}</h2>
+<ul class="people-list" id="recent" data-base="{{ request.script_root }}/p/" data-empty="{{ t('まだありません。') }}"></ul>
+</section>
+</div>
+<script src="{{ asset('js/people.js') }}"></script>

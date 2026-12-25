@@ -771,6 +771,7 @@ const STILL = [
   "/crosshair",
   "/economy",
   "/p/Tester/JP1",
+  "/", // もう一度: 最近見たプレイヤーが入っている（people.js）
 ];
 const MOVED = 0.02; // 画面の高さの 2 % ほど
 async function jumps(browser) {
@@ -781,7 +782,10 @@ async function jumps(browser) {
     [1366, 860],
   ]) {
     const context = await browser.newContext({ viewport: { width, height }, locale: "ja", timezoneId: ZONES.ja });
-    await context.addCookies([{ name: "lang", value: "ja", url: base }]);
+    // 訪問者として（serve.py）: 持ち主の新しい端末には、VM にある一覧があとから届く
+    await context.addCookies(
+      ["lang=ja", "visitor=1"].map((one) => one.split("=")).map(([name, value]) => ({ name, value, url: base })),
+    );
     await context.addInitScript(() => {
       window.auditMoved = [];
       if (!PerformanceObserver.supportedEntryTypes.includes("layout-shift")) return; // Chromium だけにある

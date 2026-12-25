@@ -39,6 +39,16 @@ class HomeTest(unittest.TestCase):
         self.assertNotIn("desk-board", page)
         self.assertNotIn("map-board", page)
 
+    def test_saved_players_are_in_before_the_page_is_drawn(self):
+        """一覧のすぐ下で people.js を読む。app.js（defer）から入れると、前に来た人のページが描かれたあとで下へ動く。"""
+        page = self.client.get("/").get_data(as_text=True)
+        lists, after = page.split('id="recent"', 1)
+        self.assertIn('<template id="person">', lists)
+        self.assertRegex(after, r'^[^<]*</ul>\n</section>\n</div>\n<script src="[^"]*js/people\.js[^"]*"></script>')
+        self.assertEqual(page.count("js/people.js"), 1)
+        help_page = self.client.get("/help").get_data(as_text=True)
+        self.assertRegex(help_page, r'js/people\.js[^"]*" defer></script>\n<script src="[^"]*js/app\.js')
+
     def test_the_agents_who_win_come_first(self):
         ready, agents = self.known([picked(SOVA, 48.1), picked(JETT, 53.4), picked("0" * 36, 99.0)])
         with ready, agents:

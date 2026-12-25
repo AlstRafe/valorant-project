@@ -1,32 +1,19 @@
-// VAL Tracker のページのスクリプト: お気に入りと最近見たプレイヤー（ランクつき、このブラウザーに保存）、
+// VAL Tracker のページのスクリプト: お気に入りと最近見たプレイヤーの保存（一覧は people.js）、
 // 訪問者のタイムゾーンでの試合時刻と日ごとの試合、ページの共有、コレクションの名前の絞り込み、
 // 入力中はスマホのタブバーを隠す。プレイヤーの一覧（このブラウザーにしか無い）以外は、これが無くてもページは動く。
 (function () {
   "use strict";
 
-  var FAVORITES = "val.favorites";
-  var RECENT = "val.recent";
+  // 保存したプレイヤーの一覧（people.js）
+  var FAVORITES = VT.FAVORITES;
+  var RECENT = VT.RECENT;
+  var read = VT.read;
+  var same = VT.same;
+  var ownPicture = VT.ownPicture;
+  var lists = VT.lists;
   var NUMBERS = "val.numbers";
   var RECENT_MAX = 8;
   var FAVORITES_MAX = 50;
-
-  function read(key) {
-    try {
-      var value = JSON.parse(localStorage.getItem(key) || "[]");
-      return Array.isArray(value)
-        ? value.filter(function (p) {
-            return p && typeof p.name === "string" && typeof p.tag === "string";
-          })
-        : [];
-    } catch (e) {
-      return [];
-    }
-  }
-
-  // ランクの絵はこちらのもの（/val/media/...）だけ: 保存の中のほかのものは出さない。
-  function ownPicture(address) {
-    return typeof address === "string" && address.charAt(0) === "/" && address.charAt(1) !== "/" ? address : "";
-  }
 
   function write(key, list) {
     try {
@@ -36,93 +23,12 @@
     }
   }
 
-  function same(a, b) {
-    return a.name.toLowerCase() === b.name.toLowerCase() && a.tag.toLowerCase() === b.tag.toLowerCase();
-  }
-
   function without(list, person) {
     return list.filter(function (p) {
       return !same(p, person);
     });
   }
 
-  // トップページの一覧。<template> から作る（テキストだけ: 名前を HTML として読まない）。
-  function fill(list, people) {
-    people = people || read(list.id === "favorites" ? FAVORITES : RECENT);
-    var template = document.getElementById("person");
-    list.textContent = "";
-    if (!people.length) {
-      var empty = document.createElement("li");
-      empty.className = "empty";
-      empty.textContent = list.getAttribute("data-empty");
-      list.appendChild(empty);
-      return;
-    }
-    people.forEach(function (p) {
-      var item = template.content.firstElementChild.cloneNode(true);
-      var link = item.querySelector("a");
-      link.href = list.getAttribute("data-base") + encodeURIComponent(p.name) + "/" + encodeURIComponent(p.tag);
-      item.querySelector(".pname").textContent = p.name;
-      item.querySelector(".ptag").textContent = "#" + p.tag;
-      var picture = item.querySelector(".prank");
-      if (picture && ownPicture(p.icon)) {
-        picture.src = p.icon;
-        picture.alt = typeof p.rank === "string" ? p.rank : "";
-        picture.title = picture.alt;
-        picture.hidden = false;
-      }
-      list.appendChild(item);
-    });
-  }
-
-  function lists() {
-    ["favorites", "recent"].forEach(function (id) {
-      var list = document.getElementById(id);
-      if (list) fill(list);
-    });
-    known();
-  }
-
-  // このブラウザーに保存した全員を 1 回ずつ: お気に入りが先。
-  function kept() {
-    var found = [];
-    read(FAVORITES)
-      .concat(read(RECENT))
-      .forEach(function (p) {
-        if (
-          !found.some(function (q) {
-            return same(p, q);
-          })
-        )
-          found.push(p);
-      });
-    return found;
-  }
-
-  // 検索ボックスはここに保存したプレイヤーを "Name#TAG" で候補に出し（名前を入れるとタグが出る）、
-  // タグ無しで名前だけの検索では、その名前の保存したプレイヤーを出す（タグを忘れたときのため）。
-  function known() {
-    var choices = document.getElementById("known");
-    if (choices) {
-      choices.textContent = "";
-      kept().forEach(function (p) {
-        var option = document.createElement("option");
-        option.value = p.name + "#" + p.tag;
-        choices.appendChild(option);
-      });
-    }
-    var list = document.getElementById("same-name");
-    if (!list) return;
-    var name = (list.getAttribute("data-name") || "").toLowerCase();
-    var people = kept().filter(function (p) {
-      return p.name.toLowerCase() === name;
-    });
-    if (!people.length) return;
-    fill(list, people);
-    list.parentNode.hidden = false;
-  }
-
-  // プレイヤーページ: 訪問を覚え、☆ ボタン。
   // 診断（/survey、survey-page.js）が答えと見比べる数字: 最近見た人の「同じランク帯の下から何 %」。このブラウザーだけ。
   function numbers(box, person) {
     if (!box.hasAttribute("data-aim")) return;
@@ -139,6 +45,7 @@
     }
   }
 
+  // プレイヤーページ: 訪問を覚え、☆ ボタン。
   function profile() {
     var box = document.getElementById("profile");
     if (!box) return;
