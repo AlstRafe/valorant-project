@@ -3,6 +3,24 @@
     {
       "day": "2026-12-25",
       "kind": "fix",
+      "pr": [131],
+      "ja": "PC のプレイヤーページで「最近の試合」「エージェント別」などへ飛んだとき、見出しが上の帯の裏に隠れていたのを直しました。",
+      "ko": "PC의 플레이어 페이지에서 ‘최근 경기’, ‘요원별’ 등으로 이동하면 제목이 위쪽 띠 뒤에 가려지던 문제를 고쳤습니다.",
+      "en-GB": "On a PC, jumping to “Recent matches”, “By agent” and the other parts of a player page no longer leaves their headings hidden behind the bar at the top.",
+      "zh-TW": "修正在電腦的玩家頁面跳到「近期對戰」「依特務」等區塊時，標題被上方的列遮住的問題。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [131],
+      "ja": "文字の大きさを「大きめ」「とても大きい」にすると、広い画面で中身が細い列になっていたのを直しました。",
+      "ko": "글자 크기를 ‘크게’, ‘아주 크게’로 하면 넓은 화면에서 내용이 좁은 열로 나오던 문제를 고쳤습니다.",
+      "en-GB": "With the text size at “Larger” or “Largest”, wide screens squeezed the page into a narrow column. It uses the whole width again.",
+      "zh-TW": "修正把文字大小設成「較大」或「特大」時，寬螢幕上的內容被擠成窄欄的問題。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
       "pr": [129],
       "ja": "スマホでエージェントのロールを選ぶと、選んだロールが画面の外に隠れていたのを直しました。iPhone で入力欄や選択欄を押したときに、画面が拡大されたままになることもなくなりました。",
       "ko": "스마트폰에서 요원의 역할을 고르면 고른 역할이 화면 밖에 가려지던 문제를 고쳤습니다. iPhone에서 입력란이나 선택란을 누를 때 화면이 확대된 채로 남는 일도 없어졌습니다.",
