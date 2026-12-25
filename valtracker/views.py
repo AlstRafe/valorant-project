@@ -26,6 +26,7 @@ from flask import (
     send_file,
     url_for,
 )
+from markupsafe import Markup, escape
 
 from valtracker import archive as archive_module
 from valtracker import (
@@ -41,6 +42,7 @@ from valtracker import (
     security,
     smurf,
     stats,
+    store,
     wishes,
 )
 from valtracker import collection as owned_items
@@ -796,7 +798,10 @@ _writer_lock = threading.Lock()
 
 def _write_loop() -> None:
     while True:
+        rested = _writes.empty()
         activity, archive, listed, puuid = _writes.get()
+        if rested:
+            time.sleep(store.AFTER_PAGE)
         try:
             activity.seen(listed, puuid)
             archive.keep(listed, "henrik")
@@ -1197,6 +1202,33 @@ def _heat_maps(spots: dict, most: int | None = None) -> list[dict]:
     return drawn[: heatmap.MAPS_SHOWN]
 
 
+def heat_marks(dots: list[dict], lines: bool = False) -> Markup:
+    """ミニマップの上の線（``lines``: 相手の位置へ）と点の SVG（_heat.html）。1 人のページに数百あり、テンプレートで
+    1 つずつ訳してエスケープすると、ページを書く時間の半分がこれだった（2026-12-25）。"""
+    said = {"k": escape(tr("キルした場所")), "d": escape(tr("デスした場所"))}
+    first, rounds, places = escape(tr("ラウンド最初")), {}, {}
+    drawn = [
+        f'<line x1="{dot["x"]}" y1="{dot["y"]}" x2="{dot["line"][0]}" y2="{dot["line"][1]}"'
+        f' class="{dot["kind"]} {dot["side"]}"/>'
+        for dot in (dots if lines else [])
+        if dot["line"]
+    ]
+    drawn.append("\n")
+    size = 1.5 if lines else 1.2
+    for dot in dots:
+        number, place = dot["round"], dot["place"]
+        if number not in rounds:
+            rounds[number] = escape(tr("ラウンド {number}", number=number))
+        if place not in places:
+            places[place] = f" · {escape(place)}" if place else ""
+        drawn.append(
+            f'<circle cx="{dot["x"]}" cy="{dot["y"]}" r="{size}" class="{dot["kind"]} {dot["side"]}'
+            f'{" first" if dot["first"] else ""}"><title>{said[dot["kind"]]} · {rounds[number]}{places[place]}'
+            f"{f' · {first}' if dot['first'] else ''}</title></circle>"
+        )
+    return Markup("".join(drawn))  # 訳と場所の名前は上でエスケープした。ほかは数と、こちらの短い印（k、atk など）
+
+
 #: ラウンドの終わり方 -> 絵のタイトルの文。
 ENDINGS = {
     "elim": "全員倒した",
@@ -1565,6 +1597,8 @@ def _board() -> dict:
 
 
 def register(app: Flask) -> None:
+    app.jinja_env.globals["heat_marks"] = heat_marks
+
     @app.get("/")
     def top():
         # PC アプリの持ち主: 宣伝のページではなく、自分のアカウント・ゲームの状態・フレンドのホーム（app_home.html）

@@ -14,6 +14,8 @@ from valtracker.util import as_dict, as_list, to_int
 
 #: 場所の座標の上限（ゲームの単位、センチメートル）。マップは端から端まで 1 万ほど: これより遠いものは壊れた値。
 SPOT_LIMIT = 1_000_000
+#: 座標の型（``type`` で比べる: True は数ではない）。
+NUMBERS = (int, float)
 #: 味方がこの時間内に倒した相手を倒せば、デスはトレードされたことになる。
 TRADE_MS = 5000
 #: ラウンドの終わり方 -> ページで使う短い名前。
@@ -35,7 +37,7 @@ MAX_KILLS = 400
 
 def _puuid(who) -> str:
     if isinstance(who, dict):
-        return str(who.get("puuid") or who.get("player_puuid") or who.get("assistant_puuid") or "").lower()
+        who = who.get("puuid") or who.get("player_puuid") or who.get("assistant_puuid")
     return str(who or "").lower()
 
 
@@ -58,10 +60,11 @@ def _kill(raw: dict, place: dict) -> list | None:
     moment = raw.get("time_in_round_in_ms", raw.get("kill_time_in_round"))
     victim_at = _spot(raw.get("location") if "location" in raw else raw.get("victim_death_location"))
     killer_at = None
-    for item in as_list(raw.get("player_locations") or raw.get("player_locations_on_kill")):
-        if isinstance(item, dict) and killer_id and _puuid(item.get("player") or item.get("player_puuid")) == killer_id:
-            killer_at = _spot(item.get("location"))
-            break
+    if killer_id:
+        for item in as_list(raw.get("player_locations") or raw.get("player_locations_on_kill")):
+            if isinstance(item, dict) and _puuid(item.get("player") or item.get("player_puuid")) == killer_id:
+                killer_at = _spot(item.get("location"))
+                break
     return [
         to_int(raw.get("round", raw.get("round_number"))),
         to_int(moment),
@@ -80,10 +83,10 @@ def _spot(where) -> list | None:
     if not isinstance(where, dict):
         return None
     x, y = where.get("x"), where.get("y")
-    if isinstance(x, bool) or isinstance(y, bool) or not isinstance(x, int | float) or not isinstance(y, int | float):
+    if type(x) not in NUMBERS or type(y) not in NUMBERS:  # True も数ではない
         return None
     # nan・inf（round() で落ちる）や、どのマップにもあり得ない遠さ（距離の計算で桁あふれ）は不明とする
-    if not (abs(x) <= SPOT_LIMIT and abs(y) <= SPOT_LIMIT):
+    if not (-SPOT_LIMIT <= x <= SPOT_LIMIT and -SPOT_LIMIT <= y <= SPOT_LIMIT):
         return None
     return None if x == 0 and y == 0 else [round(x), round(y)]
 
@@ -179,6 +182,7 @@ def digest(match: dict) -> dict:
     _sides(rounds, team, queue)
     weapons = {kill[4]: kill[6] for kill in kills if kill[4] and kill[6]}
     each = [dict(EMPTY, mk=[0, 0, 0, 0], weapons={}) for _ in players]
+    squads = _squads(team)
     for kill in kills:
         killer, victim = kill[2], kill[3]
         if killer >= 0 and team[killer] != team[victim] and kill[4]:
@@ -189,7 +193,7 @@ def digest(match: dict) -> dict:
         by_round.setdefault(kill[0], []).append(kill)
     for number, item in enumerate(rounds):
         happened = by_round.get(number, [])
-        _round_players(item, happened, team, each)
+        _round_players(item, happened, team, squads, each)
         if item["p"] >= 0:
             each[item["p"]]["plants"] += 1
         if item["d"] >= 0:
@@ -207,7 +211,12 @@ def digest(match: dict) -> dict:
     return {"rounds": rounds, "kills": compact, "weapons": weapons, "players": each, "sides": sides}
 
 
-def _round_players(item: dict, happened: list, team: list, each: list) -> None:
+def _squads(team: list) -> dict[str, set[int]]:
+    """チームごとのプレイヤーの位置。"""
+    return {name: {player for player, other in enumerate(team) if other == name} for name in set(team) if name}
+
+
+def _round_players(item: dict, happened: list, team: list, squads: dict, each: list) -> None:
     """1 ラウンドのファーストキル・ファーストデス、KAST、マルチキル、クラッチを各プレイヤーに足す。"""
     enemies = [kill for kill in happened if kill[2] >= 0 and team[kill[2]] != team[kill[3]]]
     if enemies:
@@ -221,35 +230,36 @@ def _round_players(item: dict, happened: list, team: list, each: list) -> None:
             each[player]["mk"][min(count, 5) - 2] += 1
     dead = {kill[3]: kill for kill in happened}
     helped = {helper for kill in enemies for helper in kill[5]}
-    for player in range(len(each)):
-        if not team[player]:
+    for player, mine in enumerate(team):
+        if not mine:
             continue
         each[player]["rounds"] += 1
-        death = dead.get(player)
-        traded = bool(death) and any(
-            other[3] == death[2]
-            and other[2] >= 0
-            and team[other[2]] == team[player]
-            and 0 <= other[1] - death[1] <= TRADE_MS
-            for other in enemies
-        )
-        if player in killed or player in helped or death is None or traded:
+        if player in killed or player in helped or player not in dead or _traded(dead[player], mine, team, enemies):
             each[player]["kast"] += 1
     # クラッチ: チーム最後の 1 人で、相手が 1 人以上、
     # そしてチームがそのラウンドを取った（倒れる前に設置したスパイクでも）
-    alive = {name: {player for player in range(len(team)) if team[player] == name} for name in set(team) if name}
+    alive = {name: set(members) for name, members in squads.items()}
     last: dict[str, tuple[int, int]] = {}
     for kill in happened:
         for members in alive.values():
             members.discard(kill[3])
         for name, members in alive.items():
-            others = sum(len(rest) for other, rest in alive.items() if other != name)
-            if len(members) == 1 and others and name not in last:
-                last[name] = (next(iter(members)), others)
+            if len(members) == 1 and name not in last:
+                others = sum(len(rest) for other, rest in alive.items() if other != name)
+                if others:
+                    last[name] = (next(iter(members)), others)
     for name, (player, against) in last.items():
         if item["w"] == name:
             each[player]["clutches"] += 1
             each[player]["clutch_best"] = max(each[player]["clutch_best"], against)
+
+
+def _traded(death: list, mine: str, team: list, enemies: list) -> bool:
+    """そのデスの相手を、味方が TRADE_MS のうちに倒したか。"""
+    return any(
+        kill[3] == death[2] and kill[2] >= 0 and team[kill[2]] == mine and 0 <= kill[1] - death[1] <= TRADE_MS
+        for kill in enemies
+    )
 
 
 #: ゲームの単位はセンチメートル: キルの距離（メートル）は 2 人の (x, y) の平面距離 / 100。
@@ -275,23 +285,27 @@ def extras(match: dict, me: int) -> dict:
         if isinstance(kill, list) and len(kill) >= 4 and 0 <= to_int(kill[3], -1) < len(team):
             by_round.setdefault(to_int(kill[0]), []).append(kill)
     flawless, clutch, far = 0, {}, {}
+    everyone = team.count(mine), sum(1 for name in team if name and name != mine)
     for number, item in enumerate(played):
         happened = by_round.get(number, [])
         won = isinstance(item, dict) and item.get("w") == mine
         if won and not any(team[kill[3]] == mine for kill in happened):
             flawless += 1
-        alive = {name: {player for player in range(len(team)) if team[player] == name} for name in set(team) if name}
+        (mates, against), gone = everyone, set()  # 生きている味方（自分も）と相手
         for kill in happened:
-            for members in alive.values():
-                members.discard(kill[3])
-            if alive.get(mine) == {me}:
-                against = sum(len(rest) for other, rest in alive.items() if other != mine)
+            if kill[3] not in gone:
+                gone.add(kill[3])
+                if team[kill[3]] == mine:
+                    mates -= 1
+                elif team[kill[3]]:
+                    against -= 1
+            if mates == 1 and me not in gone:
                 if against:
                     seen = clutch.setdefault(min(against, 5), [0, 0])
                     seen[0] += 1 if won else 0
                     seen[1] += 1
                 break
-            if not alive.get(mine):
+            if not mates:
                 break
     for kill in kills:
         if not isinstance(kill, list) or len(kill) < 8 or kill[2] != me or not kill[4]:

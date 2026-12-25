@@ -166,6 +166,10 @@ def _facts(match: dict) -> dict | None:
     }
 
 
+def _match_id(match: dict) -> str:
+    return str(as_dict(match.get("metadata")).get("match_id") or "")
+
+
 def _map_id(match: dict) -> str:
     """試合のマップの uuid（valorant-api.com のもの、小文字）。無ければ ""。"""
     return str(as_dict(as_dict(match.get("metadata")).get("map")).get("id") or "").lower()
@@ -319,6 +323,8 @@ class Activity:
         self._sticks_reader: threading.Thread | None = None
         self._pruned = 0.0
         self._pruning = threading.Lock()
+        #: 入れ終えた試合（ID -> ラウンドつきだったか）と、その間の待ち（(前の ID, 後の ID)）。メモリだけ（seen）
+        self._done: dict = {}
         #: 最近の試合で見たプレイヤー（コレクター用）: (region, puuid, tier)。メモリだけ
         self.candidates: list[tuple[str, str, int]] = []
         #: 集計と物差しをディスクに残す: 再起動（更新のたび）のあと、最初の訪問者が集計の作り直し（VM で /maps
@@ -441,16 +447,21 @@ class Activity:
         return found
 
     def seen(self, matches: list, puuid: str = "") -> int:
-        """試合を残す（``puuid`` がその人のものならプレイヤーの一覧として、試合の間の待ちも）。新しかった数を返す。"""
-        facts = [found for match in matches or [] if isinstance(match, dict) for found in [_facts(match)] if found]
-        if not facts:
-            return 0
+        """試合を残す（``puuid`` がその人のものならプレイヤーの一覧として、試合の間の待ちも）。新しかった数を返す。
+        入れ終えた試合は数えない: 同じ 15 試合の一覧は、その人のページを開くたびに来る。"""
+        matches = [match for match in matches or [] if isinstance(match, dict)]
+        facts = [found for match in matches for found in [_facts(match)] if found]
         gaps = []
         if puuid:
             ordered = sorted(facts, key=lambda item: item["started"])
             for before, after in itertools.pairwise(ordered):
                 wait = after["started"] - (before["started"] + before["length"])
-                if before["length"] and GAP_MIN <= wait <= GAP_MAX and before["queue"] == after["queue"]:
+                if (
+                    before["length"]
+                    and GAP_MIN <= wait <= GAP_MAX
+                    and before["queue"] == after["queue"]
+                    and (before["id"], after["id"]) not in self._done
+                ):
                     gaps.append(
                         (
                             before["id"],
@@ -462,10 +473,17 @@ class Activity:
                             wait,
                         )
                     )
+        matches = [match for match in matches if self._done.get(_match_id(match), -1) < bool(match.get("digest"))]
+        ids = {_match_id(match) for match in matches}
+        facts = [found for found in facts if found["id"] in ids]
+        if not facts and not gaps:
+            if self.behind:
+                self._prune_later()
+            return 0
         self._remember(matches)
-        picks = [row for match in matches or [] if isinstance(match, dict) for row in _picks(match)]
-        lines = [row for match in matches or [] if isinstance(match, dict) for row in _lines(match)]
-        sides = [found for match in matches or [] if isinstance(match, dict) for found in [_sides(match)] if found]
+        picks = [row for match in matches for row in _picks(match)]
+        lines = [row for match in matches for row in _lines(match)]
+        sides = [found for match in matches for found in [_sides(match)] if found]
         rows = [(f["id"], f["region"], f["cluster"], f["queue"], f["started"], f["length"], f["tier"]) for f in facts]
         try:
             with self._lock:
@@ -491,6 +509,10 @@ class Activity:
             return 0  # 数字はおまけ: ディスクがいっぱい・ロック中でもページを壊さない
         if new or sided:
             self._version += 1
+        if len(self._done) > 50000:
+            self._done.clear()
+        self._done |= {_match_id(match): bool(match.get("digest")) for match in matches}
+        self._done |= {gap[:2]: True for gap in gaps}
         if self.behind:
             self._prune_later()
         return new

@@ -20,14 +20,13 @@ import json
 import sqlite3
 import threading
 import time
-import zlib
 from datetime import datetime
 from pathlib import Path
 
 from valtracker import pdmatch, store
 from valtracker.henrik import PAGE, HenrikError, slim_match
 from valtracker.riot import HISTORY_PAGE, RiotError
-from valtracker.util import as_dict
+from valtracker.util import as_dict, read_json, write_json
 
 #: 裏から Riot を呼ぶ間隔の秒数（0: 止める）: 持ち主自身のページ（ライブ、ストア）にも Riot の制限にも余裕を残す遅さ。
 FILL_SECONDS = 2.5
@@ -49,15 +48,14 @@ SOURCES = {"riot": 1, "henrik": 2}
 
 
 def _pack(value) -> bytes:
-    return zlib.compress(json.dumps(value, separators=(",", ":")).encode("utf-8"), 6)
+    return store.squeeze(write_json(value))
 
 
 def _unpack(blob) -> dict:
     try:
-        value = json.loads(zlib.decompress(blob).decode("utf-8"))
-    except zlib.error, ValueError, UnicodeDecodeError, TypeError:
+        return as_dict(read_json(store.unsqueeze(blob)))
+    except ValueError, TypeError:
         return {}
-    return as_dict(value)
 
 
 def _started(match: dict) -> int:

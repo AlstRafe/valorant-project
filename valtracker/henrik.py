@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from valtracker import net, rounds, store
+from valtracker import answers, net, rounds, store
 from valtracker.cache import Budget, SplitCache, TTLCache
 from valtracker.util import LAST_MOMENT, UUID, as_dict, as_list, to_int
 
@@ -653,14 +653,16 @@ class Henrik:
             raise HenrikError("busy", "HTTP 429")
         if status != 200:
             raise HenrikError("down", f"HTTP {status}" if status else "no answer within 10 s")
-        try:
-            data = json.loads(body.decode("utf-8")).get("data")
-        except ValueError, AttributeError, UnicodeDecodeError:
-            raise HenrikError("down", f"an answer that is not JSON ({len(body):,} bytes)") from None
+        data = self._matches_in(body, shape, cache_key)
         if data is None:
-            raise HenrikError("notfound")
-        if shape is not None:
-            data = shape(data)
+            try:
+                data = json.loads(body.decode("utf-8")).get("data")
+            except ValueError, AttributeError, UnicodeDecodeError:
+                raise HenrikError("down", f"an answer that is not JSON ({len(body):,} bytes)") from None
+            if data is None:
+                raise HenrikError("notfound")
+            if shape is not None:
+                data = shape(data)
         if not keep:
             return data
         self.cache.put(cache_key, data, seconds)
@@ -668,6 +670,39 @@ class Henrik:
         # 横にも残す: あとで HenrikDev が答えないとき、エラーの代わりにこれを出す
         self.lasts.put(cache_key, (data, time.time()), LAST_KEEP)
         return data
+
+    def _matches_in(self, body: bytes, shape, cache_key):
+        """試合の答え（1 試合 0.5 MB）を ``shape`` の形に、使う部分だけ読んで（answers.py）。
+        ほかの答えと、そう読めない答えは None（全部を読む）。"""
+        if shape not in (_slim_matches, slim_match, _slim_collected):
+            return None
+        found = answers.parts(body, many=shape is not slim_match)
+        if not found:
+            return None
+        try:
+            if shape is _slim_collected:
+                return _slim_collected([answers.whole(part, ("players", "teams")) for part in found])
+            if shape is slim_match:
+                return slim_match(answers.whole(found[0]))
+            ids = [str(part["metadata"].get("match_id") or "") for part in found]
+            known = self._known(cache_key, ids)
+            return [
+                known.get(match_id) or slim_match(answers.whole(part))
+                for match_id, part in zip(ids, found, strict=True)
+            ]
+        except ValueError:
+            return None
+
+    def _known(self, cache_key, ids: list[str]) -> dict[str, dict]:
+        """``ids`` のうち前に読んだ試合（ID -> slim_match の形）: その一覧の前の答えと、ほかの人の一覧（一緒に遊んだ人）から。
+        終わった試合はもう変わらないので、戦績を見に戻った人の 15 試合のうち、新しい 1〜2 試合だけを読めばよい。"""
+        last = self.lasts.get(cache_key)
+        kept = [*(last[0] if last else []), *(self.cache.get(("match", match_id)) for match_id in ids if match_id)]
+        return {
+            str(match["metadata"].get("match_id")): match
+            for match in kept
+            if match and match.get("made") == SLIM and match["digest"] and match["metadata"].get("is_completed")
+        }
 
 
 #: eスポーツの予定全体が来ないときに（1 回の呼び出しで）頼むリーグ。 HenrikDev のドキュメントの名前で（カンマ区切り、
@@ -1034,6 +1069,10 @@ def _slim_account(data) -> dict:
     return data
 
 
+#: slim_match（と rounds.digest）が残すものの版。残すものを変えたら 1 増やす: 前に読んだ試合（_known）も読み直す。
+SLIM = 1
+
+
 def slim_match(match) -> dict:
     """ページが使う部分だけの試合（METADATA、PLAYER、TEAM）。"""
     if not isinstance(match, dict) or not isinstance(match.get("metadata"), dict):
@@ -1044,6 +1083,7 @@ def slim_match(match) -> dict:
         "players": [_pick(player, PLAYER) for player in as_list(match.get("players")) if isinstance(player, dict)],
         "teams": [_pick(team, TEAM) for team in as_list(match.get("teams")) if isinstance(team, dict)],
         "digest": rounds.digest(match),
+        "made": SLIM,
     }
 
 

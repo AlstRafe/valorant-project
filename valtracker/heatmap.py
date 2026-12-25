@@ -66,8 +66,13 @@ def onto(drawn: dict, spot) -> tuple[float, float] | None:
 
 def callout(drawn: dict, spot) -> str:
     """その位置に一番近いコールアウトの名前（コールアウトの無いマップは ""）。"""
-    nearest = min(drawn["callouts"], key=lambda item: (item[1] - spot[0]) ** 2 + (item[2] - spot[1]) ** 2, default=None)
-    return nearest[0] if nearest else ""
+    x, y = spot[0], spot[1]
+    nearest, shortest = "", math.inf
+    for name, left, top in drawn["callouts"]:
+        far = (left - x) * (left - x) + (top - y) * (top - y)
+        if far < shortest:
+            nearest, shortest = name, far
+    return nearest
 
 
 def points(match: dict, mine: int) -> list[dict]:

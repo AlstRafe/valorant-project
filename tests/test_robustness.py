@@ -4,6 +4,7 @@ import http.client
 import json
 import math
 import unittest
+from pathlib import Path
 from unittest import mock
 
 from helpers import make_app
@@ -76,10 +77,15 @@ class NetTest(unittest.TestCase):
 
 class ContentTest(unittest.TestCase):
     def test_ranks_without_a_readable_number_are_skipped(self):
-        known = content_module.Content.__new__(content_module.Content)
+        known = content_module.Content(Path("nowhere"), lambda url, headers: (0, b""))
         tiers = [{"tier": 0}, {"tier": "3"}, {"tier": None}, {"tier": ""}, {}, {"tier": "x"}, "broken"]
-        with mock.patch.object(content_module.Content, "_list", return_value=[{"tiers": tiers}]):
-            self.assertEqual(sorted(known.tiers("ja")), [0, 3])
+        listed = [{"tiers": tiers}, {"tiers": [{"tier": 27}]}]
+        with mock.patch.object(content_module.Content, "_list", side_effect=lambda kind, lang: listed):
+            self.assertEqual(sorted(known.tiers("ja", old=True)), [0, 3])
+            self.assertEqual(sorted(known.tiers("ja")), [27])
+            self.assertIs(known.tiers("ja"), known.tiers("ja"), "made once")
+            listed = [{"tiers": tiers}]
+            self.assertEqual(sorted(known.tiers("ja")), [0, 3], "made again for a new list")
 
     def test_kept_parts_are_text(self):
         weapon = {

@@ -7,6 +7,11 @@ import json
 import math
 import re
 
+try:
+    import msgspec
+except ImportError:  # requirements.txt を入れ直していない PC: 遅いだけ
+    msgspec = None
+
 #: Riot の ID（puuid・試合・パーティー・アイテムの uuid、小文字）。比べるのは ``fullmatch`` で。
 UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
 #: 時刻として読む unix 秒の上限（西暦 3000 年）: これより先の数は壊れた値（日付にすると OverflowError）。
@@ -42,6 +47,26 @@ def as_list(value) -> list:
 def as_dict(value) -> dict:
     """API の答えの辞書。null や型の違うものは空の辞書に（.get で落ちないように）。"""
     return value if isinstance(value, dict) else {}
+
+
+def read_json(data: bytes):
+    """JSON（UTF-8）を値に。大きいものや数の多いもの用: msgspec は ``json.loads`` の 5 倍速い。読めなければ ValueError。"""
+    if msgspec:
+        try:
+            return msgspec.json.decode(data)
+        except msgspec.MsgspecError:  # NaN など json だけが読むもの（読めないものは、そちらが ValueError にする）
+            pass
+    return json.loads(data)
+
+
+def write_json(value) -> bytes:
+    """値を JSON（UTF-8、空白なし）に。``read_json`` の逆。"""
+    if msgspec:
+        try:
+            return msgspec.json.encode(value)
+        except TypeError, ValueError, OverflowError:  # 組になっていないサロゲート、大きすぎる整数
+            pass
+    return json.dumps(value, separators=(",", ":")).encode("utf-8")
 
 
 def lower_id(value) -> str:
