@@ -11,9 +11,14 @@ VALORANT のトラッカー。Riot ID でプレイヤーのランクと最近の
 
 ## 動かす
 
+Python 3.15 以上。キーがなくても、作り物の選手と試合が入った見本ですべてのページを見られる（ネットもいらない）:
+
 ```bash
+python -m venv .venv && . .venv/bin/activate     # Windows は .venv\Scripts\activate
 python -m pip install -r requirements.txt
-python -m valtracker            # http://127.0.0.1:5050/ （この PC だけ。設定も開ける）
+
+python tests/ui/serve.py --visitor    # 見本: http://127.0.0.1:5077/ （--visitor なしなら持ち主の画面。ストアやライブも出る）
+python -m valtracker                  # 本物: http://127.0.0.1:5050/ （この PC だけ。設定も開ける）
 python -m unittest discover -s tests
 ```
 
@@ -105,24 +110,17 @@ VALORANT に影響を与えないために:
 ページが答えるかを確かめ、ウィンドウを開いて使うメモリ・CPU・優先度をログに出し、動いている古い版を新しい版に入れ替えて
 開き直せるか（更新の最後の一歩）を実際に試し、リリース「desktop」を置き換える。
 
-## Home Page に載せる
+## サイト一覧の中で動かす
 
-Home Page の `sites.toml` に次の `[[site]]` を足す（Home Page プロジェクト側の作業）。設定ページは持ち主だけが開ける（公開の名前では、持ち主としてログインした端末だけ）。
-
-```toml
-[[site]]
-mount = "/val"
-python = "../VALORANT-Project"
-entry = "valtracker.hosting:site"
-```
+公開しているのは [Home Page](https://github.com/AlstRafe/home-page) のサーバーで、`valtracker.hosting:site` を読み込んで `/val` の下に出す（向こうの `sites.toml` に登録してある）。このリポジトリの隣に home-page を clone して `python -m homepage.server --local` とすれば、手元でも http://127.0.0.1:5000/val/ に出る。設定ページは持ち主だけが開ける（公開の名前では、持ち主としてログインした端末だけ）。
 
 ## 書式とチェック
 
-Home Page・News Site・Infra Game と共通のルール（1 行 120 字・ダブルクォート・LF ほか）。まとめは Home Page の [docs/CONVENTIONS.md](https://github.com/AlstRafe/home-page/blob/master/docs/CONVENTIONS.md)。VS Code は推奨拡張（EditorConfig・Ruff・Prettier・ESLint・Even Better TOML ほか）を入れると保存時に整形する。
+5 つのリポジトリ共通のルール（1 行 120 字・ダブルクォート・LF ほか）。まとめは Home Page の [docs/CONVENTIONS.md](https://github.com/AlstRafe/home-page/blob/master/docs/CONVENTIONS.md)。VS Code は推奨拡張（EditorConfig・Ruff・Prettier・ESLint・Even Better TOML ほか）を入れると保存時に整形する。
 
 ```bash
-uvx ruff@0.16.9 format .   # Python の整形
-uvx ruff@0.16.9 check .    # Python のチェック
+uvx ruff@0.17.7 format .   # Python の整形
+uvx ruff@0.17.7 check .    # Python のチェック
 uvx taplo@0.9.3 fmt        # TOML の整形（確かめるだけなら --check）
 npm install                # 初回だけ（Prettier・ESLint・Playwright。サイト自体は使わない）
 npm run format             # JS・CSS・Markdown・JSON・YAML の整形

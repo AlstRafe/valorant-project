@@ -728,22 +728,18 @@
       });
       emptyDays();
       if (only) only.parentNode.parentNode.hidden = names.length === 0;
-      // お気に入りチームの試合だけのカレンダー（/esports/calendar.ics?team=…）
-      var cal = document.querySelector(".fav-cal");
-      if (cal) {
-        cal.hidden = names.length === 0;
-        cal.href =
-          cal.href.split("?")[0] +
-          (names.length
-            ? "?" +
-              names
-                .slice(0, 20)
-                .map(function (name) {
-                  return "team=" + encodeURIComponent(name);
-                })
-                .join("&")
-            : "");
-      }
+      // カレンダーに入るのは、いま表示している試合: お気に入りチームのみなら、アドレスに team= を足す
+      var mine = only && only.checked ? names.slice(0, 20) : [];
+      document.querySelectorAll("[data-cal]").forEach(function (item) {
+        var where = item.hasAttribute("data-copy") ? "data-copy" : "href";
+        var every = item.getAttribute(where).split("&team=")[0];
+        item.setAttribute(
+          where,
+          mine.reduce(function (address, name) {
+            return address + "&team=" + encodeURIComponent(name);
+          }, every),
+        );
+      });
     }
     list.addEventListener("click", function (e) {
       var star = e.target.closest ? e.target.closest(".star") : null;
