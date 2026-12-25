@@ -29,6 +29,8 @@ const scale = Number((flags.find((flag) => flag.startsWith("--scale=")) || "=1")
 // --motion: 動きを止めずに（アプリと同じ）、ページを下までスクロールしてから測る。動きが途中で止まって
 // 薄いまま・ずれたままのものも探す。
 const motion = flags.includes("--motion");
+// --still: 開いたあとに自分で動くページだけを探す（jumps()）。
+const still = flags.includes("--still");
 const only = (flags.find((flag) => flag.startsWith("--widths=")) || "").split("=")[1];
 // PC アプリ専用のページ: フレンド、チェックアップ、設定と、そのリンク元。
 const DESKTOP_PAGES = [
@@ -608,7 +610,8 @@ async function main() {
     problems.get(key).seen.add(at);
   };
   let pages = app ? PAGES.concat(MADE_UP) : desktop ? DESKTOP_PAGES : live ? PAGES : PAGES.concat(MADE_UP);
-  for (const theme of THEMES) {
+  if (still) pages = STILL;
+  for (const theme of still ? [] : THEMES) {
     for (const lang of LANGS) {
       for (const width of WIDTHS) {
         const context = await browser.newContext({
@@ -678,7 +681,10 @@ async function main() {
       }
     }
   }
-  if (!live && !desktop && !app) await livePage(browser);
+  if (!live && !desktop && !app) {
+    if (!still) await livePage(browser);
+    await jumps(browser);
+  }
   await browser.close();
   for (const [kind, where, what, text] of early) add(kind, where, what, text, "once");
   console.log("\n--- all problems, and everywhere they show ---");
@@ -748,6 +754,69 @@ async function livePage(browser) {
     if (!(await open())) early.push(["smurf reasons closed by a refresh", "/live?phase=pregame", "", ""]);
   }
   await page.close();
+}
+
+// 開いたあとに自分で動くページ（layout shift）: 初めての訪問者には、スクリプトと、それが頼む部分が、最初の画面より
+// 1 秒ほど遅れて届く。手元では速すぎて動きが見えないので、わざと遅らせて測る。遅れて出るものは、最初からページに
+// 置くか、場所を取っておく（2026-12-25: ランキングでフッターが画面の下まで跳んでいた）。
+const STILL = [
+  "/",
+  "/leaderboard?region=",
+  "/esports",
+  "/sensitivity",
+  "/survey",
+  "/status",
+  "/servers",
+  "/ranks",
+  "/crosshair",
+  "/economy",
+  "/p/Tester/JP1",
+  "/", // もう一度: 最近見たプレイヤーが入っている（people.js）
+];
+const MOVED = 0.02; // 画面の高さの 2 % ほど
+async function jumps(browser) {
+  // トップページの障害のお知らせ: サーバーが 1 度読めば、次の訪問者からは最初から入っている（home.notice）
+  await (await browser.newContext()).request.get(base + "/status/notice").catch(() => {});
+  for (const [width, height] of [
+    [390, 740],
+    [1366, 860],
+  ]) {
+    const context = await browser.newContext({ viewport: { width, height }, locale: "ja", timezoneId: ZONES.ja });
+    // 訪問者として（serve.py）: 持ち主の新しい端末には、VM にある一覧があとから届く
+    await context.addCookies(
+      ["lang=ja", "visitor=1"].map((one) => one.split("=")).map(([name, value]) => ({ name, value, url: base })),
+    );
+    await context.addInitScript(() => {
+      window.auditMoved = [];
+      if (!PerformanceObserver.supportedEntryTypes.includes("layout-shift")) return; // Chromium だけにある
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) {
+          const node = entry.sources[0] && entry.sources[0].node;
+          const el = node && (node.nodeType === 1 ? node : node.parentElement);
+          const name = el ? el.tagName.toLowerCase() + [...el.classList].map((item) => "." + item).join("") : "?";
+          window.auditMoved.push([entry.value, name]);
+        }
+      }).observe({ type: "layout-shift", buffered: true });
+    });
+    const page = await context.newPage();
+    await page.route(/./, async (route) => {
+      if (["script", "fetch", "xhr"].includes(route.request().resourceType()))
+        await new Promise((go) => setTimeout(go, 600));
+      await route.continue().catch(() => {}); // ページが移ったあとに届いた
+    });
+    for (const where of STILL) {
+      // まだ誰も開いていない地域のランキング: 一覧はあとから届く
+      const at = where.endsWith("=") ? where + (width < 760 ? "eu" : "na") : where;
+      await page.goto(base + at, { waitUntil: "load", timeout: 60000 });
+      await page.waitForTimeout(1600);
+      const moved = await page.evaluate(() => window.auditMoved);
+      const sum = moved.reduce((all, [value]) => all + value, 0);
+      if (sum <= MOVED) continue;
+      const [, most] = moved.sort((a, b) => b[0] - a[0])[0];
+      early.push(["jumps while loading", at, most, `${sum.toFixed(3)} at ${width}px`]);
+    }
+    await context.close();
+  }
 }
 
 // 本番のサイト: 本物のプレイヤー（ランキングに最初に出る人）、その最新の試合、エージェント。

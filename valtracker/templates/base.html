@@ -22,6 +22,7 @@
 <link rel="apple-touch-icon" href="{{ asset('apple-touch-icon.png') }}">
 <link rel="preload" href="{{ url_for('static', filename='css/fonts/val-condensed-800.woff2') }}" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="{{ asset('css/app.css') }}">
+{% block people %}<script src="{{ asset('js/people.js') }}" defer></script>{% endblock %}
 <script src="{{ asset('js/app.js') }}" defer></script>
 {% block head %}{% endblock %}
 </head>

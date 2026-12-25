@@ -2,6 +2,42 @@
   "changes": [
     {
       "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [133],
+      "ja": "ランキング、感度変換、eスポーツ、プレイスタイル診断と、障害のお知らせや最近見たプレイヤーがあるときのトップページで、開いた直後に下の内容が動いていました。最初から同じ位置に出るようにしました。",
+      "ko": "리더보드, 감도 변환, e스포츠, 플레이 스타일 진단과, 장애 알림이나 최근 본 플레이어가 있을 때의 첫 페이지에서 열자마자 아래 내용이 움직였습니다. 이제 처음부터 같은 자리에 나옵니다.",
+      "en-GB": "The leaderboard, sensitivity converter, esports and playstyle quiz pages, and the home page with a service notice or recently viewed players, no longer shift just after opening. Everything now appears in its place from the start.",
+      "zh-TW": "排行榜、靈敏度換算、電競、遊戲風格診斷，以及有服務公告或最近查看的玩家時的首頁，開啟後下方內容不再移動，一開始就會顯示在固定位置。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [133],
+      "ja": "日本の外で開くと、試合やニュースの時刻がいったん日本時間で出てから、その国の時間に変わっていました。最初からその国の時間で出るようにしました。",
+      "ko": "다른 시간대에서 열면 경기와 뉴스 시각이 잠깐 일본 시간으로 나왔다가 현지 시간으로 바뀌었습니다. 이제 처음부터 현지 시간으로 나옵니다.",
+      "en-GB": "Match and news times used to appear in Japan time for a moment before changing to yours. They now start in your own time.",
+      "zh-TW": "比賽與新聞的時間原本會先以日本時間短暫顯示，再換成當地時間。現在一開始就會以當地時間顯示。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "better",
+      "pr": [133],
+      "ja": "eスポーツで「お気に入りチームのみ」にすると、試合のない日の見出しも消えるようになりました。",
+      "ko": "e스포츠에서 ‘즐겨찾는 팀만’을 켜면 경기가 없는 날의 제목도 사라집니다.",
+      "en-GB": "In esports, “My teams only” now also hides the headings of days without a match of theirs.",
+      "zh-TW": "在電競頁面勾選「只看我的最愛隊伍」後，沒有比賽的日期標題也會一併隱藏。"
+    },
+    {
+      "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [133],
+      "ja": "プレイスタイル診断で、選べるアカウントがないのに「自分のアカウント」の欄が出ていました。戦績を見たことのあるブラウザーでだけ出るようにしました。",
+      "ko": "플레이 스타일 진단에서 고를 계정이 없는데도 ‘내 계정’ 칸이 나왔습니다. 이제 전적을 본 적이 있는 브라우저에서만 나옵니다.",
+      "en-GB": "The playstyle quiz showed a “Your account” box even with no account to choose. It now appears only in a browser that has looked up a player.",
+      "zh-TW": "遊戲風格診斷在沒有帳號可選時，仍會顯示「自己的帳號」欄位。現在只有查過戰績的瀏覽器才會顯示。"
+    },
+    {
+      "day": "2026-12-25",
       "kind": "better",
       "pr": [132],
       "ja": "見出しと数字が、ページを開くたびに一瞬だけ別の書体で出てから変わっていました。はじめから同じ書体で出るようにしました。",

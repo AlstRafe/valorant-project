@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import unittest
 from unittest import mock
 
@@ -149,6 +150,23 @@ class WorldTest(unittest.TestCase):
         asked = len(self.fetch.asked)
         self.page("/esports")
         self.assertEqual(len(self.fetch.asked), asked, "not asked again for a while after a failure")
+
+    def days(self, path: str) -> list[str]:
+        return re.findall(r'<li class="day" data-day="([\d-]+)">', self.page(path))
+
+    def test_esports_day_by_day_in_the_visitors_own_clock(self):
+        self.fetch.esports_page = True
+        text = self.page("/esports")
+        self.assertEqual(self.days("/esports"), ["2026-11-21", "2026-11-27"], "Japan's days for a Japanese reader")
+        first = text.index('data-day="2026-11-21"')
+        self.assertLess(first, text.index('class="game unstarted"'), "the day stands above its first match")
+        self.assertIn('<time datetime="2026-11-21T07:00:00+09:00">11月21日 7:00</time>', text.replace("<wbr>", ""))
+        self.client.set_cookie("lang", "en-GB")
+        text = self.page("/esports")
+        self.assertEqual(self.days("/esports"), ["2026-11-20", "2026-11-26"], "Britain's, before the page's script")
+        self.assertRegex(text, r'<time datetime="2026-11-21T07:00:00\+09:00">20 Nov( 2026)? 22:00</time>')
+        self.client.set_cookie("tz", "840")  # キリバス（UTC+14）
+        self.assertEqual(self.days("/esports"), ["2026-11-21", "2026-11-27"])
 
     def test_esports_busy_without_a_last_schedule(self):
         self.app.config["VAL_HENRIK"].budget = Budget(0, 60)

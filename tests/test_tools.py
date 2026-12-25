@@ -199,6 +199,23 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("定期メンテナンス", notice, "Riot's own file needs no HenrikDev key")
         self.assertFalse(any("/valorant/v1/status/" in url for url, _ in self.fetch.asked))
 
+    def test_top_page_holds_the_notice_it_knows(self):
+        """差し込むだけだと、障害の間ずっと、開くたびに検索の欄が 1 段下がった。"""
+        self.assertRegex(self.page("/"), r'<div class="notice-box" data-load="[^"]+" data-quiet hidden></div>')
+        self.page("/status/notice")
+        text = self.page("/")
+        self.assertRegex(text, r'<div class="notice-box"><a class="notice-line" href="/status\?region=ap">')
+        self.assertIn("定期メンテナンス", text)
+        self.assertNotIn('data-load="/status/notice"', text, "read a moment ago: no need to ask again")
+        web = self.app.config["VAL_RIOT_WEB"]
+        web.cache.drop(("status", "ap"))  # 5 分たった: 前のものを出して、聞き直す
+        asked = len(self.fetch.asked)
+        text = self.page("/")
+        self.assertRegex(text, r'<div class="notice-box" data-load="/status/notice" data-quiet><a class="notice-line"')
+        self.assertEqual(len(self.fetch.asked), asked, "the top page waits for nothing")
+        web.cache.clear()  # 1 時間たった
+        self.assertNotIn("定期メンテナンス", self.page("/"))
+
     def test_status_from_henrikdev_when_riot_does_not_answer(self):
         self.fetch.riot_web_status = 503
         self.assertIn("定期メンテナンス", self.page("/status"))

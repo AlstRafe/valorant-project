@@ -19,7 +19,7 @@
 <button type="submit">{{ t('変換') }}</button>
 </form>
 {% if problem %}<p class="problem" id="sens-problem" role="alert">{{ problem }}</p>{% endif %}
-<section class="saved-inputs" id="presets" data-kind="sensitivity" data-form=".sens-form" data-fields="game sens dpi new_dpi cm" data-remove="{{ t('削除') }}" data-saved="{{ t('保存しました') }}" hidden aria-labelledby="preset-title">
+<section class="saved-inputs" id="presets" data-kind="sensitivity" data-form=".sens-form" data-fields="game sens dpi new_dpi cm" data-remove="{{ t('削除') }}" data-saved="{{ t('保存しました') }}" aria-labelledby="preset-title">
 <h2 id="preset-title">{{ t('保存した設定') }}</h2>
 <p class="note">{{ t('入力した値に名前を付けて、このブラウザーに保存できます（最大 10 件）。') }}</p>
 <ul class="preset-list"></ul>

@@ -5,6 +5,7 @@
 {% macro go(endpoint, name, more) -%}
 <li><a href="{{ url_for(endpoint) }}"><b>{{ name }}</b><small>{{ more }}</small></a></li>
 {%- endmacro %}
+{% block people %}{% endblock %}
 {% block main %}
 {% set star = board.agents.star if board.agents else none %}
 {% if board.patch or board.act or board.server or board.matches %}<dl class="ticker">
@@ -15,7 +16,10 @@
 </dl>{% endif %}
 <section class="desk plate{% if star %} with-star{% endif %}" aria-labelledby="top-title">
 <div class="desk-find">
-<div class="notice-box" data-load="{{ url_for('status_notice') }}" data-quiet hidden></div>
+{#- お知らせ: 最後に読んだものを最初から入れ、古いか無ければスクリプトが聞き直す（home.notice） #}
+<div class="notice-box"{% if notice.ask %} data-load="{{ url_for('status_notice') }}" data-quiet{% endif %}{% if not notice.listed %} hidden{% endif %}>
+{%- if notice.listed %}{% with notices = notice.listed, region = notice.region %}{% include "_notice.html" %}{% endwith %}{% endif -%}
+</div>
 {% include "_wish.html" %}
 <h1 id="top-title">{{ t('Riot ID で戦績を見る') }}</h1>
 {% if no_key %}<p class="app-update first-key"><strong>{{ t('HenrikDev の API キーが未設定です。') }}</strong> {{ t('プレイヤー検索に必要です（無料）。ライブ・ストア・所持品はキーなしで使えます。') }} <a href="{{ url_for('settings') }}">{{ t('キーを設定') }}</a></p>
@@ -38,17 +42,7 @@
 <p class="note">{{ t('最近見た「{name}」:', name=name_only) }}</p>
 <ul class="people-list" id="same-name" data-name="{{ name_only }}" data-base="{{ request.script_root }}/p/"></ul>
 </div>{% endif %}
-{#- このブラウザーに保存したプレイヤー（app.js が <template> から作る）: どちらも空なら区画ごと出さない #}
-<div class="mine">
-<section class="people" aria-labelledby="fav-title">
-<h2 id="fav-title">{{ t('お気に入り') }}</h2>
-<ul class="people-list" id="favorites" data-base="{{ request.script_root }}/p/" data-empty="{{ t('プレイヤーページの ☆ で追加できます。') }}"></ul>
-</section>
-<section class="people" aria-labelledby="recent-title">
-<h2 id="recent-title">{{ t('最近見たプレイヤー') }}</h2>
-<ul class="people-list" id="recent" data-base="{{ request.script_root }}/p/" data-empty="{{ t('まだありません。') }}"></ul>
-</section>
-</div>
+{% include "_people.html" %}
 {% if not problem %}<p class="hint">{{ t('例: Name#JP1') }} <a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a></p>
 {% endif %}<p class="hint">{{ t('エージェント、マップ、武器、スキンの名前でも探せます。') }}</p>
 <p class="hint">{{ t('ID がなくても') }} <a href="{{ url_for('sensitivity') }}">{{ t('感度変換') }}</a> <a href="{{ url_for('crosshair') }}">{{ t('クロスヘア') }}</a> <a href="{{ url_for('survey_page') }}">{{ t('プレイスタイル診断') }}</a></p>
@@ -136,5 +130,4 @@
 <p><a class="open" href="{{ url_for('help_page') }}#app">{{ t('できること') }}</a></p>
 </section>
 <p class="china-link plate"><a href="{{ url_for('tools') }}#china">{{ t('中国大陸版（無畏契約）について') }}</a></p>
-<template id="person"><li><a class="person"><img class="prank" alt="" width="24" height="24" hidden><span class="pname"></span><span class="ptag"></span></a></li></template>
 {% endblock %}

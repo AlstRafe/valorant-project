@@ -160,6 +160,10 @@ body {
 * {
   box-sizing: border-box;
 }
+/* hidden は、部品の display（.skin-form の flex など）より強い */
+[hidden] {
+  display: none !important;
+}
 html {
   background: var(--bg);
   color: var(--ink);
@@ -860,9 +864,6 @@ kbd {
   opacity: 0.5;
   cursor: default;
 }
-.update-form button[hidden] {
-  display: none;
-}
 .update-said {
   margin: 0.4rem 0 0;
   font-weight: 700;
@@ -1294,6 +1295,10 @@ button.quiet,
   margin: 1rem 0 0;
   color: var(--soft);
 }
+/* ランキングが来るまで、フッターは窓の外に（見えていると、来たときに窓の外まで跳ぶ）。 */
+#board:has(> .wait) {
+  min-height: 100vh;
+}
 .spinner {
   flex: none;
   width: 1.1rem;
@@ -1573,9 +1578,6 @@ button.quiet,
   border-radius: var(--r-m);
   background: var(--surface);
   box-shadow: var(--shadow-1);
-}
-.act[hidden] {
-  display: none;
 }
 /* 幕のランクの三角はゲームと同じく黒い台に（レディアントの淡い三角は明るい地の上で消えた）。台の上はダークの色（上の .onigiri の変数） */
 .acts {
@@ -3029,10 +3031,6 @@ meter {
   background: var(--surface);
   text-align: center;
   box-shadow: var(--shadow-1);
-}
-.items [hidden],
-.weapon[hidden] {
-  display: none;
 }
 .item > img {
   width: 4.5rem;
@@ -4670,9 +4668,6 @@ code {
   font-weight: 400;
 }
 /* 設定の PC アプリ: その場で保存した答え（app.js savePrefs）。保存ボタンは要らなくなる */
-.app-prefs button[hidden] {
-  display: none;
-}
 .prefs-said {
   align-self: center;
   color: var(--win);
@@ -5145,9 +5140,6 @@ code {
   padding: 0;
   list-style: none;
 }
-.guns [hidden] {
-  display: none;
-}
 .guns a {
   position: relative;
   display: flex;
@@ -5489,9 +5481,6 @@ code {
   background: var(--card);
   color: var(--ink);
   font: inherit;
-}
-.match-list li[hidden] {
-  display: none;
 }
 .profile-more,
 .summary-tools,
@@ -6336,9 +6325,6 @@ html.leaving::after {
 .to-top:hover {
   border-color: var(--accent);
   color: var(--accent);
-}
-.to-top[hidden] {
-  display: none;
 }
 /* 開いている武器の今のスキンを、そのスキン一覧の一番上に（ゲームの画面と同じ）: 左にティアの色。 */
 .worn-now {
@@ -9446,11 +9432,6 @@ main[data-page="agent"] .agent-head .meta {
     grid-row: auto;
   }
 }
-/* 選ぶとすぐ切り替わる選択（app.js autoSubmit）: スクリプトがあればボタンは要らない */
-.skin-form button[hidden],
-.act-choice button[hidden] {
-  display: none;
-}
 /* ===== 第 3 弾（2026-12-10） ===== */
 /* プレイヤーの頭: ゲームのキャリア画面と同じ縦長のカードを左に（広い画面）。名前の横の小さいカードは狭い画面だけ */
 .tall-card {
@@ -9883,9 +9864,14 @@ main[data-page="player"] .player-missing {
   margin: 0.4rem 0 0;
   padding-left: 1.2rem;
 }
-/* 保存した入力（感度変換） */
+/* 保存した入力（感度変換）: 最初からページにあり（あとから出すとフッターが跳ぶ）、スクリプトが無ければ使えないので隠す */
 .saved-inputs {
   margin-top: 1.4rem;
+}
+@media (scripting: none) {
+  .saved-inputs {
+    display: none;
+  }
 }
 .preset-list {
   display: flex;
