@@ -159,7 +159,8 @@ def create_app(
 
     @app.after_request
     def _caching(response):
-        if request.endpoint == "static" and request.args.get("v"):
+        # 書体は CSS が版なしで書くので、名前だけで 1 年残す（中身を変えたら名前も変える。tests/test_pages.py）
+        if request.endpoint == "static" and (request.args.get("v") or request.path.endswith(".woff2")):
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         elif request.endpoint not in ("media", "picture", "art"):
             response.headers.setdefault("Cache-Control", "no-cache")

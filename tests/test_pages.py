@@ -661,6 +661,21 @@ class PagesTest(unittest.TestCase):
         self.assertIn("immutable", answer.headers["Cache-Control"])
         answer.close()
 
+    def test_fonts_are_kept_a_year_under_the_address_the_styles_give(self):
+        text = self.get("/").get_data(as_text=True)
+        early = re.findall(r'<link rel="preload" href="([^"]+)" as="font" type="font/woff2" crossorigin>', text)
+        with self.get("/static/css/app.css") as styles:
+            named = re.findall(r'url\("(fonts/[^"]+\.woff2)"\)', styles.get_data(as_text=True))
+        # 先に読むのは見出しの太い方だけ。アドレスが CSS と違うと 2 回読む
+        self.assertEqual(early, [f"/static/css/{name}" for name in named if "800" in name])
+        # ブラウザは 1 年聞き直さない: 書体の中身を変えたら、名前も変える
+        marks = {"fonts/val-condensed-600.woff2": "7c259fa91fcd", "fonts/val-condensed-800.woff2": "296b90e605b0"}
+        self.assertEqual(sorted(named), sorted(marks))
+        for name in named:
+            with self.get(f"/static/css/{name}") as answer:
+                self.assertIn("immutable", answer.headers["Cache-Control"])
+                self.assertEqual(hashlib.sha256(answer.get_data()).hexdigest()[:12], marks[name], name)
+
 
 MATCH = "aaaaaaaa-0000-4000-8000-000000000001"
 

@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-25",
+      "kind": "better",
+      "pr": [132],
+      "ja": "見出しと数字が、ページを開くたびに一瞬だけ別の書体で出てから変わっていました。はじめから同じ書体で出るようにしました。",
+      "ko": "제목과 숫자가 페이지를 열 때마다 잠깐 다른 글꼴로 나왔다가 바뀌었습니다. 이제 처음부터 같은 글꼴로 나옵니다.",
+      "en-GB": "Headings and figures used to show in another typeface for a moment on each page before changing. They now come up in their own from the start.",
+      "zh-TW": "每次開啟頁面時，標題與數字會先以別的字型短暫出現，然後才換過來。現在一開始就會以同一種字型顯示。"
+    },
+    {
+      "day": "2026-12-25",
       "kind": "fix",
       "pr": [131],
       "ja": "PC のプレイヤーページで「最近の試合」「エージェント別」などへ飛んだとき、見出しが上の帯の裏に隠れていたのを直しました。",
