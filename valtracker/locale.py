@@ -4720,12 +4720,12 @@ TEXTS = {
         "en-GB": "After a loss, wait 10 minutes before the next match",
         "zh-TW": "輸了就休息 10 分鐘再開下一場",
     },
-    "{map}の{place}で倒された回数。そこで取ったキルは {other}": {
+    "{place}（{map}）で倒された回数。そこで取ったキルは {other}": {
         "ko": "{map} {place}에서 쓰러진 횟수. 그곳에서 올린 킬은 {other}",
         "en-GB": "Deaths at {place} on {map}. Kills there: {other}",
         "zh-TW": "在{map}的{place}陣亡的次數。在那裡的擊殺為 {other}",
     },
-    "次の{map}では{place}で立つ位置を変える": {
+    "次の{map}では、{place}で立つ位置を変える": {
         "ko": "다음 {map}에서는 {place}의 자리를 바꾸기",
         "en-GB": "Next time on {map}, stand somewhere new at {place}",
         "zh-TW": "下次打{map}時，換掉在{place}的站位",
