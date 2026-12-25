@@ -28,8 +28,12 @@ import sqlite3
 import statistics
 import threading
 import time
+import zlib
+from bisect import bisect_right
+from collections import Counter
 from collections.abc import Callable
 from datetime import datetime
+from operator import itemgetter
 from pathlib import Path
 
 from valtracker import pdmatch, stats
@@ -66,9 +70,8 @@ LINES_ENOUGH = 200
 #: 物差しの各数値に残す点の数（並べた値を等間隔に間引く）。順位はこれで 0.1% ほどの粗さ: 14 日の成績は
 #: 50 万件を超え、全部を Python に読むと 1 回 200 MB 近くになり VM（RAM 1 GB）がスワップで止まった（2026-11-29）。
 STICK_POINTS = 1001
-#: 物差しを読み直す間隔（秒）。新しい成績が入っても、それより早くは読み直さない: 14 日分（50 万件）の並びは
-#: 数時間では動かないが、読み直しは VM で CPU 12 秒と表のまるごとの読み（10 分ごとで CPU の 2%。2026-12-14）
-STICK_SECONDS = 3 * 3600
+#: 物差しとランク分布を持つ秒数: 14 日分の並びは半日では動かないが、作り直すと成績の表をまるごと読む
+STICK_SECONDS = 12 * 3600
 #: ランク分布（とその中のプレイヤーの位置）を出すのにリージョンで必要なコンペティティブの成績数。
 RANKS_ENOUGH = 100
 #: コレクター: 次のプレイヤーまでの秒数（0: 止める）と、選べる最近のプレイヤーの数。
@@ -79,11 +82,14 @@ CANDIDATES = 600
 #: 構成（5 体の組み合わせ）を出す数と、出すのに要る試合数（1 試合の偶然を「構成」にしない）。
 COMPS_SHOWN = 10
 COMPS_MIN = 2
-#: 集計（エージェント・構成・マップ・ランク分布）を持つ秒数と、新しい試合が入ってから作り直すまでの最短の秒数。
-SUMMARY_SECONDS = 600
+#: 集計（エージェント・構成・マップ・サーバー）を持つ秒数
+SUMMARY_SECONDS = 3600
 #: 起動時に集計を作っておく地域（言語の既定: ja・zh-TW→ap、ko→kr、en-GB→eu）
 WARM_REGIONS = ("ap", "kr", "eu")
+#: サイト: 試合がまだ少なく、作るのに CPU を QUICK_SECONDS 秒も使わない集計だけは、新しい試合が入れば FRESH_SECONDS 秒で
+#: 作り直す。どの集計もそうしていたら、4 分ごとに入る試合のたびに作り直し、VM のディスクの読みの 8 割を占めた（2026-12-25）
 FRESH_SECONDS = 60
+QUICK_SECONDS = 0.01
 #: 構成の 5 体を並べてつなぐ式（3.44 からは並べ方を書ける。それより前は並べた副問い合わせの順のまま）。
 ORDERED_AGENTS = (
     "group_concat(agent, ' ' ORDER BY agent)" if sqlite3.sqlite_version_info >= (3, 44) else "group_concat(agent, ' ')"
@@ -96,8 +102,6 @@ BAND_SQL = (
 )
 #: 日ごとの表がそろった印（facts の rolled。日の番号よりずっと大きい）。
 ROLLED = 10**9
-#: サーバーの混み具合を持つ秒数（「いま」の割合は毎回、訪問者の時刻で出す）。
-SERVERS_SECONDS = 300
 
 
 def _unix(value) -> int:
@@ -289,6 +293,16 @@ def _shaped(kind: str, answer):
     return answer if all(name in answer for name in wanted) else None
 
 
+def _thinned(counts: Counter) -> list[float]:
+    """値ごとの件数から、並べた値。STICK_POINTS 点より多ければ、等間隔に間引いて残す。"""
+    values, total = sorted(counts), counts.total()
+    if total <= STICK_POINTS:
+        return [value for value in values for _ in range(counts[value])]
+    ends = list(itertools.accumulate(counts[value] for value in values))
+    last = STICK_POINTS - 1
+    return [values[bisect_right(ends, point * (total - 1) // last)] for point in range(STICK_POINTS)]
+
+
 class Activity:
     def __init__(self, folder: Path, clock=time.time):
         #: PC アプリ: サイトの数字の聞き方 (kind, params) -> JSON（_ask）。サイトでは None
@@ -298,8 +312,8 @@ class Activity:
         self.clock = clock
         self._lock = threading.Lock()
         self._db: sqlite3.Connection | None = None
-        #: 集計: key -> (作った時刻, そのときの _version, 集計)。_summarize
-        self._summary: dict[tuple, tuple[float, int, dict]] = {}
+        #: 集計: key -> (作った時刻, そのときの _version（None: 新しい試合が入っても作り直さない）, 集計)。_summarize
+        self._summary: dict[tuple, tuple[float, int | None, dict]] = {}
         #: 新しい試合が入るたびに 1 増える（集計が古いかどうか）
         self._version = 0
         #: サイト: 古い集計は裏のスレッドが作り直す（その間は前の数字）。False（テスト・PC アプリ）はその場で作る
@@ -311,33 +325,35 @@ class Activity:
         self._rebuilder: threading.Thread | None = None
         #: 日ごとの表の数え直し（サイトで 1 度だけ。終わっても持ったまま）
         self._backfilling = threading.Lock()
-        #: 物差し（読んだ時刻, {ランク帯（"" は全帯）: ({stat: 間引いて並べた値}, 成績の数)}）。全帯を 1 度に読む
-        self._yardsticks: tuple[float, dict[str, tuple[dict, int]]] | None = None
-        #: 物差しを読み直すのは 1 スレッドだけ（ほかは前の物差しで答える）
-        self._sticks_building = threading.Lock()
         #: 大きな集計の読み（物差し・エージェント・構成・マップ）は 1 つずつ、別の接続で流し読む: 同時に何本も
         #: 50 万行を読むとメモリが足りず、書き込み（_lock）を待たせるとページが止まる（2026-11-29）
         self._reading = threading.RLock()
         self._reader: sqlite3.Connection | None = None
-        #: 物差しを裏で読んでいるスレッド（テストが待つ）
-        self._sticks_reader: threading.Thread | None = None
         self._pruned = 0.0
         self._pruning = threading.Lock()
         #: 入れ終えた試合（ID -> ラウンドつきだったか）と、その間の待ち（(前の ID, 後の ID)）。メモリだけ（seen）
         self._done: dict = {}
         #: 最近の試合で見たプレイヤー（コレクター用）: (region, puuid, tier)。メモリだけ
         self.candidates: list[tuple[str, str, int]] = []
-        #: 集計と物差しをディスクに残す: 再起動（更新のたび）のあと、最初の訪問者が集計の作り直し（VM で /maps
+        #: 集計をディスクに残す: 再起動（更新のたび）のあと、最初の訪問者が集計の作り直し（VM で /maps
         #: 123 秒、2026-12-07）を待たず、前の数字ですぐ答えて裏で作り直す
         self.saved_path = Path(folder) / "summaries.pickle"
+        #: 集計を作るコード（このファイル）の印: 変わったら、残した集計は形が違うかもしれないので使わない
+        self._code = 0
         self._saving = threading.Lock()
         self._load_saved()
 
     def _load_saved(self) -> None:
         try:
+            self._code = zlib.crc32(Path(__file__).read_bytes())
             with open(self.saved_path, "rb") as file:
-                saved = pickle.load(file)  # noqa: S301 - このサーバー自身が instance/ に書いたもの
-            summaries, sticks = saved["summaries"], saved["sticks"]
+                code, saved = pickle.load(file)  # noqa: S301 - このサーバー自身が instance/ に書いたもの
+            if code == self._code:
+                # 版を -1 に: 試合の数の版はプロセスごとに 0 から数えるので、すぐ作れる集計は必ず 1 度作り直す
+                self._summary = {
+                    key: (float(made), None if version is None else -1, found)
+                    for key, (made, version, found) in saved.items()
+                }
         except (
             OSError,
             pickle.PickleError,
@@ -350,28 +366,15 @@ class Activity:
             ValueError,
         ):
             return
-        if isinstance(summaries, dict):
-            # 版を -1 に: 試合の数の版はプロセスごとに 0 から数えるので、読んだ集計は必ず 1 度作り直す
-            self._summary = {
-                key: (float(kept[0]), -1, kept[2])
-                for key, kept in summaries.items()
-                if isinstance(key, tuple) and isinstance(kept, tuple) and len(kept) == 3
-            }
-        if isinstance(sticks, tuple) and len(sticks) == 2 and isinstance(sticks[1], dict):
-            self._yardsticks = (float(sticks[0]), sticks[1])
 
     def save_summaries(self) -> None:
-        """今の集計と物差しを書く（書き終えてから入れ替える）。裏のスレッドから。"""
+        """今の集計を書く（書き終えてから入れ替える）。裏のスレッドから。"""
         if not self.behind:
             return
         temporary = self.saved_path.with_suffix(f".{threading.get_ident()}.tmp")  # 2 つのスレッドが同時に書いても
         try:
             with self._saving, open(temporary, "wb") as file:
-                pickle.dump(
-                    {"summaries": dict(self._summary), "sticks": self._yardsticks},
-                    file,
-                    protocol=pickle.HIGHEST_PROTOCOL,
-                )
+                pickle.dump((self._code, dict(self._summary)), file, protocol=pickle.HIGHEST_PROTOCOL)
             with self._saving:
                 os.replace(temporary, self.saved_path)
         except (OSError, pickle.PickleError, TypeError, AttributeError) as error:
@@ -670,7 +673,7 @@ class Activity:
                 return
 
     def _summarize(self, key: tuple, build: Callable[[], dict], seconds: float = SUMMARY_SECONDS) -> dict:
-        """数分持つ集計。無ければ作る（同じものを何人も同時に作らない: 作るのは 1 つずつ）。古ければ
+        """しばらく持つ集計。無ければ作る（同じものを何人も同時に作らない: 作るのは 1 つずつ）。古ければ
         サイトでは裏のスレッドが作り直し、その間は前の数字で答える（試合が入るたびに捨てて作り直していたので、
         エージェントのページは 1 枚ごとに 50 万行を読み、VM では 1 分待っても開かなかった。2026-12-01）。"""
         kept = self._summary.get(key)
@@ -692,23 +695,25 @@ class Activity:
 
     def sticks_ready(self) -> bool:
         """物差し（yardstick）で今すぐ答えられるか。まだなら裏で読み始める。"""
-        if self.behind and self._yardsticks is None:
-            self.warm()
-            return False
-        return True
+        if self.ready(("sticks",)):
+            return True
+        self.warm()
+        return False
 
     def _due(self, kept: tuple, seconds: float) -> bool:
         age = self.clock() - kept[0]
         if age >= seconds or age < 0:
             return True
-        # 新しい試合が入った: サイトは少し待ってから（数秒ごとに入るので）、テストと PC アプリはすぐ
-        return kept[1] != self._version and (not self.behind or age >= FRESH_SECONDS)
+        # 新しい試合が入った: テストと PC アプリはすぐ、サイトは少し待ってから、すぐ作れるものだけ
+        return kept[1] not in (None, self._version) and (not self.behind or age >= FRESH_SECONDS)
 
     def _build(self, key: tuple, build: Callable[[], dict]) -> tuple:
         """``_building`` を持って呼ぶ。"""
-        version = self._version
-        kept = (self.clock(), version, build())
-        self._summary[key] = kept
+        version, began = self._version, time.thread_time()
+        found = build()
+        if self.behind and time.thread_time() - began > QUICK_SECONDS:
+            version = None
+        kept = self._summary[key] = (self.clock(), version, found)
         return kept
 
     def _rebuild_later(self, key: tuple, build: Callable[[], dict]) -> None:
@@ -753,11 +758,11 @@ class Activity:
         """リージョンの直近 WINDOW_DAYS
         日の ``{"servers": [{"name", "matches", "hours": [24 個の割合], "now": 割合, "level", "peak", "quiet", "tier"}], "waits": [{"queue", "band", "seconds", "samples"}], "lengths": [{"queue", "seconds", "samples"}], "matches",
         "hour_now"}``。時間は訪問者の時刻（UTC から ``offset_hours``、15 分単位）。試合が ENOUGH 未満のサーバーは
-        level "few" で、ピークも静かな時間も無し。数分持つ（時間帯は 15 分ごとに数えてあり、訪問者の時刻にずらすだけ）。"""
+        level "few" で、ピークも静かな時間も無し。持っている間も「いま」は動く（15 分ごとに数えてあり、時刻にずらすだけ）。"""
         shared = self._ask("servers", {"region": region, "offset": offset_hours})
         if shared is not None:
             return shared
-        found = self._summarize(("servers", region), lambda: self._read_servers(region), SERVERS_SECONDS)
+        found = self._summarize(("servers", region), lambda: self._read_servers(region))
         shift = round(offset_hours * 4)
         now = self.clock()
         hour_now = int((now / 3600 + shift / 4) % 24)
@@ -925,7 +930,7 @@ class Activity:
     def agents(self, queue: str = "competitive", band_name: str = "", map_id: str = "") -> dict:
         """直近 WINDOW_DAYS 日に見た試合での各エージェントのピック率とチームの勝率:
         ``{"matches", "agents": [{"agent", "picks", "wins", "pick"（チームに対する %）, "win"（%）
-        }], "maps": {map: 試合数}}``（ピックの多い順）。キュー、ランク帯（BANDS の名前）、マップで絞る。数分持つ。"""
+        }], "maps": {map: 試合数}}``（ピックの多い順）。キュー、ランク帯（BANDS の名前）、マップで絞る。"""
         shared = self._ask("agents", {"queue": queue, "band": band_name, "map": map_id})
         if shared is not None:
             return shared
@@ -1044,27 +1049,29 @@ class Activity:
     def ranks(self, region: str) -> dict:
         """リージョンの直近 WINDOW_DAYS 日のコンペティティブの成績（1 試合 1 人 1 件）
         が各ランクに何件あるか: ``{"lines", "tiers": {tier: 件数}}``。
-        多く遊ぶ人ほど多く数えられる（見分けるためのプレイヤーを残さない）。10 分ごとに読み直す。"""
+        多く遊ぶ人ほど多く数えられる（見分けるためのプレイヤーを残さない）。"""
         shared = self._ask("ranks", {"region": region})
         if shared is not None:
             return shared
-        return self._summarize(("ranks", region), lambda: self._read_ranks(region))
+        return self._summarize(("ranks",), self._read_ranks, STICK_SECONDS).get(region) or {"lines": 0, "tiers": {}}
 
-    def _read_ranks(self, region: str) -> dict:
-        rows = list(
-            self._select(
-                "SELECT lines.tier, COUNT(*) FROM lines JOIN matches ON matches.id = lines.match"
-                " WHERE lines.queue = 'competitive' AND lines.started >= ? AND lines.tier > 2 AND matches.region = ?"
-                " GROUP BY lines.tier",
-                (int(self.clock() - WINDOW_DAYS * 86400), region),
-            )
-        )
-        return {"lines": sum(count for _, count in rows), "tiers": {int(tier): count for tier, count in rows}}
+    def _read_ranks(self) -> dict:
+        """全リージョンの ranks（リージョンごとに読んでも、成績の表をまるごと読むのは同じ）。"""
+        found: dict[str, dict] = {}
+        for region, tier, count in self._select(
+            "SELECT matches.region, lines.tier, COUNT(*) FROM lines JOIN matches ON matches.id = lines.match"
+            " WHERE lines.queue = 'competitive' AND +lines.started >= ? AND lines.tier > 2 GROUP BY 1, 2",
+            (int(self.clock() - WINDOW_DAYS * 86400),),
+        ):
+            counted = found.setdefault(region, {"lines": 0, "tiers": {}})
+            counted["lines"] += count
+            counted["tiers"][int(tier)] = count
+        return found
 
     def yardstick(self, tier: int) -> tuple[dict, int, str]:
         """直近 WINDOW_DAYS 日の ``tier`` のランク帯の成績。数値ごとに並べたもの（``{stat: [値]}``）、成績の数、
         帯の名前（全帯が物差しのときは ""。帯の成績が LINES_ENOUGH 未満のときなど）。
-        全体で LINES_ENOUGH 未満なら何も無し（``{}, 0, ""``）。 10 分ごとに読み直す。"""
+        全体で LINES_ENOUGH 未満なら何も無し（``{}, 0, ""``）。"""
         shared = self._ask("yardstick", {"tier": int(tier)})
         if shared is not None:
             return shared
@@ -1076,28 +1083,18 @@ class Activity:
         return (every[0], every[1], "") if every[1] >= LINES_ENOUGH else ({}, 0, "")
 
     def _sticks(self, name: str) -> tuple[dict, int]:
-        """ランク帯 ``name``（"" は全帯）の物差し。古くなったら裏のスレッド 1 つが読み直し、その間は前の物差しで
-        答える（キャッシュが切れた瞬間に全スレッドが 50 万件を読み、サイト全体が止まっていた。読み直しを要求の
-        中でしても、その 1 人が VM で 30 秒待つ）。まだ 1 度も読んでいなければ、サイトでは裏で読み始めて今回は
-        物差し無しで答える（保存した物差しも無い起動直後、戦績ページが 77 秒待った。2026-12-07）。
-        テストと PC アプリは読み終わるまで待つ。"""
-        kept = self._yardsticks
-        if kept is None and self.behind:
-            self.warm()
-            return ({}, 0)
-        if kept is None:
-            with self._sticks_building:
-                if self._yardsticks is None:  # 待つ間にほかのスレッドが読んでいなければ
-                    self._yardsticks = (self.clock(), self._read_sticks())
-            kept = self._yardsticks
-        elif self._sticks_due(kept[0]):
-            self.warm()
-        return kept[1].get(name, ({}, 0)) if kept else ({}, 0)
+        """ランク帯 ``name``（"" は全帯）の物差し。サイトがまだ 1 度も読んでいなければ、今回は物差し無しで答える（保存した
+        物差しも無い起動直後、戦績ページが 77 秒待った。2026-12-07）。"""
+        if not self.sticks_ready():
+            return {}, 0
+        return self._summarize(("sticks",), self._read_sticks, STICK_SECONDS).get(name, ({}, 0))
 
     def warm(self) -> None:
-        """物差しを裏のスレッドで読む（まだ無いか古いとき。読んでいる最中なら何もしない）。サイトの起動時にも呼ぶ。
-        エージェントの数字（コンペティティブ）も、最初に開く人が待たないように裏で作っておく。"""
-        if self.behind and not self._backfilling.locked() and self._backfilling.acquire(blocking=False):
+        """サイト: よく開く集計のうち、まだ無いものを裏で作る（再起動のあと最初に開く人が、/maps で 18 秒、/servers で
+        22 秒、戦績ページで 30 秒待っていた。2026-12-07）。日ごとの表の数え直しも、1 度だけ始める。"""
+        if not self.behind:
+            return
+        if not self._backfilling.locked() and self._backfilling.acquire(blocking=False):
 
             def fill() -> None:
                 try:
@@ -1107,87 +1104,45 @@ class Activity:
                     self._backfilling.release()  # 次の warm でもう一度
 
             threading.Thread(target=fill, name="backfill", daemon=True).start()
-        if self.behind:
-            # サイトの起動直後に最初に開く人が待たないように、よく開く集計を裏で作っておく
-            # （再起動のあと /maps が 18 秒、/servers が 22 秒かかっていた。2026-12-07）
-            for key, build in self._warm_list():
-                if key not in self._summary:
-                    self._rebuild_later(key, build)
-        kept = self._yardsticks
-        if (kept is not None and not self._sticks_due(kept[0])) or not self._sticks_building.acquire(blocking=False):
-            return
-
-        def read() -> None:
-            try:
-                if self._yardsticks is kept:
-                    self._yardsticks = (self.clock(), self._read_sticks())
-                    self.save_summaries()
-            finally:
-                self._sticks_building.release()
-
-        self._sticks_reader = threading.Thread(target=read, name="yardsticks", daemon=True)
-        self._sticks_reader.start()
+        for key, build in self._warm_list():
+            if key not in self._summary:
+                self._rebuild_later(key, build)
 
     def _warm_list(self) -> list[tuple[tuple, Callable[[], dict]]]:
-        """起動時に裏で作る集計（エージェント・マップ・よく見られる地域のサーバーとランク）。"""
+        """起動時に裏で作る集計（エージェント・マップ・物差し・ランク分布・よく見られる地域のサーバー）。"""
         found: list[tuple[tuple, Callable[[], dict]]] = [
             (("picked", "competitive"), lambda: self._read_picked("competitive")),
             (("maps", "competitive"), lambda: self._read_maps("competitive")),
+            (("sticks",), self._read_sticks),
+            (("ranks",), self._read_ranks),
         ]
         for region in WARM_REGIONS:
             found.append((("servers", region), lambda region=region: self._read_servers(region)))
-            found.append((("ranks", region), lambda region=region: self._read_ranks(region)))
         return found
 
-    def _sticks_due(self, read_at: float) -> bool:
-        age = self.clock() - read_at
-        return age >= STICK_SECONDS or age < 0
-
     def _read_sticks(self) -> dict[str, tuple[dict, int]]:
-        """直近 WINDOW_DAYS 日の成績から、全帯と各ランク帯の物差しを作る: 数値ごとに SQLite で並べて流し読み、
-        STICK_POINTS 点に等間隔に間引いた値だけを残す（メモリは件数によらない。数値ごとにロックを手放す）。"""
+        """直近 WINDOW_DAYS 日の成績から、全帯（""）と各ランク帯の物差し ``{帯: ({stat: 間引いて並べた値}, 成績の数)}``。
+        成績は 1 度だけ流し読み、数値ごとに（ランク, 値）の件数を数える（どの値も丸めてあり、メモリは件数によらない）。"""
         since = int(self.clock() - WINDOW_DAYS * 86400)
-        bands = {tier: name for name, low, high in BANDS for tier in range(low, high + 1)}
-        last = STICK_POINTS - 1
-        found: dict[str, tuple[dict, int]] = {}
-        try:
-            # +started: 索引で 50 万行を飛び飛びに読むより、表を順に読むほうがずっと速い
-            rows = list(
-                self._select(
-                    f"SELECT tier, COUNT(*), {', '.join(f'COUNT({stat})' for stat in LINE_STATS)}"
-                    " FROM lines WHERE +started >= ? GROUP BY tier",
-                    (since,),
-                )
-            )
-            totals: dict[str, list[int]] = {}
-            for tier, *counts in rows:
-                for key in {"", bands.get(tier, "")}:
-                    sums = totals.setdefault(key, [0] * len(counts))
-                    for index, value in enumerate(counts):
-                        sums[index] += value
-            sticks: dict[str, dict] = {key: {} for key in totals}
-            for index, stat in enumerate(LINE_STATS, start=1):
-                # 帯ごとに [これまでの数, 件数 - 1, 次に残す順番 k, 残した値]
-                state = {key: [0, sums[index] - 1, 0, []] for key, sums in totals.items() if sums[index]}
-                # 数値ごとに読みを手放す（その間にほかの集計が読める）。数えた後に入った成績は数えない
-                for tier, value in self._select(
-                    f"SELECT tier, {stat} FROM lines WHERE +started >= ? AND {stat} IS NOT NULL ORDER BY {stat}",
-                    (since,),
-                ):
-                    for key in ("", bands.get(tier, "")) if tier in bands else ("",):
-                        seen = state.get(key)
-                        if seen is None or seen[0] > seen[1]:
-                            continue
-                        # 件数が STICK_POINTS 以下なら全部、多ければ k*(n-1)//last 番目だけ
-                        if seen[1] < STICK_POINTS or seen[0] == seen[2] * seen[1] // last:
-                            seen[3].append(float(value))
-                            seen[2] += 1
-                        seen[0] += 1
-                for key, seen in state.items():
-                    sticks[key][stat] = seen[3]
-        except sqlite3.Error:
-            return found
-        return {key: (sticks[key], sums[0]) for key, sums in totals.items()}
+        counts: list[Counter] = [Counter() for _ in LINE_STATS]
+        # +started: 索引で 50 万行を飛び飛びに読むより、表を順に読むほうがずっと速い
+        rows = self._select(f"SELECT tier, {', '.join(LINE_STATS)} FROM lines WHERE +started >= ?", (since,))
+        for some in itertools.batched(rows, 2000, strict=False):
+            for index, counted in enumerate(counts, start=1):
+                counted.update(map(itemgetter(0, index), some))
+        lines: Counter = Counter()
+        values: dict[str, dict[str, Counter]] = {}
+        for stat, counted in zip(LINE_STATS, counts, strict=True):
+            for (tier, value), count in counted.items():
+                for name in {"", band(tier)}:
+                    if stat == LINE_STATS[0]:
+                        lines[name] += count
+                    if value is not None:
+                        values.setdefault(name, {}).setdefault(stat, Counter())[float(value)] += count
+        return {
+            name: ({stat: _thinned(found) for stat, found in values.get(name, {}).items()}, count)
+            for name, count in lines.items()
+        }
 
     def close(self) -> None:
         with self._reading:
