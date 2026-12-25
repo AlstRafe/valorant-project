@@ -164,6 +164,14 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("&query=riottop", self.pd_boards()[-1])
         self.assertIn('href="/p/RiotTop/AP1"', part)
         self.assertNotIn("RiotTopper", part, "a name that only starts so is someone else")
+        self.assertIn(
+            'href="/p/RiotTop/AP1"', self.page("/leaderboard/part?region=ap&q=riottop＃ＡＰ１", environ_base=VISITOR)
+        )
+        # 名前だけ: そう始まる人もみな
+        part = self.page("/leaderboard/part?region=ap&q=riott", environ_base=VISITOR)
+        self.assertIn('href="/p/RiotTop/AP1"', part)
+        self.assertIn('href="/p/RiotTopper/AP2"', part)
+        self.assertNotIn("1,250", part, "nor does Riot's answer to a name give a hidden player away")
         # 隠している名前では見つからない
         part = self.page("/leaderboard/part?region=ap&q=Hidden%20Name%23XX1", environ_base=VISITOR)
         self.assertNotIn("1,250", part)
@@ -171,6 +179,23 @@ class ToolsTest(unittest.TestCase):
         # Riot ID ではない
         part = self.page("/leaderboard/part?region=ap&q=%23%23", 400, environ_base=VISITOR)
         self.assertIn("「名前#タグ」の形式で入力してください。", part)
+
+    def test_a_name_nobody_has_leaves_the_leaderboard_alone(self):
+        self.link_riot()
+        for self.app.riot.nobody, name in (("null", "zzzzqq"), ("404", "zzzzqqq")):
+            part = self.page(f"/leaderboard/part?region=ap&q={name}", environ_base=VISITOR)
+            self.assertIn(f"「{name}」はこの地域のランキングにいません。", part)
+            self.assertIn('data-source="riot"', self.page("/leaderboard/part?region=ap", environ_base=VISITOR))
+        self.assertEqual(self.fetch.henrik_calls(), [], "HenrikDev is not asked")
+        # Riot が検索だけ答えない: その名前だけを休む。HenrikDev はタグが無いと探せない（HTTP 400）
+        self.app.riot.broken.add("leaderboard search")
+        for _ in range(2):
+            part = self.page("/leaderboard/part?region=ap&q=riottop", 400, environ_base=VISITOR)
+            self.assertIn("タグも入力してください。例: riottop#JP1", part)
+        self.assertEqual(sum("query=riottop" in url for url in self.pd_boards()), 1)
+        self.assertEqual(self.fetch.henrik_calls(), [])
+        self.assertIn('data-source="riot"', self.page("/leaderboard/part?region=ap", environ_base=VISITOR))
+        self.assertIn("TopFrag", self.page("/leaderboard/part?region=ap&q=TopFrag%23JP1", environ_base=VISITOR))
 
     def test_leaderboard_without_a_key(self):
         self.app.config["VAL_SETTINGS"].save(henrik_key="")

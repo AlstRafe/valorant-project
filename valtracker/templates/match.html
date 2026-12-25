@@ -3,10 +3,17 @@
 {% block description %}{% if not problem and recap %}{{ map.name }} · {{ recap|join(' · ') }}{% else %}{{ super() }}{% endif %}{% endblock %}
 {% block main %}
 {% if problem %}
-<section class="hero">
+<section class="hero player-missing">
 <h1>{{ t('試合', one=True) }}</h1>
 <p class="problem" role="alert">{{ problem }}</p>
 {% if settings_link %}<p><a class="button" href="{{ url_for('settings') }}">{{ t('設定') }}</a></p>{% endif %}
+{#- 行き止まりにしない: 選手の戦績から試合を探せる #}
+<form class="search" action="{{ url_for('search') }}" method="get" role="search">
+<label for="q-again" class="sr">{{ t('Riot ID') }}</label>
+<input id="q-again" name="q" type="search" placeholder="{{ t('名前#タグ') }}" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" maxlength="40" required>
+<button type="submit">{{ t('検索') }}</button>
+</form>
+<p class="hint">{{ t('試合は、プレイヤーの戦績ページからも開けます。') }}</p>
 </section>
 {% else %}
 {% if me %}<p class="crumb"><a href="{{ url_for('player', name=me.name, tag=me.tag) }}">← {{ t('{name} の戦績', name=me.name ~ '#' ~ me.tag) }}</a></p>{% endif %}

@@ -121,6 +121,8 @@ def _list_page(content: Content, lang: str) -> dict:
         and (not tier or entry["tier"]["key"] == tier)
         and (not words or words.lower() in entry["name"].lower())
     ]
+    # 武器の欄はヴァンダルで始まる: ほかの武器にしか無い名前を探すと 0 件なので、そこにある数を言って開けるように
+    elsewhere = 0 if picked or not words else sum(words.lower() in entry["name"].lower() for entry in every)
     wants = set(current_app.config["VAL_DIARY"].wants()) if security.is_owner() else set()
     if request.args.get("wants") and wants:
         picked = [entry for entry in every if entry["uuid"] in wants]
@@ -150,6 +152,7 @@ def _list_page(content: Content, lang: str) -> dict:
         "groups": groups,
         "total": len(every),
         "found": len(picked),
+        "elsewhere": elsewhere,
         "more": max(0, len(picked) - SHOWN),
         "weapons": [{"uuid": key, "name": name} for key, name in weapons.items()],
         "weapon": weapon,

@@ -426,11 +426,12 @@ class Riot:
         """ゲーム自身のサーバー（PD）からのリージョンのランク戦ランキングの 1 ページ。
         henrik.Henrik.leaderboard の形: ``{"players": [{"rank", "name", "tag", "puuid", "card", "tier", "rr", "wins", "hidden"}], "thresholds": [{"tier", "rr", "from"}], "total",
         "updated"}``。全プレイヤーで同じなので公開ページで出してよい。
-        名前を隠しているプレイヤー（Riot の ``IsAnonymized``）は名前無し。``query``: 探す名前。
-        Riot が出さなければ RiotError（そのリージョンはしばらく休む）。"""
+        名前を隠しているプレイヤー（Riot の ``IsAnonymized``）は名前無し。``query``: 探す名前（誰もいなければ空の一覧）。
+        Riot が出さなければ RiotError（そのリージョンはしばらく休む。探した名前だけのことなら、その名前だけ）。"""
         if region not in BOARD_REGIONS or not UUID.fullmatch(season):
             raise RiotError("down", "leaderboard: no such region or act")
-        resting = self.boards.get(("resting", region))
+        rest = ("resting", region, query.casefold())
+        resting = self.boards.get(("resting", region, "")) or self.boards.get(rest)
         if resting:
             raise RiotError(resting, "leaderboard: asked again later")
         start = max(0, int(start))
@@ -445,14 +446,19 @@ class Riot:
                 f"{PD.format(shard=BOARD_REGIONS[region])}/mmr/v1/leaderboards/affinity/{region}"
                 f"/queue/competitive/season/{season}?{urlencode(asked)}"
             )
-            return _board(self._pd("leaderboard", url, self._headers(tokens)), self.clock())
+            return _board(self._pd("leaderboard", url, self._headers(tokens)), self.clock(), bool(query))
 
         try:
             found = self._read(read)
         except RiotError as error:
-            if error.kind in ("busy", "down"):
-                self.boards.put(("resting", region), error.kind, BOARD_RESTING)
-            raise
+            if query and error.kind == "down" and " 404" in f" {error.detail}":
+                found = _board({}, self.clock(), True)
+            else:
+                if error.kind in ("busy", "down"):
+                    self.boards.put(rest, error.kind, BOARD_RESTING)
+                    what = "ランキングの検索" if query else "ランキング"
+                    print(f"VAL Tracker: Riot の{what}を読めませんでした（{region}）: {error.detail}", flush=True)
+                raise
         self.boards.put(key, found, BOARD_KEEP)
         return found
 
@@ -1345,13 +1351,16 @@ def _wallet(answer) -> dict | None:
     return {str(key).lower(): to_int(value) for key, value in balances.items() if isinstance(value, int | float)}
 
 
-def _board(answer: dict, now: float) -> dict:
+def _board(answer: dict, now: float, searched: bool = False) -> dict:
     """PD のランキング -> henrik.Henrik.leaderboard の形。隠しているプレイヤーは、ゲームと同じく順位・ランク・RR・
-    勝利数だけ（名前・puuid・カード無し）。"""
-    if not isinstance(answer.get("Players"), list):
+    勝利数だけ（名前・puuid・カード無し）。``searched``: 名前で探した答え。誰もいなければ Riot は一覧を付けない。"""
+    listed = answer.get("Players")
+    if searched and listed is None:
+        listed = []
+    if not isinstance(listed, list):
         raise RiotError("down", "leaderboard: no players")
     players = []
-    for item in answer["Players"]:
+    for item in listed:
         if not isinstance(item, dict):
             continue
         hidden = bool(item.get("IsAnonymized")) or not item.get("gameName")

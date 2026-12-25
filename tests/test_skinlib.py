@@ -58,6 +58,11 @@ class SkinLibraryTest(unittest.TestCase):
         self.assertIn("レイヴァー ナイフ", text)
         self.assertNotIn("プライム ヴァンダル", text)
         self.assertIn("該当するスキンがありません", self.page("/skins?q=zzz"))
+        self.assertNotIn("ほかの武器・ティアに", self.page("/skins?q=zzz"))
+        text = self.page("/skins?q=プライム クラシック&weapon=9c82e19d-4575-0200-1a81-3eacf00cf872")
+        self.assertIn(
+            "weapon=all", text.split("ほかの武器・ティアに 1 件")[0].rsplit("<a ", 1)[1], "the Vandal has none"
+        )
         self.assertIn("プライム ヴァンダル", self.page("/skins?weapon=nonsense&tier=nonsense"))
         self.client.set_cookie("lang", "en-GB")
         self.assertIn("Skin library", self.page("/skins"))
