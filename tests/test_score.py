@@ -117,16 +117,26 @@ class YardstickTest(unittest.TestCase):
         self.assertEqual([row[2] for row in rows], [1.0] * 5 + [0.0] * 5)
         self.assertEqual(len(rows), 10, "no player is kept, only their place in the list")
 
-    def test_a_new_match_is_in_the_yardstick_within_ten_minutes(self):
+    @mock.patch("valtracker.activity.QUICK_SECONDS", -1)
+    def test_the_site_reads_all_lines_twice_a_day_behind_the_page(self):
+        def lines() -> tuple[int, int]:
+            return self.activity.yardstick(16)[1], self.activity.ranks("ap")["lines"]
+
         self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
-        self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH)
+        self.activity.behind = True
+        self.assertEqual(self.activity.yardstick(16), ({}, 0, ""), "the first page does not wait for it")
+        self.activity.wait_rebuilt()
+        self.assertEqual(lines(), (LINES_ENOUGH, LINES_ENOUGH))
         self.activity.seen([match(999)])
         # ページを開くたびに読み直すと、それだけで VM が止まった（2026-11-29）
-        self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH, "not on every new match")
-        self.now += STICK_SECONDS
-        self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH, "read again behind the page, not in it")
-        self.activity._sticks_reader.join(10)
-        self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH + 10)
+        self.now += STICK_SECONDS - 1
+        lines()
+        self.activity.wait_rebuilt()
+        self.assertEqual(lines(), (LINES_ENOUGH, LINES_ENOUGH), "not on every new match")
+        self.now += 1
+        self.assertEqual(lines(), (LINES_ENOUGH, LINES_ENOUGH), "read again behind the page, not in it")
+        self.activity.wait_rebuilt()
+        self.assertEqual(lines(), (LINES_ENOUGH + 10, LINES_ENOUGH + 10))
 
     def test_a_large_window_is_thinned_to_evenly_spaced_points(self):
         db = self.activity._connect()
@@ -138,9 +148,8 @@ class YardstickTest(unittest.TestCase):
         db.commit()
         stick, lines, band = self.activity.yardstick(12)
         self.assertEqual((lines, band), (2500, "iron-gold"))
-        self.assertEqual(len(stick["acs"]), STICK_POINTS)
-        self.assertEqual((stick["acs"][0], stick["acs"][-1]), (1.0, 4999.0))
-        self.assertEqual(stick["acs"], sorted(stick["acs"]))
+        values = [float(i) for i in range(5000) if i % 2]
+        self.assertEqual(stick["acs"], [values[point * 2499 // 1000] for point in range(STICK_POINTS)])
         every = self.activity._sticks("")
         self.assertEqual(every[1], 5000)
         self.assertEqual((every[0]["acs"][0], every[0]["acs"][-1], len(every[0]["acs"])), (0.0, 4999.0, STICK_POINTS))
@@ -154,14 +163,6 @@ class YardstickTest(unittest.TestCase):
         self.activity._lock.release()
         self.assertEqual(self.activity.seen([match(999)]), 1)
         self.assertEqual(sum(1 for _ in rows), LINES_ENOUGH - 1, "the read goes on from where it was")
-
-    def test_one_thread_reads_while_the_others_answer_from_the_last_yardstick(self):
-        self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
-        self.activity.yardstick(16)
-        self.now += 3600
-        with self.activity._sticks_building:  # ほかのスレッドが読み直している
-            with mock.patch.object(self.activity, "_read_sticks", side_effect=AssertionError("read twice")):
-                self.assertEqual(self.activity.yardstick(16)[1], LINES_ENOUGH)
 
     def test_old_lines_are_dropped(self):
         self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])

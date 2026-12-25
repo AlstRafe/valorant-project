@@ -12,7 +12,7 @@ from unittest import mock
 from helpers import make_app
 
 from valtracker import maps, weapons
-from valtracker.activity import COMPS_MIN, FEW, WARM_REGIONS, Activity
+from valtracker.activity import COMPS_MIN, FEW, SUMMARY_SECONDS, WARM_REGIONS, Activity
 
 VISITOR = {"homepage.visitor": True}
 NOON = int(datetime(2026, 11, 4, 12, tzinfo=UTC).timestamp())
@@ -347,6 +347,7 @@ class SummariesTest(unittest.TestCase):
         self.activity.comps("competitive", ASCENT)
         self.assertEqual(len(self.reads), reads, "all from the one read of the competitive picks")
 
+    @mock.patch("valtracker.activity.QUICK_SECONDS", 60)
     def test_the_site_answers_from_the_old_numbers_and_rebuilds_behind(self):
         self.activity.behind = True
         self.activity.seen([game(1, NOON)])
@@ -366,25 +367,33 @@ class SummariesTest(unittest.TestCase):
         self.activity.behind = True
         self.activity.warm()
         self.activity.wait_rebuilt()
-        for key in [("maps", "competitive"), ("picked", "competitive")] + [
-            (kind, region) for region in WARM_REGIONS for kind in ("servers", "ranks")
+        for key in [("maps", "competitive"), ("picked", "competitive"), ("sticks",), ("ranks",)] + [
+            ("servers", region) for region in WARM_REGIONS
         ]:
             self.assertIn(key, self.activity._summary, key)
         reads = len(self.reads)
         self.activity.maps()
         self.activity.servers("ap")
         self.activity.ranks("kr")
+        self.activity.yardstick(12)
         self.assertEqual(len(self.reads), reads, "answered from what was counted at start")
 
-    def test_without_new_matches_the_numbers_keep_ten_minutes(self):
+    @mock.patch("valtracker.activity.QUICK_SECONDS", -1)
+    def test_new_matches_do_not_rebuild_what_takes_long(self):
+        """4 分ごとに入る試合のたびに作り直し、VM のディスクの読みの 8 割を占めた（2026-12-25）。"""
         self.activity.behind = True
         self.activity.seen([game(1, NOON)])
         self.activity.agents()
         reads = len(self.reads)
-        self.now += 300
+        self.activity.seen([game(2, NOON - 60)])
+        self.now += SUMMARY_SECONDS - 1
+        self.assertEqual(self.activity.agents()["matches"], 1)
+        self.activity.wait_rebuilt()
+        self.assertEqual(len(self.reads), reads, "not before its time")
+        self.now += 1
         self.activity.agents()
         self.activity.wait_rebuilt()
-        self.assertEqual(len(self.reads), reads)
+        self.assertEqual(self.activity.agents()["matches"], 2)
 
     def test_the_daily_tables_count_the_same_as_the_picks(self):
         """日ごとの表（最初の数え直しと、その後に入った試合）は、ピックの行を直接数えたものと同じ。"""
