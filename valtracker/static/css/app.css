@@ -6828,6 +6828,12 @@ html.leaving::after {
 .act-choice select {
   min-height: 2.4rem;
   max-width: 100%;
+  padding: 0 0.5rem;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-s);
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
 }
 /* ロール別（デュエリスト、イニシエーターなど）。エージェントの表の上に */
 .role-cards {
@@ -10245,5 +10251,10 @@ time[datetime] {
   .desk-board tbody th a {
     display: block;
     padding-block: 0.45rem;
+  }
+  /* iPhone は 16px より小さい入力欄に入ると、ページを拡大したままにする */
+  :is(.acts-head, .act-choice, .map-pick, .wear, .xh-slider) select,
+  .preset-form input {
+    font-size: 1rem;
   }
 }
