@@ -184,14 +184,18 @@ function inspect() {
   };
   // 要素の見える部分（祖先がクリップする部分は除く）。
   // 2 行にまたがるインライン要素は 1 行に 1 つの箱: 全体の箱だと次の言葉を覆ってしまう。
+  // インライン要素の上下の余白は、押せる範囲を広げるだけで文字を動かさないので数えない。
   const seen = (el) => {
     const room = up(el.parentElement).box;
-    const parts = css(el).display === "inline" ? [...el.getClientRects()] : [el.getBoundingClientRect()];
+    const style = css(el);
+    const inline = style.display === "inline";
+    const [above, below] = inline ? [style.paddingTop, style.paddingBottom].map(parseFloat) : [0, 0];
+    const parts = inline ? [...el.getClientRects()] : [el.getBoundingClientRect()];
     return parts.map((box) => ({
       left: Math.max(box.left, room.left),
-      top: Math.max(box.top, room.top),
+      top: Math.max(box.top + above, room.top),
       right: Math.min(box.right, room.right),
-      bottom: Math.min(box.bottom, room.bottom),
+      bottom: Math.min(box.bottom - below, room.bottom),
     }));
   };
   const clipped = (el) => up(el.parentElement).clips;
@@ -322,6 +326,17 @@ function inspect() {
       el.getAttribute("aria-labelledby") ||
       (el.id && document.querySelector(`label[for="${el.id}"]`));
     if (!labelled) found.push({ kind: "field without a label", where: path(el) });
+    if (/^(checkbox|radio|range|file|color)$/.test(el.type) || !matchMedia("(pointer: coarse)").matches) continue;
+    const size = parseFloat(css(el).fontSize);
+    if (size < 16) found.push({ kind: "field that makes an iPhone zoom in", where: path(el), text: `${size}px` });
+  }
+  // 横に動く並びの中で、いま選んであるものが画面の外にある
+  for (const el of document.querySelectorAll("[aria-current]")) {
+    const row = el.parentElement;
+    if (row.scrollWidth <= row.clientWidth + 1 || !/auto|scroll/.test(css(row).overflowX)) continue;
+    const [box, room] = [el.getBoundingClientRect(), row.getBoundingClientRect()];
+    if (Math.min(box.right, room.right) - Math.max(box.left, room.left) < box.width * 0.6)
+      found.push({ kind: "chosen item out of sight", where: path(el), text: words(el) });
   }
   for (const img of document.querySelectorAll("img:not([alt])"))
     found.push({ kind: "picture without alt", where: path(img) });
@@ -598,6 +613,7 @@ async function main() {
       for (const width of WIDTHS) {
         const context = await browser.newContext({
           viewport: { width, height: 800 },
+          hasTouch: width < 760 && !app && !desktop, // スマホの幅は指で使う画面として見る
           colorScheme: theme,
           // 動き終わった見た目を測る（開いたときの本文のフェードの途中だと文字が薄く見える）
           reducedMotion: motion ? "no-preference" : "reduce",

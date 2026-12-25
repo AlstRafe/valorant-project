@@ -347,15 +347,17 @@
     });
   }
 
-  // 並びの先の方のモード（スマホでのプレミア）は見えるところまでスクロールする。
+  // 横に動く並び（スマホ）で先の方にあるもの（モードのプレミア、役割のデュエリスト）を選んだら、
+  // 見えるところまでスクロールする。1 ページに並びが 2 つあることもある（ページの切り替えと、絞り込み）。
   function chosen() {
-    var current = document.querySelector(".modes a[aria-current]");
-    var row = current && current.parentNode;
-    if (!row || row.scrollWidth <= row.clientWidth) return;
-    var left = current.offsetLeft - row.offsetLeft;
-    if (left < row.scrollLeft || left + current.offsetWidth > row.scrollLeft + row.clientWidth) {
-      row.scrollLeft = left - (row.clientWidth - current.offsetWidth) / 2;
-    }
+    document.querySelectorAll(".modes a[aria-current]").forEach(function (current) {
+      var row = current.parentNode;
+      if (row.scrollWidth <= row.clientWidth) return;
+      var left = current.offsetLeft - (current.offsetParent === row ? 0 : row.offsetLeft);
+      if (left < row.scrollLeft || left + current.offsetWidth > row.scrollLeft + row.clientWidth) {
+        row.scrollLeft = left - (row.clientWidth - current.offsetWidth) / 2;
+      }
+    });
   }
 
   // 前に読んだ戦績を出したまま、新しいものを待つのをやめる（「確認中」を消す）。

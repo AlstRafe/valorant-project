@@ -2,6 +2,15 @@
   "changes": [
     {
       "day": "2026-12-25",
+      "kind": "fix",
+      "pr": [129],
+      "ja": "スマホでエージェントのロールを選ぶと、選んだロールが画面の外に隠れていたのを直しました。iPhone で入力欄や選択欄を押したときに、画面が拡大されたままになることもなくなりました。",
+      "ko": "스마트폰에서 요원의 역할을 고르면 고른 역할이 화면 밖에 가려지던 문제를 고쳤습니다. iPhone에서 입력란이나 선택란을 누를 때 화면이 확대된 채로 남는 일도 없어졌습니다.",
+      "en-GB": "On phones, the agent role you had picked was hidden past the edge of the screen; it is now in view. Tapping a text box or a menu on an iPhone no longer leaves the page zoomed in either.",
+      "zh-TW": "修正在手機上選擇特務的角色後，選取的角色會落在畫面外的問題。在 iPhone 點選輸入欄或選單時，頁面也不會再維持放大狀態。"
+    },
+    {
+      "day": "2026-12-25",
       "kind": "better",
       "pr": [128],
       "ja": "スマホでページが軽くなりました。エージェントや武器の絵を、画面に出す大きさに合わせて配ります。エージェント一覧の絵は 12 MB から 0.4 MB になりました。",
