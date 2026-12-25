@@ -7,6 +7,16 @@
   word-break: keep-all;
   overflow-wrap: anywhere;
 }
+/* 始めるボタンと説明の場所。survey.js が描く（aria-busy を外す）まで空けておき、下のフッターを跳ばさない。
+   説明はスマホでは 2 行（中国語は短く、1 行） */
+.sv[aria-busy="true"] {
+  min-height: 5.625rem;
+}
+@media (max-width: 30rem) {
+  .sv[aria-busy="true"]:not(:lang(zh)) {
+    min-height: 7.0625rem;
+  }
+}
 .sv [tabindex="-1"]:focus {
   outline: none;
 }

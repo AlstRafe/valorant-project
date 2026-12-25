@@ -9873,15 +9873,6 @@ main[data-page="player"] .player-missing {
     display: none;
   }
 }
-/* プレイスタイル診断: ボタンと説明が入るまで場所を取り、下のフッターを跳ばさない（survey.js が aria-busy を外す） */
-.sv[aria-busy="true"] {
-  min-height: 5.65rem;
-}
-@media (max-width: 30rem) {
-  .sv[aria-busy="true"]:not(:lang(zh)) {
-    min-height: 7.05rem;
-  }
-}
 .preset-list {
   display: flex;
   flex-wrap: wrap;
