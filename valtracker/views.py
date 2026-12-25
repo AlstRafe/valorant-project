@@ -341,6 +341,7 @@ def match_row(match: dict, player: dict, rr_changes: dict) -> dict:
     agent = agent_info(player.get("agent"))
     moment = stats.started(match)
     adv = stats.advanced(match, player)
+    measured = stats.measured(match)
     result = stats.team_result(match, str(player.get("team_id") or ""))
     side = ((match.get("digest") or {}).get("sides") or {}).get(str(player.get("team_id") or ""))
     everyone = [other for other in match.get("players") or [] if isinstance(other, dict)]
@@ -366,8 +367,9 @@ def match_row(match: dict, player: dict, rr_changes: dict) -> dict:
         "adv": adv,
         "extra": rounds_module.extras(match, place) if result["rounds"] else {},
         "rounds": rounds,
+        "measured": measured,  # 命中とダメージの記録があるか（無ければ HS率と ADR は出さない）
         "side": side if result["rounds"] else None,
-        "weapons": adv.get("weapons") or {},
+        "weapons": stats.digested(match, player).get("weapons") or {},
         "weapon_names": (match.get("digest") or {}).get("weapons") or {},
         "lobby": stats.lobby(match, player, rounds) if result["rounds"] else None,
         "mates": stats.mates(match, player),
@@ -888,7 +890,7 @@ def player_page(
         rr_changes = {}  # 一覧に各試合の RR が付かないだけ
     own = _own_rr(region, str(account.get("puuid") or "").lower())
     rr_changes = rr_changes | own  # 持ち主の試合のゲーム自身の記録: HenrikDev より先にある
-    rows, matches_problem, spots = [], "", {}
+    rows, matches_problem, spots = [], "", ({}, {})
     try:
         listed = asked_matches.result()
         _record(listed, str(account.get("puuid") or ""), wait=bool(span))
@@ -896,7 +898,7 @@ def player_page(
             found = stats.find_player(match, str(account.get("puuid") or ""), name, tag)
             if found:
                 rows.append(match_row(match, found, rr_changes))
-                _add_spots(spots, match, found)
+                _add_spots(spots[rows[-1]["standard"]], match, found)
     except HenrikError as error:
         matches_problem = failure_info(error.kind)[1]
     life, heat_maps, rr_all = None, None, rr_changes
@@ -936,8 +938,9 @@ def player_page(
         rank["tier"] if rank else 0,
         _tier_number(account.get("account_level")) or None,
         len((mmr or {}).get("seasons") or []) if mmr else None,
-        summary.get("games", 0) if summary else 0,
-        summary.get("win_rate") if summary else None,
+        # 勝ち負けのある試合が無い（デスマッチだけ）: 勝率は 0% ではなく「無い」
+        summary["games"] if summary and summary["decided"] else 0,
+        summary["win_rate"] if summary and summary["decided"] else None,
         scores["value"] if scores else None,
         scores["games"] if scores else 0,
         history=_history(puuid),
@@ -955,7 +958,7 @@ def player_page(
         summary["habits"] = habits.habits(rows, offset)
         if summary["habits"]:
             summary["habits"]["clock"] = clock
-    heats = heat_maps if life else _heat_maps(spots)
+    heats = heat_maps if life else _heat_maps(_counted_spots(spots, rows))
     return {
         "name": name,
         "tag": tag,
@@ -1060,7 +1063,7 @@ def _lifetime(
         rr_all = archive.rr(puuid)
         if window:
             rr_all = {match_id: item for match_id, item in rr_all.items() if low <= (item.get("at") or 0) < high}
-        rows, spots = [], {}
+        rows, spots = [], ({}, {})
         for match in archive.matches(puuid, queue):
             moment = stats.started(match)
             if window and not (moment and low <= moment.timestamp() < high):
@@ -1071,7 +1074,7 @@ def _lifetime(
                 # Riot の記録はプレイヤー以外の名前を出さない（pdmatch.py）: パーティーは省く
                 row["mates"] = [mate for mate in row["mates"] if mate["name"] and mate["tag"]]
                 rows.append(row)
-                _add_spots(spots, match, found)
+                _add_spots(spots[row["standard"]], match, found)
         whole = len(rows)
         for line in archive.thin(puuid, queue):
             if line.get("rounds"):
@@ -1079,7 +1082,12 @@ def _lifetime(
                 if not window or (row["started"] and low <= row["started"].timestamp() < high):
                     rows.append(row)
         rows.sort(key=lambda row: row["started"].timestamp() if row["started"] else 0, reverse=True)
-        kept = {"rows": rows, "heat_maps": _heat_maps(spots, HEAT_DOTS), "rr": rr_all, "whole": whole}
+        kept = {
+            "rows": rows,
+            "heat_maps": _heat_maps(_counted_spots(spots, rows), HEAT_DOTS),
+            "rr": rr_all,
+            "whole": whole,
+        }
         current_app.config["VAL_LIVES"].put(key, kept, LIFE_KEEP)
     since = archive.first(puuid)
     return {
@@ -1103,7 +1111,7 @@ def _thin_row(line: dict, region: str, rr_changes: dict) -> dict:
     except ValueError:
         moment = None
     queue_id = str(line.get("queue") or "")
-    rounds = int(line.get("rounds") or 0)
+    rounds = 0 if queue_id in stats.KINDS else int(line.get("rounds") or 0)
     player = {
         "stats": {
             "score": line.get("score"),
@@ -1130,7 +1138,12 @@ def _thin_row(line: dict, region: str, rr_changes: dict) -> dict:
         "agent_name": agent["name"],
         "agent_icon": agent["icon"],
         "role": agent["role"],
-        "result": {"won": line.get("won"), "us": line.get("us") or 0, "them": line.get("them") or 0, "rounds": True},
+        "result": {
+            "won": line.get("won"),
+            "us": line.get("us") or 0,
+            "them": line.get("them") or 0,
+            "rounds": bool(rounds),
+        },
         "placing": {"place": 0, "of": 0, "mvp": ""},
         "rr": (rr_changes.get(match_id) or {}).get("change"),
         "then": _then({"tier": line.get("tier")}, rr_changes.get(match_id)),
@@ -1138,6 +1151,7 @@ def _thin_row(line: dict, region: str, rr_changes: dict) -> dict:
         "adv": {},
         "extra": {},
         "rounds": rounds,
+        "measured": stats.measured({"players": [player]}),
         "side": None,
         "weapons": {},
         "weapon_names": {},
@@ -1189,6 +1203,12 @@ def _add_spots(spots: dict, match: dict, player: dict) -> None:
             spots.setdefault(str(known["uuid"]).lower(), (known, []))[1].extend(found)
 
 
+def _counted_spots(spots: tuple[dict, dict], rows: list[dict]) -> dict:
+    """まとめと同じ試合の場所: 通常の試合があればそれだけ（``spots`` は ほか、通常 の順）。デスマッチは湧く場所が毎回違い、
+    混ぜると「よくやられる場所」にならない。"""
+    return spots[any(row["standard"] for row in rows)]
+
+
 def _heat_maps(spots: dict, most: int | None = None) -> list[dict]:
     """マップごとのプレイヤーのキルとデスの絵（heatmap.drawing）、多いマップから。
     ``most``: 各マップに描く点の最大数（新しいものから）。"""
@@ -1217,13 +1237,13 @@ def heat_marks(dots: list[dict], lines: bool = False) -> Markup:
     size = 1.5 if lines else 1.2
     for dot in dots:
         number, place = dot["round"], dot["place"]
-        if number not in rounds:
-            rounds[number] = escape(tr("ラウンド {number}", number=number))
+        if number not in rounds:  # 0: ラウンド制でないモード
+            rounds[number] = f" · {escape(tr('ラウンド {number}', number=number))}" if number else ""
         if place not in places:
             places[place] = f" · {escape(place)}" if place else ""
         drawn.append(
             f'<circle cx="{dot["x"]}" cy="{dot["y"]}" r="{size}" class="{dot["kind"]} {dot["side"]}'
-            f'{" first" if dot["first"] else ""}"><title>{said[dot["kind"]]} · {rounds[number]}{places[place]}'
+            f'{" first" if dot["first"] else ""}"><title>{said[dot["kind"]]}{rounds[number]}{places[place]}'
             f"{f' · {first}' if dot['first'] else ''}</title></circle>"
         )
     return Markup("".join(drawn))  # 訳と場所の名前は上でエスケープした。ほかは数と、こちらの短い印（k、atk など）
@@ -1334,10 +1354,13 @@ def _own_match(region: str, match_id: str) -> tuple[dict, dict] | None:
 
 def _match_page(found: dict, me: str) -> dict:
     """試合ページに出すもの: スコアボード（ラウンドの数値つき）、ラウンドごととそのキル、パーティー、
-    訪問者が来たプレイヤーなら相手ごとの撃ち合い。"""
+    訪問者が来たプレイヤーなら相手ごとの撃ち合い。デスマッチは 1 つの順位表に。ラウンド制でないモード（stats.KINDS）は
+    記録の「1 ラウンド」をラウンドとして出さない。"""
     metadata = found.get("metadata") or {}
+    how = stats.kind(found)
     rounds = stats.rounds_played(found)
     digest = found.get("digest") or {}
+    played = (digest.get("rounds") or []) if how == "rounds" else []
     everyone = [player for player in found.get("players") or [] if isinstance(player, dict)]
     me = me.lower()
     mine = next(
@@ -1363,7 +1386,7 @@ def _match_page(found: dict, me: str) -> dict:
             "line": stats.line(player, rounds, stats.advanced(found, player)),
             "tier": _tier_number(player.get("tier")),
             "won": stats.team_result(found, str(player.get("team_id") or ""))["won"],
-            "mvp": stats.placing(found, player)["mvp"],
+            **{key: value for key, value in stats.placing(found, player).items() if key in ("place", "mvp")},
             "party": parties.get(player.get("party_id"), 0),
             "me": number == mine,
         }
@@ -1376,12 +1399,17 @@ def _match_page(found: dict, me: str) -> dict:
 
     def lines(team_id: str | None) -> list[dict]:
         listed = [person for person in people if team_id is None or person["team"] == team_id]
-        # コンバットスコア順。ラウンドが無い（デスマッチなど）とスコアも無いのでキル順
-        listed.sort(key=lambda person: -(person["line"]["acs"] if rounds else person["line"]["kills"]))
+        # コンバットスコア順。ラウンドが無い（デスマッチなど）とスコアも無いのでキル順（同じならデスの少ない順）
+        listed.sort(
+            key=lambda person: (
+                -person["line"]["acs"] if rounds else -person["line"]["kills"],
+                0 if rounds else person["line"]["deaths"],
+            )
+        )
         return listed
 
     teams = []
-    for team in found.get("teams") or []:
+    for team in (found.get("teams") or []) if how != "solo" else []:
         team_id = str(team.get("team_id") or "")
         teams.append({"id": team_id, "result": stats.team_result(found, team_id), "players": lines(team_id)})
     if not any(team["players"] for team in teams):  # デスマッチ: 全員が個人戦、1 つの表に
@@ -1399,7 +1427,7 @@ def _match_page(found: dict, me: str) -> dict:
         return people[number] if 0 <= number < len(people) else None
 
     timeline = []
-    for number, item in enumerate(digest.get("rounds") or []):
+    for number, item in enumerate(played):
         won = item["w"] == my_team if my_team else None
         kills = []
         for kill in by_round.get(number, []):
@@ -1444,10 +1472,10 @@ def _match_page(found: dict, me: str) -> dict:
     average = rank_info({"id": round(sum(tiers) / len(tiers))}) if tiers else None
     # 各ラウンド後のプレイヤーの数値（ゲームはプレイ中にこれを出さない）
     course = []
-    if mine >= 0 and digest.get("kills") and digest.get("rounds"):
+    if mine >= 0 and digest.get("kills") and played:
         kills = deaths = head = hits = 0
-        counted = any(item.get("h") for item in digest["rounds"])
-        for number, item in enumerate(digest["rounds"]):
+        counted = any(item.get("h") for item in played)
+        for number, item in enumerate(played):
             happened = by_round.get(number, [])
             took = sum(1 for kill in happened if kill[2] == mine and people[kill[3]]["team"] != my_team)
             died = any(kill[3] == mine for kill in happened)
@@ -1471,7 +1499,7 @@ def _match_page(found: dict, me: str) -> dict:
     moment = stats.started(found)
     scored = any(person["score"] for person in people)
     plan = heatmap.plan(_map_item(metadata)) if mine >= 0 else None
-    recap = _recap(timeline, teams, people, half, mine)
+    recap = _recap(timeline, teams, people, half, mine, how)
     return {
         "recap": recap,
         "heat": heatmap.drawing(plan, heatmap.points(found, mine), lines=True) if plan else None,
@@ -1483,6 +1511,9 @@ def _match_page(found: dict, me: str) -> dict:
         "when": _when(moment),
         "minutes": to_int(metadata.get("game_length_in_ms")) // 60000,
         "rounds": rounds,
+        "measured": stats.measured(found),
+        "solo": teams[0]["result"] is None,
+        "count": len(people),
         "teams": teams,
         "timeline": timeline,
         "course": course,
@@ -1494,7 +1525,7 @@ def _match_page(found: dict, me: str) -> dict:
         "me": people[mine] if mine >= 0 else None,
         "parties": bool(parties),
         "buy_words": {key: tr(words) for key, words in BUYS.items()} | {"pistol": tr("ピストル")},
-        "economy": _economy(digest.get("rounds") or [], team_sizes, my_team, half),
+        "economy": _economy(played, team_sizes, my_team, half),
     }
 
 
@@ -1502,9 +1533,9 @@ def _team_word(team_id: str) -> str:
     return tr("レッド") if team_id.lower() == "red" else tr("ブルー") if team_id.lower() == "blue" else team_id
 
 
-def _recap(timeline: list[dict], teams: list[dict], people: list[dict], half: int, mine: int) -> list[str]:
+def _recap(timeline: list[dict], teams: list[dict], people: list[dict], half: int, mine: int, how: str) -> list[str]:
     """試合の流れを文で（共有したときの一言にもなる）: 前半と後半、一番長い連取、逆転、MVP、本人の一番のラウンド。
-    ラウンドの無い試合は MVP だけ。"""
+    ラウンド制でない試合（``how``、stats.kind）は 1 位（チーム戦なら最多キル）と、本人の順位だけ。"""
     said = []
     first = teams[0]["id"] if teams and teams[0]["result"] and teams[0]["result"]["rounds"] else ""
     if first and timeline:
@@ -1535,17 +1566,30 @@ def _recap(timeline: list[dict], teams: list[dict], people: list[dict], half: in
             said.append(tr("{team}が {count} ラウンド連取", team=_team_word(holder), count=best))
         if deficit >= 3 and teams[0]["result"]["won"] is True:
             said.append(tr("{team}が最大 {count} ラウンド差から逆転", team=_team_word(first), count=deficit))
-    mvp = next((person for person in people if person["mvp"] == "match"), None)
-    if mvp and mvp["name"]:
-        line = mvp["line"]
+    if how == "rounds":
+        best_one = next((person for person in people if person["mvp"] == "match"), None)
+    else:
+        best_one = next((person for person in people if person["place"] == 1 and person["line"]["kills"]), None)
+    if best_one and best_one["name"]:
+        words = {
+            "name": best_one["name"],
+            "agent": best_one["agent"]["name"],
+            **{key: best_one["line"][key] for key in ("kills", "deaths", "assists")},
+        }
+        said.append(
+            tr("マッチ MVP: {name}（{agent}、{kills}/{deaths}/{assists}）", **words)
+            if how == "rounds"
+            else tr("1 位: {name}（{agent}、{kills}/{deaths}/{assists}）", **words)
+            if how == "solo"
+            else tr("最多キル: {name}（{agent}、{kills}/{deaths}/{assists}）", **words)
+        )
+    if how == "solo" and mine >= 0 and people[mine] is not best_one:
         said.append(
             tr(
-                "マッチ MVP: {name}（{agent}、{kills}/{deaths}/{assists}）",
-                name=mvp["name"],
-                agent=mvp["agent"]["name"],
-                kills=line["kills"],
-                deaths=line["deaths"],
-                assists=line["assists"],
+                "{name}: {count} 人中 {place} 位",
+                name=people[mine]["name"],
+                count=len(people),
+                place=people[mine]["place"],
             )
         )
     if mine >= 0 and timeline:

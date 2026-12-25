@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 
+from valtracker import stats
 from valtracker.util import LAST_MOMENT, as_dict, as_list, lower_id, to_int
 
 #: PD のキュー ID -> 試合の種類（HenrikDev の ``mode_type``）。ほかはラウンド制（"Standard"）。
@@ -167,6 +168,8 @@ def to_v4(details, region: str, maps: dict, puuid: str = "", name: str = "", tag
         if not isinstance(item, dict) or not item.get("teamId"):
             continue
         won, played = to_int(item.get("roundsWon")), to_int(item.get("roundsPlayed"))
+        if stats.KINDS.get(queue) == "points":  # 点数で競うモード: 相手の点数は相手のチームに（stats.team_result）
+            won, played = to_int(item.get("numPoints")) or won, 0
         teams.append(
             {
                 "team_id": str(item["teamId"]),
@@ -174,8 +177,8 @@ def to_v4(details, region: str, maps: dict, puuid: str = "", name: str = "", tag
                 "won": bool(item.get("won")),
             }
         )
-    if MODE_TYPES.get(queue) in ("Deathmatch", "Escalation", "Snowball"):
-        teams = []  # 1 人ずつのチーム、またはラウンドでないラウンド: HenrikDev も出さない
+    if stats.KINDS.get(queue) == "solo":
+        teams = []  # 1 人に 1 チーム: 勝敗ではなく順位で見る
     return {
         "metadata": {
             "match_id": match_id,

@@ -87,7 +87,7 @@ def register(app: Flask) -> None:
                     "hs": summary.get("hs"),
                     "kd": summary.get("kd"),
                     "acs": summary.get("acs"),
-                    "win_rate": summary.get("win_rate"),
+                    "win_rate": summary.get("win_rate") if summary.get("decided") else None,
                     "kast": summary.get("kast"),
                     "adr": summary.get("adr"),
                 },

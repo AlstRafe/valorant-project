@@ -94,6 +94,12 @@ const MADE_UP = [
   "/p/Tester/JP1/seasons",
   "/m/ap/aaaaaaaa-0000-4000-8000-000000000001",
   "/m/ap/aaaaaaaa-0000-4000-8000-000000000001?me=Tester%23JP1",
+  // デスマッチ（個人戦の順位）、チームデスマッチ、スカーミッシュ（tests/modes.py）
+  "/m/ap/bbbbbbbb-0000-4000-8000-000000000002?me=Tester%23JP1",
+  "/m/ap/bbbbbbbb-0000-4000-8000-000000000101?me=Tester%23JP1",
+  "/m/ap/bbbbbbbb-0000-4000-8000-000000000201?me=Tester%23JP1",
+  "/p/Tester/JP1?mode=deathmatch&full=1",
+  "/p/Tester/JP1?mode=teamdeathmatch&full=1",
   "/agents/11111111-1111-4111-8111-111111111111",
   "/collection",
   "/settings",

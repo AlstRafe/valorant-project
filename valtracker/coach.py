@@ -232,7 +232,9 @@ def points(rows: list[dict], summary: dict, heat_maps: list[dict]) -> list[dict]
         for found in (
             _side(counted, as_dict(summary.get("sides"))),
             _habit([row for row in rows if row.get("standard", True)], summary.get("habits")),
-            _place(heat_maps),
+            _place(heat_maps)
+            if any(row.get("standard", True) for row in rows)
+            else None,  # デスマッチは湧く場所が毎回違う
         )
         if found
     ]

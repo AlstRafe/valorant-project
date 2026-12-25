@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import ClassVar
 from urllib.parse import parse_qs, urlsplit
 
+import modes
 from jinja2 import BytecodeCache
 
 from valtracker import create_app
@@ -111,9 +112,12 @@ class FakeFetch:
             if "/v1/stored-matches/" in url:
                 return 200, fixture("henrik_stored.json")
             if "/v4/matches/" in url or "/v4/by-puuid/matches/" in url:
+                listed = modes.LISTS.get(parse_qs(urlsplit(url).query).get("mode", [""])[0])
+                if listed:  # デスマッチとチームデスマッチ: 実際の答えと同じ形の試合（modes.py）
+                    return 200, json.dumps({"status": 200, "data": listed()}).encode()
                 return 200, fixture("henrik_matches.json")
             if "/v4/match/" in url:
-                matches = json.loads(fixture("henrik_matches.json"))["data"]
+                matches = json.loads(fixture("henrik_matches.json"))["data"] + modes.every()
                 wanted = url.rsplit("/", 1)[-1]
                 for match in matches:
                     if match["metadata"]["match_id"] == wanted:

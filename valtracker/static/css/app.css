@@ -2527,6 +2527,14 @@ meter {
     max-width: 8.5em;
   }
 }
+/* 個人戦（デスマッチ）の順位 */
+.board .nth {
+  flex: none;
+  min-width: 1.6em;
+  color: var(--soft);
+  font-family: var(--num);
+  text-align: right;
+}
 .board th[scope="row"] img.tier {
   width: 1.5rem;
   height: 1.5rem;
@@ -9190,10 +9198,25 @@ main[data-page="match"] .match-head .meta {
   margin: 0.35rem 0 0;
   color: var(--soft);
 }
+/* 共有: 広い画面では文字の列の右上（絵の横）に。以前は画面の右上に重ねていて、760〜1300px で絵の下に半分隠れた。
+   ボタンは JS があるときだけ出るので、場所は文字の側で空けておく（出たときに動かない） */
 main[data-page="match"] .match-head .share-match {
-  position: absolute;
-  top: 1rem;
-  right: var(--pad);
+  position: relative;
+  top: auto;
+  right: auto;
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: end;
+}
+main[data-page="match"] .match-head > :is(.map, div) {
+  grid-row: 1;
+}
+main[data-page="match"] .match-head > div {
+  grid-column: 1;
+  padding-right: 3.6rem;
+}
+main[data-page="match"] .match-head > .map {
+  grid-column: 2;
 }
 .final {
   display: flex;
@@ -9234,12 +9257,14 @@ main[data-page="match"] .match-head .share-match {
     grid-template-columns: minmax(0, 1fr);
     padding-top: 1.5rem;
   }
-  main[data-page="match"] .match-head .map {
-    order: 0;
+  main[data-page="match"] .match-head > .map {
+    grid-column: 1;
+  }
+  main[data-page="match"] .match-head > :is(div, .share-match) {
+    grid-row: 2;
   }
   main[data-page="match"] .match-head .share-match {
-    top: auto;
-    bottom: 1.5rem;
+    align-self: end;
   }
 }
 main[data-page="match"] :is(.table-wrap, .chart, .eco-table, .kills-panel) {
@@ -10023,6 +10048,18 @@ main[data-page="player"] .player-missing {
   main[data-page="match"] .board:not(.plain) th[scope="row"] a > img:not(.tier) {
     position: absolute;
     left: 0;
+  }
+  main[data-page="match"] .board:not(.plain) th[scope="row"] a:has(.nth) {
+    width: 9rem;
+    padding-left: 3.9rem;
+  }
+  main[data-page="match"] .board:not(.plain) .nth {
+    position: absolute;
+    left: 0;
+    min-width: 1.2rem;
+  }
+  main[data-page="match"] .board:not(.plain) th[scope="row"] .nth + img:not(.tier) {
+    left: 1.5rem;
   }
   main[data-page="match"] .board:not(.plain) .pn {
     flex: 0 0 100%;
