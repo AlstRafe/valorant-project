@@ -17,6 +17,7 @@ import sqlite3
 import threading
 import time
 import zlib
+from compression import zstd
 from pathlib import Path
 
 from valtracker.cache import SplitCache
@@ -34,18 +35,34 @@ SWEEP_FIRST = 20 * 60
 TOUCH_SECONDS = 600
 #: 裏の書き込みの待ち行列: いっぱいなら今回の分はメモリにだけ置く（次に読んだときにまた書く）。
 QUEUE_SIZE = 256
+#: 裏で書き始めるのを遅らせる秒数: 答えを読んだページを先に返す。Python は 1 度に 1 つのスレッドしか進まず、VM は
+#: CPU を半分しか使えない: 同時に書くと、その分だけページが遅れる（2026-12-25）。
+AFTER_PAGE = 1.0
 
 
 def _key_text(key) -> str:
     return json.dumps(list(key) if isinstance(key, tuple) else key, ensure_ascii=False, separators=(",", ":"))
 
 
+def squeeze(data: bytes) -> bytes:
+    """ディスクに残すものの圧縮: zlib の 6 より少し小さく、CPU は 1/8（試合の一覧で 7.3 → 0.9 ms、2026-12-25）。"""
+    return zstd.compress(data, level=3)
+
+
+def unsqueeze(blob: bytes) -> bytes:
+    """``squeeze`` の前の形。2026-12-25 より前に残したもの（zlib）も読む。壊れていれば ValueError。"""
+    try:
+        return zstd.decompress(blob) if blob[:4] == b"\x28\xb5\x2f\xfd" else zlib.decompress(blob)
+    except (zstd.ZstdError, zlib.error) as error:
+        raise ValueError(str(error)) from None
+
+
 def _pack(value) -> bytes:
-    return zlib.compress(pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL), 6)
+    return squeeze(pickle.dumps(value, protocol=pickle.HIGHEST_PROTOCOL))
 
 
 def _unpack(blob):
-    return pickle.loads(zlib.decompress(blob))  # noqa: S301 - このサーバー自身が instance/ に書いたもの
+    return pickle.loads(unsqueeze(blob))  # noqa: S301 - このサーバー自身が instance/ に書いたもの
 
 
 class Kept:
@@ -66,6 +83,8 @@ class Kept:
         self._worker: threading.Thread | None = None
         #: 裏のスレッドで書く（サイトと PC アプリ）。False ならその場で（テスト）
         self.behind = False
+        #: AFTER_PAGE を待たずに書く（flush）
+        self._hurry = threading.Event()
 
     # -- ディスク ---------------------------------------------------------------------------------------
 
@@ -130,26 +149,26 @@ class Kept:
 
     def _loop(self) -> None:
         while True:
+            rested = self._jobs.empty()
+            job = self._jobs.get()
+            if rested:
+                self._hurry.wait(AFTER_PAGE)
             try:
-                job = self._jobs.get(timeout=60)
-            except queue.Empty:
-                job = None
-            try:
-                if job is not None:
-                    self._run_job(job)
+                self._run_job(job)
             except Exception as error:  # 裏のスレッド: 何があってもサーバーは止めない
                 print(f"VAL Tracker: 残した答えを書けませんでした: {error!r}", flush=True)
             finally:
-                if job is not None:
-                    self._jobs.task_done()
+                self._jobs.task_done()
 
     def flush(self, timeout: float = 10) -> None:
         """裏で書いているものを書き終えるまで待つ（テストと終わるとき）。"""
         if self._worker is None:
             return
         end = time.monotonic() + timeout
+        self._hurry.set()
         while self._jobs.unfinished_tasks and time.monotonic() < end:
             time.sleep(0.01)
+        self._hurry.clear()
 
     def _run_job(self, job) -> None:
         kind, args = job

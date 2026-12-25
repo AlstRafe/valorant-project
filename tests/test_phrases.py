@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import unittest
 
-from valtracker.phrases import mark, mark_page
+from valtracker.phrases import TAG_KEPT, mark, mark_page
 
 
 class PhrasesTest(unittest.TestCase):
@@ -146,6 +146,15 @@ class PageTest(unittest.TestCase):
         marked = mark_page(page, "zh-TW")
         self.assertEqual(marked.count("<wbr>"), 2, marked)
         self.assertTrue(marked.startswith(page[: page.index("<p>")]))
+
+    def test_long_tags_and_void_tags_are_read_the_same(self):
+        words = "ゲームより低い優先度"
+        for tag in (f'<b title="{"x" * TAG_KEPT}" class="tag">', '<b class="tag">'):
+            self.assertEqual(mark_page(f"{tag}{words}</b>", "ja"), f"{tag}{words}</b>")
+        void = '<image class="tag" x="0"/>'
+        self.assertEqual(mark_page(f"{void}<p>{words}</p>", "ja"), f"{void}<p>ゲームより<wbr>低い優先度</p>")
+        nested = f"<nav><a>{words}</a><nav>{words}</nav>{words}</nav>"
+        self.assertEqual(mark_page(nested, "ja"), nested, "until the outer one closes")
 
     def test_escaped_text_stays_escaped(self):
         marked = mark_page("<p>&lt;script&gt; と &amp; の説明です</p>", "ja")

@@ -268,7 +268,7 @@ Tracker.gg・DailyVal・blitz などにあって足した物、どこにもな�
   戦績のページのリンクから開いたときだけ HenrikDev に聞く（30 分覚える）
 
 - 通算（2026-11-06。tracker.gg の Lifetime にあたる。`?span=all`、比較も）: このサイトが読んだ試合を全部
-  `instance/archive.sqlite` に持つ（`archive.py`。1 試合 1 行、henrik の形を zlib で）。中身は (1) HenrikDev で読んだ
+  `instance/archive.sqlite` に持つ（`archive.py`。1 試合 1 行、henrik の形を zstd で）。中身は (1) HenrikDev で読んだ
   試合（戦績・試合のページ）、(2) 通算を開いた人の Riot の試合履歴（PD の match-history → match-details、持ち主の
   連携で。2.5 秒に 1 回、裏で。429 は 2 分休む）と RR（competitiveupdates）、(3) Riot が使えないときだけ HenrikDev の
   古いページ、(4) Riot がもう持たない古い試合は HenrikDev の保存済み試合（ラウンドがない「簡単な記録」: KAST・FK・
@@ -359,6 +359,13 @@ Riot から直接読めるものは Riot から読む（2026-11 の持ち主の�
   入る。1024 px の絵を並べると、ブラウザーの部分が 1 枚 4 MB のメモリーを使っていた）。Pillow の無い所では元の絵のまま
 - お気に入り: 見ている人のブラウザ（localStorage）。登録なしで使える
 - 外部 API の答えは数分ためて、同じ人を何度開いても呼びすぎない（HenrikDev のキーは呼べる回数に上限がある）
+- 試合の答えは使う部分だけ読む（`answers.py`、msgspec。2026-12-25）: 1 人の 15 試合は 5.5 MB の JSON で、その 2/3 は
+  キルごとの全員の立ち位置。全部を辞書にしていたときは、初めて検索された人のページの CPU の 4 割がそれだった。項目の
+  名前が違う答えは全部を読む（ログに 1 度書く）。msgspec の無い所では `json.loads` のまま
+- 前に読んだ終わった試合は、読みも計算もし直さない（`Henrik._known`。一緒に遊んだ人の一覧からも）。`slim_match` か
+  `rounds.digest` が残すものを変えたら `henrik.SLIM` を 1 増やす（前のものが読み直される）
+- 読んだ試合と答えをディスクに書くのは、ページを返したあと（`store.AFTER_PAGE`）。圧縮は zstd（`store.squeeze`。前の
+  zlib の行も読める）
 - eスポーツの日程は、新しいのが来ないとき（混み合い・時間切れ）は最後に来た日程を 1 日まで出し、いつのものか書く。
   失敗のあとはしばらく聞かない（1 回に最大 7 回呼ぶので、混み合いが続く元になっていた。2026-11-06 の本番確認）
 - Riot のログイン情報（段階2）は持ち主の分だけ、`instance/riot.json`（持ち主だけが読める）にだけ置く

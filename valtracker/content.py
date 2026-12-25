@@ -94,6 +94,8 @@ class Content:
         self.fetch, self.clock = fetch, clock
         self._memory: dict[tuple[str, str], tuple[float, list]] = {}
         self._tried: dict[tuple[str, str], float] = {}
+        #: (言語, 昔のものか) -> (もとの一覧, ランクの表)
+        self._tiers: dict[tuple[str, bool], tuple[list, dict]] = {}
         self._lock = threading.Lock()
 
     def _list(self, kind: str, lang: str, keep: bool = True) -> list:
@@ -222,24 +224,11 @@ class Content:
     def tiers(self, lang: str, old: bool = False) -> dict:
         """ランクの表: tier の番号 -> {"tierName", "smallIcon", "rankTriangleUpIcon", ...}。今のもの、
         ``old`` ならアセンダント以前のもの（エピソード 1〜4: レディアントの 24 まで）があればそれ。"""
-        tables = []
-        for item in self._list("competitivetiers", lang):
-            if isinstance(item, dict):
-                # 番号の無い・読めないランクは飛ばす（1 つのせいでランクの絵が全部消えないように）
-                table = {
-                    to_int(tier.get("tier"), -1): tier
-                    for tier in as_list(item.get("tiers"))
-                    if isinstance(tier, dict) and to_int(tier.get("tier"), -1) >= 0
-                }
-                if table:
-                    tables.append(table)
-        if not tables:
-            return {}
-        if old:
-            before = [table for table in tables if max(table) <= 24]
-            if before:
-                return before[-1]
-        return tables[-1]
+        listed = self._list("competitivetiers", lang)
+        kept = self._tiers.get((lang, old))
+        if kept is None or kept[0] is not listed:  # 1 ページで 50 回ほど引く: 一覧が替わったときだけ作り直す
+            kept = self._tiers[(lang, old)] = (listed, _tier_table(listed, old))
+        return kept[1]
 
     def index(self, kind: str, lang: str) -> dict:
         """コレクションの一覧の 1 つを uuid で。各項目のレベル（とスキンのクロマ）の uuid でも引ける。"""
@@ -319,6 +308,27 @@ class Content:
         """``{"riotClientVersion": "release-09.10-shipping-...", "riotClientBuild": "91.0.2..."}``、無ければ {}。"""
         found = self._list("version", i18n.DEFAULT)
         return found[0] if found and isinstance(found[0], dict) else {}
+
+
+def _tier_table(listed: list, old: bool) -> dict:
+    tables = []
+    for item in listed:
+        if isinstance(item, dict):
+            # 番号の無い・読めないランクは飛ばす（1 つのせいでランクの絵が全部消えないように）
+            table = {
+                to_int(tier.get("tier"), -1): tier
+                for tier in as_list(item.get("tiers"))
+                if isinstance(tier, dict) and to_int(tier.get("tier"), -1) >= 0
+            }
+            if table:
+                tables.append(table)
+    if not tables:
+        return {}
+    if old:
+        before = [table for table in tables if max(table) <= 24]
+        if before:
+            return before[-1]
+    return tables[-1]
 
 
 def _slimmed(kind: str, data: list) -> list:

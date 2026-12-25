@@ -46,7 +46,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from valtracker import NAME, create_app, i18n, jumplist, pc, release, tray, update, wishes
+from valtracker import NAME, answers, create_app, i18n, jumplist, pc, release, tray, update, wishes
 from valtracker.localclient import LocalClient, moment
 
 #: 起動の時間を測る基準（このモジュールを読んだ時刻。ビルドしたアプリではほぼプロセスの開始）。
@@ -1071,6 +1071,9 @@ def check(base: str) -> int:
             f"{'ok ' if ok else 'BAD'} {status} {path} ({host or 'here'}) {took * 1000:.0f} ms {len(body)} B",
             flush=True,
         )
+    if getattr(sys, "frozen", False) and not answers.DECODERS:  # 無くても動くので、ここで見ないと気づかない
+        print("BAD msgspec: not in this build", flush=True)
+        failed += 1
     return 1 if failed else 0
 
 

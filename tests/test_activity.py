@@ -4,6 +4,7 @@
 import json
 import os
 import re
+import sqlite3
 import tempfile
 import unittest
 from datetime import UTC, datetime
@@ -89,6 +90,21 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(rows, [("m1", "m2", 240)])
         self.activity.seen(listed)  # 誰の一覧か無い: 待ち時間は無し
         self.assertEqual(self.activity._connect().execute("SELECT COUNT(*) FROM gaps").fetchone()[0], 1)
+
+    def test_the_same_list_again_is_not_counted_again(self):
+        listed = [match(1, NOON), match(2, NOON + 1800 + 240)]
+        self.assertEqual([self.activity.seen([one]) for one in listed], [1, 1])
+        self.assertEqual(self.activity.seen(listed, "me"), 0, "both known, but not yet as one player's")
+        self.assertEqual(self.activity._connect().execute("SELECT seconds FROM gaps").fetchall(), [(240,)])
+        with mock.patch.object(self.activity, "_connect", side_effect=AssertionError("written again")):
+            self.assertEqual(self.activity.seen(listed, "me"), 0)
+            self.assertEqual(self.activity.seen(listed), 0)
+        self.assertEqual(self.activity.seen([*listed, match(3, NOON + 7200)], "me"), 1)
+
+    def test_a_match_that_could_not_be_written_is_tried_again(self):
+        with mock.patch.object(self.activity, "_connect", side_effect=sqlite3.OperationalError("locked")):
+            self.assertEqual(self.activity.seen([match(1, NOON)]), 0)
+        self.assertEqual(self.activity.seen([match(1, NOON)]), 1)
 
     def test_servers_by_hour_in_the_visitors_time(self):
         listed = [match(i, NOON + i * 60) for i in range(ENOUGH)] + [match(100, NOON - 6 * 3600, cluster="Hong Kong")]

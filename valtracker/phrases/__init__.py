@@ -217,26 +217,42 @@ def mark_page(page: str, lang: str) -> str:
     for found in _PIECES.finditer(page):
         piece = found.group()
         if piece[0] == "<":
-            tag = _TAG.match(piece)
-            if tag and not piece.endswith("/>"):
-                closing, name = tag.group(1) == "/", tag.group(2).lower()
-                if held:
-                    if name == held:
-                        depth += -1 if closing else 1
-                        if not depth:
-                            held = ""
-                elif not closing and (name in _ONE_LINE or _ONE_LINE_CLASS.search(piece)):
-                    held, depth = name, 1
+            # a page has thousands of tags, but few different ones
+            name, closing, one_line = _tag(piece) if len(piece) <= TAG_KEPT else _read_tag(piece)
+            if held:
+                if name == held:
+                    depth += -1 if closing else 1
+                    if not depth:
+                        held = ""
+            elif one_line:
+                held, depth = name, 1
         elif not piece.isascii():
-            text = html.unescape(piece)
             if not held or len(piece.strip()) >= _SENTENCE:
-                piece = mark(text, lang)
+                piece = mark(html.unescape(piece), lang)
             elif held in _ONE_LINE:  # only its spaces (「プレイヤー 3（任意）」); a name keeps its own
-                piece = html.escape(_hold(text))
+                piece = html.escape(_hold(html.unescape(piece)))
         out.append(piece)
     return "".join(out)
 
 
+#: Tags up to this long are remembered (a whole drawing or script is one piece too, and is not).
+TAG_KEPT = 300
+
+
+def _read_tag(piece: str) -> tuple[str, bool, bool]:
+    """What ``mark_page`` asks about a tag: its name ("" when nothing can be inside it), whether it closes an element,
+    and whether it opens one that stays on one line."""
+    tag = _TAG.match(piece)
+    if not tag or piece.endswith("/>"):
+        return "", False, False
+    closing, name = tag.group(1) == "/", tag.group(2).lower()
+    return name, closing, not closing and (name in _ONE_LINE or bool(_ONE_LINE_CLASS.search(piece)))
+
+
+_tag = lru_cache(maxsize=4096)(_read_tag)
+
+
+@lru_cache(maxsize=4096)
 def mark(text: str, lang: str) -> str:
     """``text`` escaped for HTML, with ``<wbr>`` between its phrases when it is Japanese or Chinese.
     ``lang``: the page's language, which says what text in kanji alone is."""
@@ -270,7 +286,6 @@ def _language(text: str, lang: str) -> str:
     return ""
 
 
-@lru_cache(maxsize=4096)
 def _marked(text: str, lang: str) -> str:
     if not lang:
         return html.escape(text)

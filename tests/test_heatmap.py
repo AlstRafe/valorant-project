@@ -8,7 +8,7 @@ from unittest import mock
 
 from helpers import fixture, make_app
 
-from valtracker import heatmap
+from valtracker import heatmap, views
 
 VISITOR = {"homepage.visitor": True}
 ASCENT = json.loads(fixture("content_maps.json"))["data"][0]
@@ -117,6 +117,22 @@ class PagesTest(unittest.TestCase):
         self.assertNotIn(
             "のキルとデスの場所", self.page(link.split("?")[0]), "only for the player the visitor came from"
         )
+
+    def test_the_marks_are_escaped_and_translated(self):
+        kill = {"x": 10.5, "y": 20.0, "kind": "k", "side": "atk", "first": True, "round": 3, "place": "A <Main>"}
+        death = {"x": 1.0, "y": 2.5, "kind": "d", "side": "", "first": False, "round": 4, "place": "", "line": None}
+        dots = [kill | {"line": (1.0, 2.0)}, death]
+        with self.app.test_request_context("/", headers={"Cookie": "lang=en-GB"}):
+            self.app.preprocess_request()
+            plain, lined = str(views.heat_marks(dots)), str(views.heat_marks(dots, True))
+        marks = (
+            '<circle cx="10.5" cy="20.0" r="1.2" class="k atk first">'
+            "<title>Kill · Round 3 · A &lt;Main&gt; · first of the round</title></circle>"
+            '<circle cx="1.0" cy="2.5" r="1.2" class="d "><title>Death · Round 4</title></circle>'
+        )
+        self.assertEqual(plain, "\n" + marks)
+        line = '<line x1="10.5" y1="20.0" x2="1.0" y2="2.0" class="k atk"/>'
+        self.assertEqual(lined, line + "\n" + marks.replace('r="1.2"', 'r="1.5"'))
 
     def test_nothing_for_a_map_without_its_numbers(self):
         flat = {"status": 200, "data": [ASCENT | {"xMultiplier": 0, "yMultiplier": 0}]}
