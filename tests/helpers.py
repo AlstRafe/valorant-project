@@ -8,7 +8,10 @@ import re
 import tempfile
 import unittest
 from pathlib import Path
+from typing import ClassVar
 from urllib.parse import parse_qs, urlsplit
+
+from jinja2 import BytecodeCache
 
 from valtracker import create_app
 
@@ -355,6 +358,19 @@ class FakeRiot:
         return sum(url.startswith(("https://pd.", "https://glz-")) for _, url, _, _ in self.asked)
 
 
+class Templates(BytecodeCache):
+    """Jinja が Python に直したひな形をアプリどうしで使い回す: アプリはテストごとに作り、直すのがテスト全体の 4 割だった。"""
+
+    kept: ClassVar[dict[str, bytes]] = {}
+
+    def load_bytecode(self, bucket):
+        if bucket.key in self.kept:
+            bucket.bytecode_from_string(self.kept[bucket.key])
+
+    def dump_bytecode(self, bucket):
+        self.kept[bucket.key] = bucket.bytecode_to_string()
+
+
 def make_app(key: str = "HDEV-test-key", mount: str = "", local=None):
     """一時フォルダーに新しい instance/ を作った（app, fetch, インスタンスフォルダー）。Riot の偽物は app.riot。
     ``local``: PC の Riot Client（デスクトップアプリの localclient.LocalClient）、サイトなら None。"""
@@ -363,6 +379,7 @@ def make_app(key: str = "HDEV-test-key", mount: str = "", local=None):
     riot = FakeRiot()
     app = create_app(mount=mount, instance=Path(folder.name), fetch=fetch, send=riot, local=local)
     app.riot = riot
+    app.jinja_env.bytecode_cache = Templates()
     app.config["TESTING"] = True
     app.config["VAL_PHRASES"] = False  # テストは書いたままの HTML を見る（<wbr> は test_pages の PhrasesTest）
     if key:
