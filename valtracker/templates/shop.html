@@ -11,7 +11,7 @@
 {% if item.skin %}<a class="skin-link" href="{{ url_for('skin', uuid=item.skin) }}">{% endif %}
 {% if picture %}<img src="{{ picture }}" alt="" width="256" height="96" loading="lazy">{% endif %}
 <span class="iname">{{ item.name or '—' }}{% if item.amount and item.amount > 1 %} ×{{ item.amount }}{% endif %}</span>
-{% if item.price %}{{ price(item.price, icon, item.base) }}{% endif %}
+{% if item.price or item.base %}{{ price(item.price, icon, item.base) }}{% endif %}
 {% if item.skin %}</a>{% endif %}
 {% if item.discount %}<span class="badge">−{{ item.discount }}%</span>{% elif item.owned %}<span class="badge">{{ t('所持') }}</span>{% elif item.wanted %}<span class="badge">{{ t('欲しい') }}</span>{% endif %}
 </li>
@@ -24,6 +24,7 @@
 <div class="bundle-head">
 <h3>{{ bundle.name or t('バンドル') }}</h3>
 <p>{{ price(bundle.price, icon, bundle.base) }} {{ left(bundle.left) }}</p>
+{% if bundle.whole %}<p class="note">{{ t('1 つずつは買えないバンドルです。') }}</p>{% endif %}
 </div>
 {{ things(bundle['items'], icon) }}
 </section>
@@ -87,6 +88,7 @@
 <p class="note">{{ t('いまはありません。') }}</p>
 {% else %}
 {{ bundles(featured, vp_icon) }}
+{% if discounted %}<p class="note">{{ t('値段はバンドルをまとめて買うとき、取り消し線は 1 つずつ買うときのものです。') }}</p>{% endif %}
 {% endif %}
 <p class="note">{{ t('デイリーの 4 スキンとナイトマーケットは人によって違うため、ここには表示されません。') }}</p>
 {% if reset %}<p class="note">{{ t('次のストア更新') }}: <time datetime="{{ reset.when.iso }}">{{ reset.when.text }}</time> {{ left(reset.left) }}</p>{% endif %}

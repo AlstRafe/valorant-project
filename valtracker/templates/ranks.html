@@ -10,7 +10,7 @@
 <nav class="modes" aria-label="{{ t('地域') }}">
 {% for item in regions %}<a href="{{ item.url }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.name }}</a>
 {% endfor %}</nav>
-<details class="more"><summary>{{ t('集計方法') }}</summary><p>{{ t('Riot はランク分布を公開していません。直近 {days} 日に当サイトで集計したコンペティティブの {count} 人分から推定しています。プレイ回数の多い人ほど多く数えられます。', days=days, count='{:,}'.format(lines)) }}</p></details>
+<details class="more"><summary>{{ t('集計方法') }}</summary><p>{{ t('Riot はランク分布を公開していません。直近 {days} 日に当サイトで集計したコンペティティブの {count} 人分から、どのランクの人がどのランクの人と同じ試合になったかをもとに推定しています。集めた試合のランクの偏りは除いてあります。プレイ回数の多い人ほど多く数えられます。', days=days, count='{:,}'.format(lines)) }}</p></details>
 {% if not enough %}
 <p class="note">{{ t('この地域のデータがまだ足りません。') }}</p>
 {% else %}

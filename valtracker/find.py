@@ -40,7 +40,7 @@ PAGES = (
     ("ストア", "/shop", "販売中のバンドル", "ショップ shop bundle"),
     ("スキン図鑑", "/skins", "全スキンの動画と評価", ""),
     ("ニュース", "/news", "パッチノートと公式ニュース", ""),
-    ("eスポーツ", "/esports", "大会の日程・結果・ライブスコア", "vct masters champions マスターズ"),
+    ("eスポーツ", "/esports", "大会の日程と結果", "vct masters champions マスターズ"),
     ("ヘルプ", "/help", "用語集", "使い方 riot id タグ acs kast rr"),
     ("リリースノート", "/changes", "変わったこと", "更新 アップデート"),
 )

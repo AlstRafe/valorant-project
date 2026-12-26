@@ -62,7 +62,7 @@ class FakeFetch:
         self.henrik_status = None
         #: 設定されていれば、Riot 自身のニュース一覧とステータスファイル（riotweb.py）は代わりにこのステータスで答える。
         self.riot_web_status = None
-        #: Riot の eスポーツ予定ページは、これが設定されているときだけ（フィクスチャから）答える。でなければ HTTP 404。
+        #: Riot の eスポーツの予定と結果は、これが設定されているときだけ（フィクスチャから）答える。でなければ HTTP 404。
         self.esports_page = False
         #: True: 日本語以外の言語で頼まれた答え（valorant-api.com、Riot のニュースと eスポーツ、HenrikDev のニュース）
         #: の日本語を ASCII の印に変える。フィクスチャは日本語だけなので、こうしないと「ページの言語でない日本語が出る」
@@ -89,7 +89,8 @@ class FakeFetch:
                 news["data"] = [item for item in news["data"] if isinstance(item, dict) and item.get("tags")]
             return 200, json.dumps(news).encode()
         if url.startswith("https://valorantesports.com/"):
-            return (200, fixture("riot_esports.html")) if self.esports_page else (404, b"")
+            page = "riot_esports_results.html" if url.endswith("?tab=results") else "riot_esports.html"
+            return (200, fixture(page)) if self.esports_page else (404, b"")
         if url.startswith("https://api.henrikdev.xyz/"):
             if self.henrik_status:
                 return self.henrik_status, json.dumps({"status": self.henrik_status, "errors": []}).encode()

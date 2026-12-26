@@ -4,7 +4,7 @@
 <ul>
 {% for game in coming.games %}<li><p class="next-when">{% if game.state == 'inProgress' %}<b class="on-air">{{ t('試合中') }}</b>{% elif game.when %}<time datetime="{{ game.when.iso }}">{{ game.when.text }}</time>{% endif %} <span>{{ game.league.name }}</span></p>
 {% if game.count|default(1) > 1 %}<p>{{ game.tournament or game.league.name }}<small>{{ t('{count} 試合', count=game.count) }}</small></p>
-{% else %}<p>{% for team in game.teams[:2] %}{% if not loop.first %}<i>{{ t('対') }}</i>{% endif %}<span class="side">{{ t('未定') if team.name|upper in ('TBD', 'TBA', '') else team.name }}{% if game.state == 'inProgress' %} <b>{{ team.wins }}</b>{% endif %}</span>{% endfor %}</p>{% endif %}</li>
+{% else %}<p>{% for team in game.teams[:2] %}{% if not loop.first %}<i>{{ t('対') }}</i>{% endif %}<span class="side">{{ t('未定') if team.name|upper in ('TBD', 'TBA', '') else team.name }}{% if game.state == 'inProgress' and team.wins is not none %} <b>{{ team.wins }}</b>{% endif %}</span>{% endfor %}</p>{% endif %}</li>
 {% endfor %}</ul>
 </section>{% endif %}
 {% if coming.news %}<section class="next" aria-labelledby="riot-title">

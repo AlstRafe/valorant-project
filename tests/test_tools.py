@@ -1,14 +1,16 @@
 """ツール: ランキング、サーバーステータス、クロスヘアコード、ストア。"""
 
+import json
 import os
 import re
 import unittest
 from pathlib import Path
 from unittest import mock
 
-from helpers import make_app
+from helpers import fixture, make_app
 
 from valtracker import crosshair
+from valtracker.henrik import from_first_place
 
 VISITOR = {"homepage.visitor": True}
 
@@ -76,10 +78,19 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("1,234", part)
         self.assertIn("非公開のプレイヤー", part)
         self.assertIn("620 RR から", part, "Radiant's threshold")
+        self.assertIn("· 1 位から", part)
         self.assertIn("501 位から", part, "Immortal 3 starts after the Radiants")
+        self.assertIn('href="/leaderboard?region=ap&amp;page=11"', part, "and leads to the page where it starts")
         text = self.page("/leaderboard")
         self.assertNotIn("data-load", text, "kept: shown at once")
         self.assertIn("TopFrag", text)
+
+    def test_the_first_place_of_a_rank_is_the_same_however_it_is_counted(self):
+        """Riot と HenrikDev は 1 から、前の HenrikDev は 0 から数えた（レディアントが「2 位から」だった。2026-12-26）。"""
+        for first in (0, 1):
+            found = from_first_place([{"tier": 26, "from": 500 + first}, {"tier": 27, "from": first}])
+            self.assertEqual({item["tier"]: item["from"] for item in found}, {27: 1, 26: 501})
+        self.assertEqual(from_first_place([]), [])
 
     def test_leaderboard_region_by_language(self):
         self.client.set_cookie("lang", "ko")
@@ -119,6 +130,7 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("1,301", part)
         self.assertIn("Riot 公式データ", part)
         self.assertIn("650 RR から", part, "Radiant's RR, from Riot's tiers")
+        self.assertIn("· 1 位から", part)
         self.assertIn("501 位から", part, "Immortal 3 from the 501st")
         self.assertNotIn("<small>0 RR から", part, "Immortal 1 has no place of its own on the list")
         # 名前を隠しているプレイヤー: 順位・ランク・RR・勝利数だけ
@@ -379,10 +391,31 @@ class ToolsTest(unittest.TestCase):
         self.assertIn("New Spray", text, "HenrikDev's name when valorant-api.com has none yet")
         self.assertIn("2,000", text)
         self.assertIn("<s>1,775</s>", text, "the price before the discount")
+        self.assertIn("取り消し線は 1 つずつ買うときのもの", text)
         self.assertIn("残り 5 日", text)
         self.assertRegex(text, r'data-until="\d+"')
         self.assertNotIn("今日のスキン", text)
         self.assertNotIn('href="/collection"', text)
+
+    def test_what_comes_free_with_the_bundle_still_has_its_price(self):
+        """まとめて買うとナイフは 0 VP: 値段が何も出ず、いくらの物か分からなかった（2026-12-26）。"""
+        answer = json.loads(fixture("henrik_featured.json"))
+        answer["data"][0]["items"][0]["discounted_price"] = 0
+        with mock.patch("helpers.fixture", return_value=json.dumps(answer).encode()):
+            bundles = self.app.config["VAL_HENRIK"].featured()
+        self.assertEqual((bundles[0]["items"][0]["price"], bundles[0]["items"][0]["base"]), (0, 1775))
+        text = self.page("/shop", environ_base=VISITOR)
+        self.assertIn("<s>1,775</s> <strong>0</strong>", text)
+        self.assertNotIn("1 つずつは買えない", text)
+
+    def test_a_bundle_sold_only_as_a_whole(self):
+        answer = json.loads(fixture("henrik_featured.json"))
+        answer["data"][0]["whole_sale_only"] = True
+        with mock.patch("helpers.fixture", return_value=json.dumps(answer).encode()):
+            self.app.config["VAL_HENRIK"].featured()
+        text = self.page("/shop", environ_base=VISITOR)
+        self.assertIn("1 つずつは買えないバンドルです。", text)
+        self.assertNotIn("取り消し線は 1 つずつ", text)
 
     def test_owner_before_linking(self):
         text = self.page("/shop")

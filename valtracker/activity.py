@@ -36,7 +36,7 @@ from datetime import datetime
 from operator import itemgetter
 from pathlib import Path
 
-from valtracker import pdmatch, stats
+from valtracker import pdmatch, spread, stats
 from valtracker.henrik import slim_match
 from valtracker.riot import RiotError
 from valtracker.util import as_dict, as_list, to_int
@@ -72,8 +72,11 @@ LINES_ENOUGH = 200
 STICK_POINTS = 1001
 #: 物差しとランク分布を持つ秒数: 14 日分の並びは半日では動かないが、作り直すと成績の表をまるごと読む
 STICK_SECONDS = 12 * 3600
-#: ランク分布（とその中のプレイヤーの位置）を出すのにリージョンで必要なコンペティティブの成績数。
+#: ランク分布（とその中のプレイヤーの位置）を出すのにリージョンで必要な、コンペティティブで会った人の数。
 RANKS_ENOUGH = 100
+#: ランク分布: リージョンごとの試合はまだ少ないので、ほかのリージョンの試合もこの人数分（300 試合ほど）まで足して見る。
+#: 足してもこれに届かないうちは出さない（上と下の比が、数試合の偶然で決まってしまう）
+BORROWED = 2500
 #: コレクター: 次のプレイヤーまでの秒数（0: 止める）と、選べる最近のプレイヤーの数。
 COLLECT_SECONDS = 240
 #: 1 回でゲーム自身の記録から読むプレイヤー 1 人の試合数（Collector._riot）: 数分ごとに数回の呼び出し。
@@ -150,10 +153,31 @@ def _teams(match: dict) -> dict[str, bool]:
     }
 
 
+#: Riot のサーバーの一覧（サポートの「Server Select」、2026-06）: リージョン -> サーバー（HenrikDev の ``cluster``）。
+#: 北米・中南米・ブラジルの試合を HenrikDev は全部 "na" と書く（Riot のデータベースが 1 つ）ので、2 つのページが
+#: いつも空だった（2026-12-26）。一覧に無いサーバーの試合は HenrikDev の言うとおりに数える。
+SERVERS = {
+    "ap": ("Hong Kong", "Tokyo", "Singapore", "Sydney", "Mumbai", "Manila"),
+    "kr": ("Seoul",),
+    "eu": ("Frankfurt", "Paris", "Stockholm", "Istanbul", "London", "Warsaw", "Madrid", "Bahrain", "Cape Town"),
+    "na": (
+        "US West (Oregon)",
+        "US West (N. California)",
+        "US East (N. Virginia)",
+        "US Central (Texas)",
+        "US Central (Illinois)",
+        "US Central (Georgia)",
+    ),
+    "latam": ("Santiago", "Mexico City", "Miami"),
+    "br": ("Sao Paulo",),
+}
+HOMES = {name: region for region, names in SERVERS.items() for name in names}
+
+
 def _facts(match: dict) -> dict | None:
     """（小さくした）試合から行に残すもの: 開始かサーバーの無いものは None。"""
     metadata = as_dict(match.get("metadata"))
-    queue = as_dict(metadata.get("queue"))
+    cluster = str(metadata.get("cluster") or "")
     started = _unix(metadata.get("started_at"))
     match_id = str(metadata.get("match_id") or "")
     if not started or not match_id:
@@ -161,13 +185,29 @@ def _facts(match: dict) -> dict | None:
     tiers = [tier for player in match.get("players") or [] if isinstance(player, dict) and (tier := _tier(player)) > 2]
     return {
         "id": match_id,
-        "region": str(metadata.get("region") or "").lower(),
-        "cluster": str(metadata.get("cluster") or ""),
-        "queue": str(queue.get("id") or "").lower(),
+        "region": HOMES.get(cluster) or str(metadata.get("region") or "").lower(),
+        "cluster": cluster,
+        "queue": stats.queue_id(metadata),
         "started": started,
         "length": to_int(metadata.get("game_length_in_ms")) // 1000,
         "tier": round(sum(tiers) / len(tiers)) if tiers else 0,
     }
+
+
+def _met(match: dict, facts: dict, puuid: str) -> list[tuple]:
+    """コンペティティブの試合で、読むきっかけになった人（``puuid``）のランクと、ほかの 9 人それぞれのランク:
+    ``(region, 日, きっかけの人のランク, 相手のランク)``。ランク分布（spread.py）のもと。だれかは残さない。"""
+    if not puuid or facts["queue"] != "competitive":
+        return []
+    tiers = {
+        str(player.get("puuid") or slot): _tier(player)
+        for slot, player in enumerate(as_list(match.get("players")))
+        if isinstance(player, dict)
+    }
+    via = tiers.pop(puuid, 0)
+    if via <= 2:  # 一覧にいない、ランク未決定
+        return []
+    return [(facts["region"], facts["started"] // 86400, via, tier) for tier in tiers.values() if tier > 2]
 
 
 def _match_id(match: dict) -> str:
@@ -282,7 +322,7 @@ def _shaped(kind: str, answer):
         return None
     if kind == "ranks":
         tiers = as_dict(answer.get("tiers"))
-        return {"lines": int(answer.get("lines") or 0), "tiers": {int(tier): int(n) for tier, n in tiers.items()}}
+        return {"lines": int(answer.get("lines") or 0), "tiers": {int(tier): float(n) for tier, n in tiers.items()}}
     wanted = {
         "agents": ("matches", "agents", "maps"),
         "servers": ("servers", "waits", "lengths", "matches"),
@@ -422,10 +462,29 @@ class Activity:
                 CREATE TABLE IF NOT EXISTS comp_days (
                     queue TEXT, day INTEGER, map TEXT, comp TEXT, games INTEGER, wins INTEGER,
                     PRIMARY KEY (queue, day, map, comp));
+                CREATE TABLE IF NOT EXISTS met_days (
+                    region TEXT, day INTEGER, via INTEGER, tier INTEGER, lines INTEGER,
+                    PRIMARY KEY (region, day, via, tier));
                 CREATE TABLE IF NOT EXISTS facts (key TEXT PRIMARY KEY, value INTEGER);
                 """
             )
+            if not self._db.execute("SELECT 1 FROM facts WHERE key = 'homes'").fetchone():
+                self._rehome(self._db)
         return self._db
+
+    @staticmethod
+    def _rehome(db: sqlite3.Connection) -> None:
+        """SERVERS ができる前に残した行のリージョンを、サーバーで付け直す（1 度だけ）。"""
+        db.executemany(
+            "UPDATE matches SET region = ? WHERE cluster = ? AND region != ?",
+            [(region, name, region) for name, region in HOMES.items()],
+        )
+        db.execute(
+            "UPDATE gaps SET region = (SELECT region FROM matches WHERE id = gaps.after)"
+            " WHERE after IN (SELECT id FROM matches)"
+        )
+        db.execute("INSERT OR REPLACE INTO facts VALUES ('homes', 1)")
+        db.commit()
 
     # -- 見たもの ---------------------------------------------------------------------------------------
 
@@ -487,13 +546,21 @@ class Activity:
         picks = [row for match in matches for row in _picks(match)]
         lines = [row for match in matches for row in _lines(match)]
         sides = [found for match in matches for found in [_sides(match)] if found]
+        met = {found["id"]: _met(match, found, puuid) for match in matches for found in [_facts(match)] if found}
         rows = [(f["id"], f["region"], f["cluster"], f["queue"], f["started"], f["length"], f["tier"]) for f in facts]
         try:
             with self._lock:
                 db = self._connect()
-                before = db.total_changes
-                db.executemany("INSERT OR IGNORE INTO matches VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
-                new = db.total_changes - before
+                new, meetings = 0, Counter()
+                for row in rows:  # 同じ試合を別の人からまた見つけても、数えるのは 1 度だけ
+                    if db.execute("INSERT OR IGNORE INTO matches VALUES (?, ?, ?, ?, ?, ?, ?)", row).rowcount:
+                        new += 1
+                        meetings.update(met[row[0]])
+                db.executemany(
+                    "INSERT INTO met_days VALUES (?, ?, ?, ?, ?) ON CONFLICT (region, day, via, tier)"
+                    " DO UPDATE SET lines = lines + excluded.lines",
+                    [(*key, count) for key, count in meetings.items()],
+                )
                 db.executemany("INSERT OR IGNORE INTO gaps VALUES (?, ?, ?, ?, ?, ?, ?)", gaps)
                 fresh = []
                 for row in picks:
@@ -654,7 +721,7 @@ class Activity:
         db.execute("DELETE FROM picks WHERE started < ?", (oldest,))
         db.execute("DELETE FROM lines WHERE started < ?", (oldest,))
         db.execute("DELETE FROM sides WHERE started < ?", (oldest,))
-        for table in ("pick_days", "game_days", "comp_days"):
+        for table in ("pick_days", "game_days", "comp_days", "met_days"):
             db.execute(f"DELETE FROM {table} WHERE day < ?", (oldest // 86400,))
 
     # -- ページに出すもの -------------------------------------------------------------------------------
@@ -814,8 +881,9 @@ class Activity:
         }
         grouped: dict[tuple[str, str], list[int]] = {}
         for queue, tier, seconds in self._select(
-            "SELECT queue, tier, seconds FROM gaps WHERE region = ? AND at >= ?", (region, since)
+            "SELECT queue, tier, seconds FROM gaps WHERE region = ? AND at >= ? AND queue != ''", (region, since)
         ):
+            queue = stats.SAME_QUEUES.get(queue, queue)
             grouped.setdefault((queue, ""), []).append(seconds)
             if queue == "competitive" and band(tier):
                 grouped.setdefault((queue, band(tier)), []).append(seconds)
@@ -826,9 +894,10 @@ class Activity:
         ]
         by_queue: dict[str, list[int]] = {}
         for queue, length in self._select(
-            "SELECT queue, length FROM matches WHERE region = ? AND +started >= ? AND length > 0", (region, since)
+            "SELECT queue, length FROM matches WHERE region = ? AND +started >= ? AND length > 0 AND queue != ''",
+            (region, since),
         ):
-            by_queue.setdefault(queue, []).append(length)
+            by_queue.setdefault(stats.SAME_QUEUES.get(queue, queue), []).append(length)
         return {
             "clusters": shaped,
             "lengths": sorted(
@@ -1047,25 +1116,31 @@ class Activity:
         return found
 
     def ranks(self, region: str) -> dict:
-        """リージョンの直近 WINDOW_DAYS 日のコンペティティブの成績（1 試合 1 人 1 件）
-        が各ランクに何件あるか: ``{"lines", "tiers": {tier: 件数}}``。
-        多く遊ぶ人ほど多く数えられる（見分けるためのプレイヤーを残さない）。"""
+        """リージョンのコンペティティブのランク分布: ``{"lines": もとにした人数（1 試合 1 人 1 件、直近 WINDOW_DAYS 日）,
+        "tiers": {tier: そのうちの人数}}``。読んだ試合の偏りを除いた推定（spread.py）なので、tiers は小数になる。
+        多く遊ぶ人ほど多く数えられる（見分けるためのプレイヤーを残さない）。まだ出せなければ 0 と {}。"""
         shared = self._ask("ranks", {"region": region})
         if shared is not None:
             return shared
         return self._summarize(("ranks",), self._read_ranks, STICK_SECONDS).get(region) or {"lines": 0, "tiers": {}}
 
     def _read_ranks(self) -> dict:
-        """全リージョンの ranks（リージョンごとに読んでも、成績の表をまるごと読むのは同じ）。"""
-        found: dict[str, dict] = {}
-        for region, tier, count in self._select(
-            "SELECT matches.region, lines.tier, COUNT(*) FROM lines JOIN matches ON matches.id = lines.match"
-            " WHERE lines.queue = 'competitive' AND +lines.started >= ? AND lines.tier > 2 GROUP BY 1, 2",
-            (int(self.clock() - WINDOW_DAYS * 86400),),
+        """全リージョンの ranks。リージョンの試合が少ないうちは、ほかのリージョンの試合も BORROWED 人分まで足して見る。"""
+        met: dict[str, Counter] = {}
+        for region, via, tier, lines in self._select(
+            "SELECT region, via, tier, SUM(lines) FROM met_days WHERE day >= ? GROUP BY region, via, tier",
+            (int(self.clock()) // 86400 - WINDOW_DAYS,),
         ):
-            counted = found.setdefault(region, {"lines": 0, "tiers": {}})
-            counted["lines"] += count
-            counted["tiers"][int(tier)] = count
+            met.setdefault(region, Counter())[via, tier] = lines
+        every: Counter = sum(met.values(), Counter())
+        found = {}
+        for region, own in met.items():
+            others = every - own
+            weight = min(1.0, BORROWED / others.total()) if others else 0.0
+            if own.total() + weight * others.total() < BORROWED:
+                continue
+            shares = spread.shares({pair: own[pair] + weight * others[pair] for pair in every})
+            found[region] = {"lines": own.total(), "tiers": {tier: own.total() * part for tier, part in shares.items()}}
         return found
 
     def yardstick(self, tier: int) -> tuple[dict, int, str]:

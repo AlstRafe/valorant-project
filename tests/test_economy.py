@@ -68,12 +68,12 @@ class EconomyPageTest(unittest.TestCase):
         return answer.headers["Location"]
 
     def test_adding_rounds(self):
-        self.assertEqual(self.go("side=defend&add=L"), "/economy?side=defend&r=L#next")
-        self.assertEqual(self.go("side=attack&r=L&add=W&planted=1"), "/economy?side=attack&r=LW&p=01#next")
-        self.assertEqual(self.go("side=attack&r=LW&p=01&undo=1"), "/economy?side=attack&r=L#next")
-        self.assertEqual(self.go("side=attack&r=L&undo=1"), "/economy?side=attack#next")
+        self.assertEqual(self.go("side=defend&add=L"), "/economy?side=defend&r=L#eco-title")
+        self.assertEqual(self.go("side=attack&r=L&add=W&planted=1"), "/economy?side=attack&r=LW&p=01#eco-title")
+        self.assertEqual(self.go("side=attack&r=LW&p=01&undo=1"), "/economy?side=attack&r=L#eco-title")
+        self.assertEqual(self.go("side=attack&r=L&undo=1"), "/economy?side=attack#eco-title")
         self.assertEqual(
-            self.go("side=attack&r=" + "W" * 13 + "&add=W"), "/economy?side=attack&r=" + "W" * 13 + "#next"
+            self.go("side=attack&r=" + "W" * 13 + "&add=W"), "/economy?side=attack&r=" + "W" * 13 + "#eco-title"
         )
 
     def test_the_page(self):

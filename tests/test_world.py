@@ -4,6 +4,7 @@ import json
 import os
 import re
 import unittest
+from datetime import UTC, datetime
 from unittest import mock
 
 from flask import g
@@ -335,7 +336,7 @@ class WorldTest(unittest.TestCase):
         self.assertNotIn('data-team="TBD"', text)
         self.assertLess(text.index("北アメリカ"), text.index("Team Heretics"), "by time")
         self.assertEqual(self.fetch.henrik_calls(), [], "no HenrikDev call for the schedule")
-        self.assertTrue(any(url == "https://valorantesports.com/ja-JP/schedule" for url, _ in self.fetch.asked))
+        self.assertTrue(any(url == "https://valorantesports.com/ja-JP/matches" for url, _ in self.fetch.asked))
         self.assertIn("Team Heretics", self.page("/esports?league=europe"))
         self.assertNotIn("Team Heretics", self.page("/esports?league=north_america"))
         asked = len(self.fetch.asked)
@@ -377,10 +378,68 @@ class WorldTest(unittest.TestCase):
         self.client.set_cookie("lang", "zh-TW")
         with mock.patch.object(FakeFetch, "__call__", answer):
             self.assertIn("Team Heretics", self.page("/esports"))
-        self.assertTrue(any(url == "https://valorantesports.com/en-US/schedule" for url, _ in self.fetch.asked))
+        self.assertTrue(any(url == "https://valorantesports.com/en-US/matches" for url, _ in self.fetch.asked))
 
-    def test_esports_results_say_where_they_are_when_henrikdev_has_none(self):
+    def test_esports_results_from_riots_own_site(self):
+        """「結果」は HenrikDev だけに聞いていて、答えの無い日が続くと行き止まりだった（2026-12-26）。"""
         self.fetch.esports_page = True
+        text = self.page("/esports?show=results")
+        self.assertEqual(self.fetch.henrik_calls(), [])
+        self.assertTrue(
+            any(url == "https://valorantesports.com/ja-JP/matches?tab=results" for url, _ in self.fetch.asked)
+        )
+        self.assertEqual(text.count('<li class="game completed">'), 4)
+        self.assertLess(text.index("QT DIG ∞"), text.index("SCARZ"), "the newest first")
+        self.assertIn("日本予選プレイオフ · Finals", text)
+        self.assertRegex(
+            text, r'<div class="team-row won" data-team="QT DIG ∞">[\s\S]*?<strong class="wins">3</strong>'
+        )
+        self.assertIn('href="https://www.youtube.com/watch?v=klLTkpO52Bw&amp;t=8956s"', text, "from the first map on")
+        self.assertIn(
+            'href="https://www.youtube.com/watch?v=Cr5CNThfw6A&amp;t=2832s"', text, "no Japanese one: English"
+        )
+        self.assertIn('<small lang="en-SG">English (Singapore)</small>', text)
+        self.assertIn('href="https://www.twitch.tv/videos/2951042291?t=3523s"', text)
+        self.assertNotIn('<small lang="ja-JP">', text, "the visitor's own language needs no name")
+        self.assertIn("Eternal Fire", self.page("/esports?show=results&league=turkiye"))
+        self.assertNotIn("SCARZ", self.page("/esports?show=results&league=turkiye"))
+
+    def test_esports_a_match_that_is_being_played(self):
+        """Riot の予定からは始まると消え、終わるまで結果にも出ない: その間は「試合中」（点数は分からない）。"""
+        riot = self.app.config["VAL_RIOT_WEB"]
+        now = datetime(2026, 11, 26, 15, tzinfo=UTC).timestamp()
+        riot.clock = lambda: now
+        self.fetch.esports_page = True
+        before = riot.esports("ja")
+        game = next(item for item in before if item["teams"][0]["name"] == "Team Heretics")
+        self.assertEqual(game["state"], "unstarted")
+        now = datetime.fromisoformat(game["at"]).timestamp() + 1800
+        rest = [item for item in before if item["id"] != game["id"]]
+        riot.cache.put(("esports", "ja-JP"), rest, 900)
+        old = {"id": "1", "at": "2026-11-01T00:00:00Z", "state": "completed"}
+        riot.cache.put(("results", "ja-JP"), [old], 900)
+        found = [item for item in riot.esports("ja", ask=False) if item["state"] == "inProgress"]
+        self.assertEqual([item["id"] for item in found], [game["id"]])
+        text = self.page("/esports")
+        self.assertIn('<span class="live">試合中</span>', text)
+        self.assertIn("1 試合中", text)
+        self.assertNotIn('class="wins"', text, "the score is not known")
+        # 終わった: 結果に出た
+        riot.cache.put(("results", "ja-JP"), [old, game | {"state": "completed"}], 900)
+        self.assertEqual({item["state"] for item in riot.esports("ja")}, {"unstarted"})
+        # 結果の一覧がもっと新しい試合だけになった: この試合はとっくに終わっている
+        riot.cache.put(("results", "ja-JP"), [old | {"at": "2026-12-01T00:00:00Z"}], 900)
+        self.assertEqual({item["state"] for item in riot.esports("ja")}, {"unstarted"})
+        # 結果が手元に無ければ、聞かずには何も言わない
+        riot.cache.drop(("results", "ja-JP"))
+        asked = len(self.fetch.asked)
+        self.assertEqual({item["state"] for item in riot.esports("ja", ask=False)}, {"unstarted"})
+        self.assertEqual(len(self.fetch.asked), asked)
+
+    def test_esports_results_say_where_they_are_when_nobody_has_them(self):
+        self.fetch.esports_page = True
+        self.app.config["VAL_RIOT_WEB"].cache.put(("failed", ("results", "ja-JP")), "HTTP 404", 60)
+        self.app.config["VAL_RIOT_WEB"].cache.put(("failed", ("results", "en-US")), "HTTP 404", 60)
         self.failing("/v1/esports/schedule", status=500)
         text = self.page("/esports?show=results")
         self.assertNotIn('class="problem"', text, "the schedule still works: no error")

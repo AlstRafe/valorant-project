@@ -71,16 +71,18 @@ QUEUES = {
     "custom": "カスタム",
     "newmap": "新マップ",
     "snowball": "スノーボールファイト",
-    "skirmish_1v1": "スカーミッシュ",
-    "skirmish_2v2": "スカーミッシュ",
+    "skirmish1v1": "スカーミッシュ",
+    "skirmish2v2": "スカーミッシュ",
 }
-#: サーバー（HenrikDev の ``cluster``、ゲームの英語名）-> 日本語の都市名（訳す）。ほかは HenrikDev の名前のまま出す。
+#: サーバー（HenrikDev の ``cluster``、ゲームの英語名）-> 日本語の都市名（訳す）。アメリカのものは "US West (Oregon)" の
+#: かっこの中。ほかは HenrikDev の名前のまま出す。
 CLUSTERS = {
     "Tokyo": "東京",
     "Hong Kong": "香港",
     "Singapore": "シンガポール",
     "Sydney": "シドニー",
     "Mumbai": "ムンバイ",
+    "Manila": "マニラ",
     "Seoul": "ソウル",
     "Frankfurt": "フランクフルト",
     "London": "ロンドン",
@@ -91,6 +93,7 @@ CLUSTERS = {
     "Istanbul": "イスタンブール",
     "Bahrain": "バーレーン",
     "Tel Aviv": "テルアビブ",
+    "Cape Town": "ケープタウン",
     "N. Virginia": "バージニア北部",
     "Oregon": "オレゴン",
     "N. California": "北カリフォルニア",
@@ -100,6 +103,7 @@ CLUSTERS = {
     "Mexico City": "メキシコシティ",
     "Miami": "マイアミ",
     "Santiago": "サンティアゴ",
+    "Sao Paulo": "サンパウロ",
     "São Paulo": "サンパウロ",
 }
 #: プレイヤーの試合の上の絞り込み（ゲームの順。"" は全モード、名前は QUEUES のもの）。
@@ -172,7 +176,8 @@ def failure_info(kind: str) -> tuple[int, str, bool]:
 def cluster(name) -> str:
     """訪問者の言語でのサーバー名。"""
     name = str(name or "")
-    return tr(CLUSTERS[name]) if name in CLUSTERS else name
+    city = re.sub(r"^US \w+ \((.+)\)$", r"\1", name)
+    return tr(CLUSTERS[city]) if city in CLUSTERS else name
 
 
 #: Riot ID の代わりに検索に貼られたプロフィールのアドレス: tracker.gg のものと、このサイトのもの。
@@ -209,24 +214,18 @@ def act_left() -> str | None:
 
 
 def queue_name(key: str) -> str:
-    """キュー ID の訪問者の言語での名前（知らないものは ID のまま）。"""
-    key = key.lower()
-    return tr(QUEUES[key]) if key in QUEUES else key
-
-
-def _queue_id(metadata: dict) -> str:
-    """試合のキュー ID。カスタムゲームは HenrikDev では ID が空で名前だけ "Custom Game" のことがある。"""
-    queue = as_dict(metadata.get("queue"))
-    key = str(queue.get("id") or "").lower()
-    if not key and "custom" in str(queue.get("name") or "").lower():
-        return "custom"
-    return key
+    """キュー ID の訪問者の言語での名前。QUEUES に無いもの（期間限定の新しいモード）はゲームでの名前、
+    それも分からなければ ID のまま。"""
+    key = stats.queue_key(key)
+    if key in QUEUES:
+        return tr(QUEUES[key])
+    return (current_app.config["VAL_CONTENT"].queues(g.lang).get(key) if key else "") or key
 
 
 def _queue(metadata: dict) -> str:
-    queue = as_dict(metadata.get("queue"))
-    key = _queue_id(metadata)
-    return tr(QUEUES[key]) if key in QUEUES else str(queue.get("name") or key or "")
+    key = stats.queue_id(metadata)
+    name = queue_name(key)
+    return name if name != key else str(as_dict(metadata.get("queue")).get("name") or key)
 
 
 def rank_info(tier: dict | None, old: bool = False) -> dict:
@@ -373,15 +372,13 @@ def match_row(match: dict, player: dict, rr_changes: dict) -> dict:
         "weapon_names": (match.get("digest") or {}).get("weapons") or {},
         "lobby": stats.lobby(match, player, rounds) if result["rounds"] else None,
         "mates": stats.mates(match, player),
-        # デスマッチ、スカーミッシュなどは平均をゆがめる: まとめは通常の試合で数える。
-        # カスタムゲーム（練習・射撃場）も勝敗を数えない
-        "standard": str((metadata.get("queue") or {}).get("mode_type") or "Standard") == "Standard"
-        and _queue_id(metadata) != "custom",
-        "queue_id": _queue_id(metadata),
+        "standard": stats.kind(match) == "rounds"
+        and stats.normal(stats.queue_id(metadata), as_dict(metadata.get("queue")).get("mode_type")),
+        "queue_id": stats.queue_id(metadata),
         "tier": _tier_number(player.get("tier")),
         # 分析ページ（analysis.py）: アビリティの使用回数と、購入ごとのラウンド
         "casts": insights.casts(player),
-        "buys": insights.buys(match, player, rounds_module.HALF.get(_queue_id(metadata), 0))
+        "buys": insights.buys(match, player, rounds_module.HALF.get(stats.queue_id(metadata), 0))
         if result["rounds"]
         else {},
     }
@@ -1110,7 +1107,7 @@ def _thin_row(line: dict, region: str, rr_changes: dict) -> dict:
         moment = datetime.fromisoformat(str(line.get("started") or "")).astimezone(stats.JST)
     except ValueError:
         moment = None
-    queue_id = str(line.get("queue") or "")
+    queue_id = stats.queue_key(line.get("queue"))
     rounds = 0 if queue_id in stats.KINDS else int(line.get("rounds") or 0)
     player = {
         "stats": {
@@ -1157,7 +1154,7 @@ def _thin_row(line: dict, region: str, rr_changes: dict) -> dict:
         "weapon_names": {},
         "lobby": None,
         "mates": [],
-        "standard": queue_id not in MODE_TYPES,
+        "standard": stats.normal(queue_id, MODE_TYPES.get(queue_id)),
         "queue_id": queue_id,
         "tier": int(line.get("tier") or 0),
         "thin": True,
@@ -1393,7 +1390,7 @@ def _match_page(found: dict, me: str) -> dict:
         for number, player in enumerate(everyone)
     ]
 
-    queue_id = str((metadata.get("queue") or {}).get("id") or "").lower()
+    queue_id = stats.queue_id(metadata)
     for person in people:
         person["score"] = match_score(person["line"], rounds, queue_id, person["tier"], person["won"])
 

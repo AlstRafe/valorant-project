@@ -14,7 +14,7 @@ from unittest import mock
 from helpers import fixture, make_app
 
 from valtracker import queues
-from valtracker.activity import ENOUGH, FEW, Activity, Collector
+from valtracker.activity import ENOUGH, FEW, REGIONS, Activity, Collector
 
 VISITOR = {"homepage.visitor": True}
 #: 2026-11-04 12:00 UTC（日本時間 21:00）
@@ -121,6 +121,62 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(self.activity.servers("eu", 0)["servers"], [])
         # 1 試合では傾向にならない: 混む・空く時間は出さない
         self.assertEqual((hong_kong["level"], hong_kong["peak"], hong_kong["quiet"]), ("few", None, None))
+
+    def test_a_match_counts_where_its_server_is(self):
+        """HenrikDev は中南米とブラジルの試合も "na" と書く: その 2 つのページはいつも空で、アジア太平洋の一覧には
+        アメリカのサーバーが 1 試合だけで並んでいた（2026-12-26）。"""
+
+        def there(number, cluster, region="na"):
+            game = match(number, NOON - number * 3600, cluster=cluster)
+            game["metadata"]["region"] = region
+            return game
+
+        self.activity.seen(
+            [
+                there(1, "Santiago"),
+                there(2, "Sao Paulo"),
+                there(3, "US West (Oregon)"),
+                there(4, "US Central (Georgia)", "ap"),
+                there(5, "Tokyo", "ap"),
+                there(6, "Atlantis", "ap"),
+            ]
+        )
+        found = {region: {item["name"] for item in self.activity.servers(region)["servers"]} for region in REGIONS}
+        self.assertEqual(
+            found,
+            {
+                "ap": {"Tokyo", "Atlantis"},
+                "kr": set(),
+                "eu": set(),
+                "na": {"US West (Oregon)", "US Central (Georgia)"},
+                "latam": {"Santiago"},
+                "br": {"Sao Paulo"},
+            },
+        )
+
+    def test_rows_from_before_the_list_of_servers(self):
+        first = [match(1, NOON, cluster="Santiago"), match(2, NOON + 1800 + 240, cluster="Santiago")]
+        self.activity.seen(first, "me")
+        db = self.activity._connect()
+        db.execute("UPDATE matches SET region = 'na'")
+        db.execute("UPDATE gaps SET region = 'na'")
+        db.execute("DELETE FROM facts WHERE key = 'homes'")
+        db.commit()
+        self.activity.close()
+        later = Activity(self.activity.path.parent, clock=lambda: self.now)
+        self.addCleanup(later.close)
+        db = later._connect()
+        for table in ("matches", "gaps"):
+            self.assertEqual(db.execute(f"SELECT DISTINCT region FROM {table}").fetchall(), [("latam",)], table)
+
+    def test_modes_without_a_name_and_with_two(self):
+        """名前の分からないモードの行は出さない。HenrikDev の 2 つの書き方は 1 つのモードに。"""
+        listed = [match(i, NOON - i * 3600, "") for i in range(FEW)]
+        listed += [match(50 + i, NOON - i * 3600, "skirmish_2v2") for i in range(FEW - 1)]
+        listed += [match(70, NOON - 90, "skirmish2v2")]
+        self.activity.seen(listed)
+        lengths = self.activity.servers("ap")["lengths"]
+        self.assertEqual([(item["queue"], item["samples"]) for item in lengths], [("skirmish2v2", FEW)])
 
     def test_busy_at_its_usual_hour(self):
         self.now = NOON + 600
@@ -287,6 +343,15 @@ class QueuesTest(unittest.TestCase):
         self.assertNotIn(0, rules["ceilings"])
         self.assertEqual((rules["high_tier"], rules["high_size"], rules["bypass"]), (24, 3, True))
 
+    def test_one_premier(self):
+        """プレミアは試合の種類ごとに別のキューで来る: 1 つのモードとして、マップは合わせて出す。"""
+        kinds = {"premier-seasonmatch": ["Ascent:1"], "premier-tournament": ["Ascent:1", "Duality:1"]}
+        five = {"Enabled": True, "MinPartySize": 5, "MaxPartySize": 5}
+        config = {"Queues": [five | {"QueueID": key, "MapWeights": maps} for key, maps in kinds.items()]}
+        found = queues.settings(config, {})["queues"]
+        self.assertEqual([(queue["id"], queue["party"]) for queue in found], [("premier", (5, 5))])
+        self.assertEqual([item["name"] for item in found[0]["maps"]], ["Ascent", "Duality"])
+
     def test_check(self):
         rules = queues.settings(CONFIG, {})["competitive"]
         self.assertEqual(queues.check([14, 16], rules)["why"], "gap_ok")
@@ -354,7 +419,8 @@ class PagesTest(unittest.TestCase):
         self.page("/p/Player/JP1?full=1")  # プレイヤーページはその人の試合を残す
         text = self.page("/servers?region=ap")
         self.assertIn("東京", text)
-        self.assertIn('class="hours"', text)
+        self.assertNotIn('class="hours"', text, "two matches make no chart")
+        self.assertNotIn("現在の時間帯: ", text)
         self.assertIn("日本時間", text)
         self.assertIn("データ不足", text, "a few matches: no busy hours yet")
         self.assertNotIn("いちばん混む", text)

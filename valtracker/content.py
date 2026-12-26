@@ -26,6 +26,8 @@ MEDIA = "https://media.valorant-api.com/"
 VIDEOS = ("https://valorant.dyn.riotcdn.net/", MEDIA)
 #: ゲームが自分の文に色を付ける印（アビリティの "<whitebold>…</>"、"<debuffred>…</>"）: ページでは意味が無い。
 MARKS = re.compile(r"</?[A-Za-z][A-Za-z0-9_]*>|</>")
+AFTER_STOP = re.compile(r"(?<=[。！？]) +")
+NEXT_TO_LATIN = re.compile(r"(?<=[A-Za-z0-9%])(?=[ぁ-ゖァ-ヺ一-鿿])|(?<=[ぁ-ゖァ-ヺー一-鿿])(?=[A-Za-z0-9])")
 
 
 #: エピソード 5（2022 年 6 月 22 日）でダイヤモンドとイモータルの間にアセンダントが入った:
@@ -39,8 +41,10 @@ def todays_tier(tier: int, old: bool) -> int:
 
 
 def plain(text) -> str:
-    """ゲームの文（エージェントやアビリティの説明）からゲームの印を除いたもの。"""
-    return MARKS.sub("", str(text or ""))
+    """ゲームの文（エージェントやアビリティの説明）からゲームの印を除いたもの。日本語と中国語は、句点のあとの空白を取り、
+    英字との間をサイトのほかの文と同じく空ける（「KAY/Oがダウン状態になる」）。"""
+    said = AFTER_STOP.sub("", MARKS.sub("", str(text or "")))
+    return NEXT_TO_LATIN.sub(" ", said)
 
 
 KINDS = {
@@ -66,6 +70,8 @@ KINDS = {
     "bundles": "/bundles?language={lang}",
     # エピソードとアクト、それぞれの終わり
     "seasons": "/seasons?language={lang}",
+    # モードの名前（キュー ID で引く）: 期間限定のモードは数か月ごとに増える
+    "queues": "/gamemodes/queues?language={lang}",
     # Riot 自身のサーバーに伝える必要があるゲームのバージョン（riot.py）
     "version": "/version",
 }
@@ -297,6 +303,14 @@ class Content:
         """エピソード 5 より前のアクト（uuid）: ランクの番号にアセンダントが無い（todays_tier）。"""
         return frozenset(act["uuid"] for act in self.acts(lang) if act["starts"] < ASCENDANT_SINCE)
 
+    def queues(self, lang: str) -> dict:
+        """キュー ID -> ゲームでのモードの名前（"abilitydraftarena" -> "ガントレット: グリッチ"）。"""
+        return {
+            str(item["queueId"]).lower(): str(item["displayName"])
+            for item in self._list("queues", lang)
+            if isinstance(item, dict) and item.get("queueId") and item.get("displayName")
+        }
+
     def weapons(self, lang: str) -> list:
         return [weapon for weapon in self._list("weapons", lang) if isinstance(weapon, dict)]
 
@@ -479,6 +493,7 @@ SLIM = {
     "currencies": lambda item: _keep(item, ("uuid", "displayName", "displayIcon")),
     "bundles": lambda item: _keep(item, ("uuid", "displayName", "displayIcon", "displayIcon2")),
     "themes": lambda item: _keep(item, ("uuid", "displayName")),
+    "queues": lambda item: _keep(item, ("uuid", "displayName", "queueId")),
     "seasons": lambda item: _keep(item, ("uuid", "displayName", "type", "startTime", "endTime", "parentUuid")),
 }
 

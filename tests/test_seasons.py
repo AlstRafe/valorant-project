@@ -101,6 +101,28 @@ class PageTest(unittest.TestCase):
             self.assertIn('role="alert"', self.page("/p/Tester/JP1/seasons", 503))
         self.page("/p/bad%23name/JP1/seasons", 404)
 
+    def test_a_player_without_competitive_matches_gets_what_they_play(self):
+        henrik_api = self.app.config["VAL_HENRIK"]
+        real, asked = henrik_api.stored, []
+
+        def stored(region, name, tag, mode="competitive"):
+            asked.append(mode)
+            return [] if mode == "competitive" else real(region, name, tag, mode)
+
+        listed = [{"metadata": {"queue": {"id": queue}}} for queue in ("unrated", "swiftplay", "unrated", "deathmatch")]
+        with (
+            mock.patch.object(henrik_api, "stored", side_effect=stored),
+            mock.patch.object(henrik_api, "matches", return_value=listed),
+        ):
+            text = self.page("/p/Tester/JP1/seasons")
+            self.assertEqual(asked, ["competitive", "unrated"])
+            self.assertIn("season-cards", text)
+            self.assertIn('href="/p/Tester/JP1/seasons?mode=unrated" aria-current="true"', text)
+            self.assertIn('href="/p/Tester/JP1/seasons?mode=competitive"', text, "Competitive can still be chosen")
+            chosen = self.page("/p/Tester/JP1/seasons?mode=competitive")
+            self.assertIn("このモードの試合データがありません", chosen, "chosen: as it is")
+            self.assertIn('href="/p/Tester/JP1/seasons?mode=unrated">アンレートの試合なら見られます</a>', chosen)
+
     def test_the_player_page_links_to_it(self):
         self.assertIn('href="/p/Tester/JP1/seasons"', self.page("/p/Tester/JP1?full=1"))
 

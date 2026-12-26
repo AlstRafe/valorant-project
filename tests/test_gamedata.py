@@ -11,7 +11,7 @@ from unittest import mock
 
 from helpers import make_app
 
-from valtracker import maps, weapons
+from valtracker import content, maps, weapons
 from valtracker.activity import COMPS_MIN, FEW, SUMMARY_SECONDS, WARM_REGIONS, Activity
 
 VISITOR = {"homepage.visitor": True}
@@ -82,6 +82,26 @@ class WeaponMathTest(unittest.TestCase):
         self.assertEqual(weapons.ttk(1, 9.75), 0, "the first shot is at once")
         self.assertIsNone(weapons.ttk(0, 9.75))
         self.assertIsNone(weapons.ttk(3, 0))
+
+    def test_damage_is_the_games_own_number(self):
+        """ゲームのストアは端数を切り捨てて出す（シェリフ 159 / 55 / 46）。ファイルの値は 159.5 / 55 / 46.75。"""
+        sheriff = {"fireRate": 4, "ranges": [[0, 30, 159.5, 55, 46.75], [30, 50, 145.00001, 50, 42.499996]]}
+        bands = weapons._bands({"stats": sheriff})
+        self.assertEqual(bands[0]["damage"], {"head": "159", "body": "55", "leg": "46"})
+        self.assertEqual(bands[1]["damage"], {"head": "145", "body": "50", "leg": "42"})
+        self.assertEqual(weapons.damage_at({"stats": sheriff}, 10)["leg"], 46, "the comparison counts with it too")
+        self.assertEqual(weapons._shown(33.999996), 34, "a whole number that lost its last digits in the file")
+
+
+class GameWordsTest(unittest.TestCase):
+    def test_the_games_sentences_are_set_like_the_sites_own(self):
+        self.assertEqual(
+            content.plain("<b>放つ</b>。 状態では、KAY/Oがダウンする。"), "放つ。状態では、KAY/O がダウンする。"
+        )
+        self.assertEqual(content.plain("在3秒內。 KAY/O會"), "在 3 秒內。KAY/O 會")
+        self.assertEqual(content.plain("KAY/O. Fires 3 shots."), "KAY/O. Fires 3 shots.")
+        self.assertEqual(content.plain("케이/오가 3초 동안. 다음"), "케이/오가 3초 동안. 다음")
+        self.assertEqual(content.plain(None), "")
 
 
 class GameDataPagesTest(unittest.TestCase):

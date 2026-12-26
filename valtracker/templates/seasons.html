@@ -31,11 +31,11 @@
 </section>
 {% if not problem %}
 <nav class="modes" aria-label="{{ t('モード') }}">
-{% for item in modes %}<a href="{{ url_for('seasons_page', name=name, tag=tag, mode=None if item.key == 'competitive' else item.key) }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.name }}</a>
+{% for item in modes %}<a href="{{ url_for('seasons_page', name=name, tag=tag, mode=None if item.key == 'competitive' and not chosen else item.key) }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.name }}</a>
 {% endfor %}</nav>
 <details class="more"><summary>{{ t('集計方法') }}</summary><p>{{ t('Riot は過去アクトの成績を公開していないため、HenrikDev（非公式 API）に残っている試合から集計しています。全試合ではありません（今回は {count} 試合）。', count=total.games if total else 0) }}</p></details>
 {% if not acts %}
-<p class="note">{{ t('このモードの試合データがありません。') }}</p>
+<p class="note">{{ t('このモードの試合データがありません。') }}{% if other %} <a href="{{ url_for('seasons_page', name=name, tag=tag, mode=other.key) }}">{{ t('{mode}の試合なら見られます', mode=other.name) }}</a>{% endif %}</p>
 {% else %}
 <ol class="season-cards">
 {% for act in acts %}{{ card(act, act.name) }}

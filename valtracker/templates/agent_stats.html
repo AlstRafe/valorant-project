@@ -29,9 +29,9 @@
 {% if not rows %}
 <p class="note">{{ t('集計できる試合がまだ足りません。') }}</p>
 {% else %}
-<nav class="modes" aria-label="{{ t('並び順') }}">
-<a href="{{ url_for('agent_stats', queue=queue if queue != 'competitive' else None, band=band or None, map=map or None) }}"{% if sort == 'pick' %} aria-current="true"{% endif %}>{{ t('ピック率順') }}</a>
-<a href="{{ url_for('agent_stats', queue=queue if queue != 'competitive' else None, band=band or None, map=map or None, sort='win') }}"{% if sort == 'win' %} aria-current="true"{% endif %}>{{ t('勝率順') }}</a>
+<nav class="modes" id="order" aria-label="{{ t('並び順') }}">
+<a href="{{ url_for('agent_stats', queue=queue if queue != 'competitive' else None, band=band or None, map=map or None, _anchor='order') }}"{% if sort == 'pick' %} aria-current="true"{% endif %}>{{ t('ピック率順') }}</a>
+<a href="{{ url_for('agent_stats', queue=queue if queue != 'competitive' else None, band=band or None, map=map or None, sort='win', _anchor='order') }}"{% if sort == 'win' %} aria-current="true"{% endif %}>{{ t('勝率順') }}</a>
 </nav>
 <div class="table-wrap"><table class="board plain agent-stats">
 <thead><tr><th scope="col">{{ t('エージェント', one=True) }}</th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>

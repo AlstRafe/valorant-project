@@ -287,7 +287,7 @@
 {% if summary.best and summary.best.kills %}<div><dt>{{ t('最多キル') }}</dt><dd>{% if summary.best.id %}<a href="{{ url_for('match', region=summary.best.region or region, match_id=summary.best.id, me=name ~ '#' ~ tag) }}">{{ summary.best.kills }}</a>{% else %}{{ summary.best.kills }}{% endif %}<small>{{ summary.best.kills }} / {{ summary.best.deaths }} / {{ summary.best.assists }}{% if summary.best.map %} · {{ summary.best.map }}{% endif %}</small></dd></div>{% endif %}
 {% if summary.econ is not none %}<div><dt>{{ t('経済効率') }}</dt><dd>{{ summary.econ }}</dd></div>{% endif %}
 {% if summary.plants is not none %}<div><dt>{{ t('設置 / 解除') }}</dt><dd>{{ '{:,}'.format(summary.plants) }} / {{ '{:,}'.format(summary.defuses) }}</dd></div>{% endif %}
-{% if summary.today %}<div><dt>{{ t('今日') }}</dt><dd>{{ t('{count} 試合', count=summary.today.games) }}<small>{% if summary.today.wins or summary.today.losses %}{{ t('{wins} 勝 {losses} 敗', wins=summary.today.wins, losses=summary.today.losses) }} · {% endif %}{% if summary.today.rr is not none %}<span class="{{ 'up' if summary.today.rr > 0 else ('down' if summary.today.rr < 0 else '') }}">{{ '%+d'|format(summary.today.rr) }} RR</span> · {% endif %}{% if summary.today.minutes >= 60 %}{{ t('{hours}時間{minutes}分', hours=summary.today.minutes // 60, minutes=summary.today.minutes % 60) }}{% else %}{{ t('{minutes}分', minutes=summary.today.minutes) }}{% endif %}</small></dd></div>{% endif %}
+{% if summary.today %}<div><dt>{{ t('今日') }}</dt><dd>{{ t('{count} 試合', count=summary.today.games) }}<small class="bits">{% if summary.today.wins or summary.today.losses %}<span>{{ t('{wins} 勝 {losses} 敗', wins=summary.today.wins, losses=summary.today.losses) }}</span>{% endif %}{% if summary.today.rr is not none %}<span class="{{ 'up' if summary.today.rr > 0 else ('down' if summary.today.rr < 0 else '') }}">{{ '%+d'|format(summary.today.rr) }} RR</span>{% endif %}<span>{% if summary.today.minutes >= 60 %}{{ t('{hours}時間{minutes}分', hours=summary.today.minutes // 60, minutes=summary.today.minutes % 60) }}{% else %}{{ t('{minutes}分', minutes=summary.today.minutes) }}{% endif %}</span></small></dd></div>{% endif %}
 {% if summary.minutes %}<div><dt>{{ t('プレイ時間') }}</dt><dd>{% if summary.minutes >= 60 %}{{ t('{hours}時間{minutes}分', hours='{:,}'.format(summary.minutes // 60), minutes=summary.minutes % 60) }}{% else %}{{ t('{minutes}分', minutes=summary.minutes) }}{% endif %}{% if summary.timed < summary.games %}<small>{{ t('{count} 試合分', count='{:,}'.format(summary.timed)) }}</small>{% endif %}</dd></div>{% endif %}
 </dl>
 {% set terms = ['kda', 'kad'] + (['hs'] if summary.hs is not none else []) + (['top'] if tops else []) + (['acs', 'kpr'] if summary.acs is not none else []) + (['adr'] if summary.adr is not none else []) + (['kast'] if summary.kast is not none else []) + (['dd'] if summary.dd is not none else []) + (['first'] if summary.fk is not none else []) + (['clutch', 'clutch_try'] if summary.clutches is not none else []) + (['multi'] if summary.multi else []) + (['flawless'] if summary.flawless is not none else []) + (['econ'] if summary.econ is not none else []) + (['rr'] if rank and rank.tier > 2 else []) + (['score'] if summary.score else []) %}
@@ -386,16 +386,6 @@
 </div>
 </section>
 {% endif %}
-{% if summary.maps %}
-<section class="by" aria-labelledby="map-title">
-<h2 id="map-title">{{ t('マップ別') }}</h2>
-<ul class="map-cards">
-{% for item in summary.maps %}
-<li>{% if item.image %}<img src="{{ media(item.image, 452) }}" alt="" width="452" height="128" loading="lazy">{% endif %}<div><strong>{{ item.name }}</strong><span class="{{ 'up' if item.win_rate > 50 else ('down' if item.win_rate < 50 else '') }}">{{ item.win_rate }}%</span><small>{{ t('{wins} 勝 {losses} 敗', wins=item.wins, losses=item.losses) }}{% if item.atk_rate is not none %} · {{ t('攻撃') }} {{ item.atk_rate }}%{% endif %}{% if item.def_rate is not none %} · {{ t('防衛') }} {{ item.def_rate }}%{% endif %}</small><small>K/D {{ '%.2f'|format(item.kd) }}{% if item.acs is not none %} · ACS {{ item.acs }}{% endif %}{% if item.adr is not none %} · ADR {{ item.adr }}{% endif %}</small>{% if item.agent %}<small class="map-agent">{% if item.agent.icon %}<img src="{{ media(item.agent.icon, 20) }}" alt="" width="20" height="20" loading="lazy">{% endif %}{{ t('得意: {agent}（{games} 試合 {rate}%）', agent=item.agent.name, games='{:,}'.format(item.agent.games), rate=item.agent.win_rate) }}</small>{% endif %}</div></li>
-{% endfor %}
-</ul>
-</section>
-{% endif %}
 {% if heat_maps %}
 {% from "_heat.html" import filters, figure, places with context %}
 <section class="heat" aria-labelledby="heat-title">
@@ -413,6 +403,20 @@
 {% endfor %}
 </section>
 {% endif %}
+{% endif %}
+</div>
+{% if summary and (summary.maps or summary.weapons or summary.habits or summary.mates) %}
+<div class="player-more">
+{% if summary.maps %}
+<section class="by" aria-labelledby="map-title">
+<h2 id="map-title">{{ t('マップ別') }}</h2>
+<ul class="map-cards">
+{% for item in summary.maps %}
+<li>{% if item.image %}<img src="{{ media(item.image, 452) }}" alt="" width="452" height="128" loading="lazy">{% endif %}<div><strong>{{ item.name }}</strong><span class="{{ 'up' if item.win_rate > 50 else ('down' if item.win_rate < 50 else '') }}">{{ item.win_rate }}%</span><small>{{ t('{wins} 勝 {losses} 敗', wins=item.wins, losses=item.losses) }}{% if item.atk_rate is not none %} · {{ t('攻撃') }} {{ item.atk_rate }}%{% endif %}{% if item.def_rate is not none %} · {{ t('防衛') }} {{ item.def_rate }}%{% endif %}</small><small>K/D {{ '%.2f'|format(item.kd) }}{% if item.acs is not none %} · ACS {{ item.acs }}{% endif %}{% if item.adr is not none %} · ADR {{ item.adr }}{% endif %}</small>{% if item.agent %}<small class="map-agent">{% if item.agent.icon %}<img src="{{ media(item.agent.icon, 20) }}" alt="" width="20" height="20" loading="lazy">{% endif %}{{ t('得意: {agent}（{games} 試合 {rate}%）', agent=item.agent.name, games='{:,}'.format(item.agent.games), rate=item.agent.win_rate) }}</small>{% endif %}</div></li>
+{% endfor %}
+</ul>
+</section>
+{% endif %}
 {% if summary.weapons %}
 <section class="by" aria-labelledby="wp-title">
 <h2 id="wp-title">{{ t('武器別キル') }}</h2>
@@ -424,10 +428,6 @@
 </ul>
 </section>
 {% endif %}
-{% endif %}
-</div>
-{% if summary and (summary.habits or summary.mates) %}
-<div class="player-more">
 {% if summary.habits %}{% set habit = summary.habits %}
 {%- macro habit_rows(cells, names, best) -%}
 {% for cell in cells %}{% if cell.games %}<tr{% if loop.index0 == best %} class="best"{% endif %}><th scope="row">{{ names[loop.index0] }}</th><td>{{ cell.games }}</td><td>{% if cell.win_rate is not none %}<span class="bar"><meter min="0" max="100" value="{{ cell.win_rate }}" aria-hidden="true"></meter>{{ cell.win_rate }}%</span>{% else %}–{% endif %}</td><td>{{ '%.2f'|format(cell.kd) if cell.kd is not none else '–' }}</td></tr>

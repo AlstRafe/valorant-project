@@ -7515,6 +7515,11 @@ a.smurf:hover {
   margin-bottom: 0.3rem;
   font-weight: 700;
 }
+/* 距離は 3 行に 1 つ: 部位は、どの行でも（1 行目でも）左にそろえる */
+.loadout-table tbody th,
+.loadout-table thead th:nth-child(2) {
+  text-align: left;
+}
 .loadout-table td small {
   margin-left: 0.4rem;
   color: var(--soft);
@@ -8860,8 +8865,8 @@ main[data-page="player"] .rank.peak .value img {
     height: 3.75rem;
   }
 }
-/* 戦績の並び: 広い画面では左に試合と数字、右に RR・アクトランク・時間帯・よく組む人。
-   狭い画面では上から RR → 試合と数字 → 時間帯 */
+/* 戦績の並び: 広い画面では左に試合と数字、右に RR・アクトランク・マップ・武器・時間帯・よく組む人。
+   狭い画面では上から RR → 試合と数字 → マップと武器 → 時間帯 */
 .player-cols {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -8879,6 +8884,16 @@ main[data-page="player"] .rank.peak .value img {
   .rank-row,
   .player-more {
     grid-column: 2;
+  }
+  /* 右の列はスマホと同じ幅: 武器はバーなしで、名前と距離に場所を残す */
+  .player-more .weapons {
+    grid-template-columns: 4.5rem minmax(0, 1fr) auto;
+  }
+  .player-more .wpic img {
+    width: 4.5rem;
+  }
+  .player-more .weapons meter {
+    display: none;
   }
 }
 .rank-row {
@@ -9912,6 +9927,12 @@ main[data-page="player"] .player-missing {
   padding-left: 1.2rem;
 }
 /* 保存した入力（感度変換）: 最初からページにあり（あとから出すとフッターが跳ぶ）、スクリプトが無ければ使えないので隠す */
+/* 欄に入れて押すと、答えの見出しへ飛ぶ（スマホでは欄のずっと下になる）。広い画面では欄も一緒に見えるだけ余白を取る */
+@media (min-width: 761px) {
+  .answer {
+    scroll-margin-top: 26rem;
+  }
+}
 .saved-inputs {
   margin-top: 1.4rem;
 }
@@ -10314,4 +10335,98 @@ time[datetime] {
   .preset-form input {
     font-size: 1rem;
   }
+}
+/* ランキングの上の「イモータル 3: 501 位から」: 押すと、そのランクが始まるページへ */
+.thresholds li:has(> a) {
+  padding: 0;
+}
+.thresholds a {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.9rem 0.4rem 0.5rem;
+  color: inherit;
+  text-decoration: none;
+}
+.thresholds a:hover strong {
+  text-decoration: underline;
+  text-decoration-color: var(--val);
+  text-underline-offset: 0.25em;
+}
+/* 試合ページ: 来た一覧の隣の試合（app.js の near）。上は戻るリンクの行の右端の矢印、下はマップとスコア */
+.crumb:has(.near-top) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.near-top {
+  display: flex;
+  gap: 0.35rem;
+  margin-block: -0.6rem;
+}
+.near-top a {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin: 0;
+  padding: 0;
+  text-decoration: none;
+}
+.near-top a::before {
+  content: "";
+  width: 0.55rem;
+  height: 0.55rem;
+  border: solid currentcolor;
+  border-width: 2px 0 0 2px;
+  rotate: -45deg;
+  translate: 0.12rem 0;
+}
+.near-top .near-older::before {
+  rotate: 135deg;
+  translate: -0.12rem 0;
+}
+.near {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+  margin-block: 2rem 1rem;
+}
+.near a {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  text-decoration: none;
+}
+.near a:hover {
+  background: var(--tile);
+}
+.near .near-older {
+  grid-column: 2;
+  text-align: right;
+}
+.near small {
+  color: var(--soft);
+}
+.near .near-newer small::before {
+  content: "← ";
+}
+.near .near-older small::after {
+  content: " →";
+}
+.near span {
+  font-variant-numeric: tabular-nums;
+}
+.near .win {
+  color: var(--win);
+}
+.near .loss {
+  color: var(--loss);
+}
+/* ゲームのマップの帯の絵（listViewIcon、高さ 100 px）は、上下の端に 1 px の白い線が入っている: 切り落とす */
+:is(.match-head .map, .map-head img, .map-grid img, .pool .maps img, .live-head img) {
+  clip-path: inset(1.4% 0);
 }

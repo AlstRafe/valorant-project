@@ -680,17 +680,17 @@
    "25": {
     "rankedRatingThreshold": 160,
     "startingPage": 30,
-    "startingIndex": 1500
+    "startingIndex": 1501
    },
    "26": {
     "rankedRatingThreshold": 320,
     "startingPage": 10,
-    "startingIndex": 500
+    "startingIndex": 501
    },
    "27": {
     "rankedRatingThreshold": 650,
     "startingPage": 1,
-    "startingIndex": 0
+    "startingIndex": 1
    }
   },
   "startIndex": 0,

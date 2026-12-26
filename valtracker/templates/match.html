@@ -16,7 +16,7 @@
 <p class="hint">{{ t('試合は、プレイヤーの戦績ページからも開けます。') }}</p>
 </section>
 {% else %}
-{% if me %}<p class="crumb"><a href="{{ url_for('player', name=me.name, tag=me.tag) }}">← {{ t('{name} の戦績', name=me.name ~ '#' ~ me.tag) }}</a></p>{% endif %}
+{% if me %}<p class="crumb"><a href="{{ url_for('player', name=me.name, tag=me.tag) }}">← {{ t('{name} の戦績', name=me.name ~ '#' ~ me.tag) }}</a><span class="near-top" id="near-top" hidden></span></p>{% endif %}
 <section class="match-head">
 {% if map.image %}<img class="map" src="{{ media(map.image, 452) }}" alt="" width="452" height="128">{% endif %}
 <div>
@@ -181,5 +181,7 @@
 {% endfor %}
 </section>
 {% endif %}
+{#- 来た一覧での隣の試合（app.js の near）。一覧はブラウザーのこのタブにしか無いので、ここでは場所だけ。 #}
+{% if me %}<nav class="near" id="near" aria-label="{{ t('一覧の前後の試合') }}" data-newer="{{ t('1 つ新しい試合') }}" data-older="{{ t('1 つ古い試合') }}" hidden></nav>{% endif %}
 {% endif %}
 {% endblock %}

@@ -4,7 +4,7 @@ from datetime import datetime
 from unittest import mock
 from urllib.parse import parse_qs, urlsplit
 
-from helpers import FakeFetch, fixture
+from helpers import FakeFetch, fixture, make_app
 
 from valtracker import paths, rounds, stats
 from valtracker.cache import Budget, TTLCache
@@ -549,16 +549,64 @@ class HostingTest(unittest.TestCase):
             self.assertRegex(version, r"^[0-9a-f]{40}$|^$")
 
 
+class NamesTest(unittest.TestCase):
+    def setUp(self):
+        self.app, _, _folder = make_app()
+
+    def test_a_mode_that_came_after_this_site_was_written(self):
+        """期間限定のモードは数か月ごとに増える: ID（abilitydraftarena）ではなく、ゲームでの名前を出す。"""
+        from valtracker.views import _queue, queue_name
+
+        with self.app.test_request_context("/"):
+            self.app.preprocess_request()
+            self.assertEqual(queue_name("abilitydraftarena"), "ガントレット: グリッチ")
+            self.assertEqual(queue_name("Competitive"), "コンペティティブ")
+            self.assertEqual(queue_name("premier-weeklypatient"), "プレミア")
+            self.assertEqual(queue_name("never-heard-of"), "never-heard-of")
+            self.assertEqual(queue_name(""), "")
+            self.assertEqual(_queue({"queue": {"id": "abilitydraftarena"}}), "ガントレット: グリッチ")
+            self.assertEqual(_queue({"queue": {"id": "brand_new", "name": "Brand New"}}), "Brand New")
+            self.assertEqual(_queue({"queue": None}), "")
+
+    def test_servers_by_their_city(self):
+        from valtracker.activity import HOMES
+        from valtracker.views import cluster
+
+        with self.app.test_request_context("/"):
+            self.app.preprocess_request()
+            self.assertEqual(cluster("US West (N. California)"), "北カリフォルニア")
+            self.assertEqual(cluster("Sao Paulo"), "サンパウロ")
+            self.assertEqual(cluster("Atlantis"), "Atlantis")
+            for name in HOMES:
+                self.assertNotEqual(cluster(name), name)
+
+
 class CustomGameTest(unittest.TestCase):
     """カスタムゲームは HenrikDev では ID が空で "Custom Game" とだけ来ることがある: 日本語のページに英語のまま出て、
     今日の勝敗にも入っていた（2026-12-01）。"""
 
     def test_a_custom_game_by_its_name(self):
-        from valtracker.views import _queue_id
+        from valtracker.stats import queue_id
 
-        self.assertEqual(_queue_id({"queue": {"id": "", "name": "Custom Game", "mode_type": "Standard"}}), "custom")
-        self.assertEqual(_queue_id({"queue": {"id": "Competitive", "name": "Competitive"}}), "competitive")
-        self.assertEqual(_queue_id({"queue": None}), "")
+        self.assertEqual(queue_id({"queue": {"id": "", "name": "Custom Game", "mode_type": "Standard"}}), "custom")
+        self.assertEqual(queue_id({"queue": {"id": "Competitive", "name": "Competitive"}}), "competitive")
+        self.assertEqual(queue_id({"queue": {"id": "skirmish_2v2"}}), queue_id({"queue": {"id": "skirmish2v2"}}))
+        self.assertEqual(queue_id({"queue": {"id": "Premier-SeasonMatch"}}), "premier")
+        self.assertEqual(queue_id({"queue": None}), "")
+
+
+class NormalModesTest(unittest.TestCase):
+    """まとめに数えるモード: HenrikDev の種類だけで決めていたとき、スイフトプレイは通算では数え、最近の試合では数えなかった。"""
+
+    def test_swiftplay_counts_and_the_odd_ones_do_not(self):
+        from valtracker.stats import normal
+
+        for key, kind in {"competitive": "Standard", "swiftplay": "Swiftplay", "premier": "Premier", "": None}.items():
+            self.assertTrue(normal(key, kind), key)
+        for key, kind in {"spikerush": "Standard", "custom": "Standard", "deathmatch": "Deathmatch"}.items():
+            self.assertFalse(normal(key, kind), key)
+        self.assertTrue(normal("brandnew", "Standard"))
+        self.assertFalse(normal("brandnew", "Gauntlet"))
 
 
 if __name__ == "__main__":

@@ -14,7 +14,7 @@ from flask import Flask, current_app, g, make_response, render_template, request
 from valtracker import i18n, security, shared_url
 from valtracker.activity import BANDS, FEW, WINDOW_DAYS
 from valtracker.henrik import HenrikError
-from valtracker.riotweb import RiotWebError
+from valtracker.riotweb import UNDECIDED, RiotWebError
 from valtracker.tools import _ics, here, moment_info
 from valtracker.util import as_dict, as_list
 from valtracker.views import QUEUES, band_name, failure_info, tr
@@ -235,10 +235,6 @@ def _news_page() -> tuple[dict, int]:
     return values, 200
 
 
-#: 対戦チームが決まっていないときに入っている名前。
-UNDECIDED = ("", "TBD", "TBA")
-
-
 def _undecided(game: dict) -> bool:
     return game["state"] == "unstarted" and all(team["name"].upper() in UNDECIDED for team in game["teams"])
 
@@ -263,12 +259,11 @@ def _esports_page() -> tuple[dict, int]:
     show = show if show in SHOWS else "upcoming"
     chosen = request.args.get("league", "").lower()
     values: dict = {"show": show, "games": [], "leagues": [], "league": "", "live": 0, "problem": ""}
-    found = None
-    if show == "upcoming":  # まず Riot 公式の一覧（HenrikDev の呼び出し回数を使わない）
-        try:
-            found = current_app.config["VAL_RIOT_WEB"].esports(g.lang)
-        except RiotWebError:
-            found = None
+    riot = current_app.config["VAL_RIOT_WEB"]
+    try:  # まず Riot 公式の一覧（HenrikDev の呼び出し回数を使わない）
+        found = riot.results(g.lang) if show == "results" else riot.esports(g.lang)
+    except RiotWebError:
+        found = None
     if found is None:
         try:
             found, since = current_app.config["VAL_HENRIK"].esports()
@@ -310,7 +305,7 @@ def _esports_page() -> tuple[dict, int]:
         values["calendar"] = _calendar_links(values["league"])
     picked = [item for item in found if not values["league"] or item["league"]["id"] == values["league"]]
     if show == "results":
-        games = [item for item in picked if item["state"] == "completed"][::-1]
+        games = [item | {"watch": _watch(item)} for item in picked if item["state"] == "completed"][::-1]
     else:
         games = [item for item in picked if item["state"] == "inProgress"]
         games += [item for item in picked if item["state"] not in ("completed", "inProgress")]
@@ -318,6 +313,18 @@ def _esports_page() -> tuple[dict, int]:
     values["live"] = sum(1 for item in picked if item["state"] == "inProgress")
     values["games"] = _by_day([item | {"when": moment_info(item["at"])} for item in games[:GAMES_SHOWN]])
     return values, 200
+
+
+def _watch(game: dict) -> dict | None:
+    """試合の動画: 訪問者の言語の実況、無ければ英語、それも無ければ最初のもの。``name``: 訪問者の言語でないときの言語名。"""
+    films = game.get("films") or []
+    if not films:
+        return {"url": game["vod"], "name": "", "lang": ""} if game.get("vod") else None
+    for wanted in (g.lang[:2], "en"):
+        for film in films:
+            if film["lang"][:2] == wanted:
+                return film | ({"name": ""} if wanted == g.lang[:2] else {})
+    return films[0]
 
 
 def _by_day(games: list[dict]) -> list[dict]:

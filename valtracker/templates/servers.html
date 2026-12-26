@@ -22,15 +22,16 @@
 <h2>{{ server.shown }}</h2>
 <p class="level"><span class="dot" aria-hidden="true"></span>{% if server.level == 'busy' %}{{ t('この時間帯は混雑') }}{% elif server.level == 'quiet' %}{{ t('この時間帯は空いている') }}{% elif server.level == 'few' %}{{ t('データ不足') }}{% else %}{{ t('この時間帯は普通') }}{% endif %}</p>
 </div>
+{% if server.level != 'few' %}
 <svg class="hours" viewBox="0 0 240 56" role="img" aria-label="{{ t('{server} の時間帯別の試合数（{clock}）', server=server.shown, clock=clock_name) }}">
 {% for bar in server.bars %}<rect class="{{ 'now' if bar.hour == hour_now else 'bar' }}" x="{{ bar.x }}" y="{{ 46 - bar.h }}" width="8" height="{{ [bar.h, 0.6]|max }}" rx="1"><title>{{ '%d:00' % bar.hour }} · {{ bar.share }}%</title></rect>
 {% endfor %}<path class="axis" d="M0 46.5H240"/>
 {% for hour in (0, 6, 12, 18) %}<text x="{{ hour * 10 + 1 }}" y="55">{{ hour }}</text>
 {% endfor %}</svg>
-{% if server.peak is not none %}<p class="sub when">{{ t('ピーク: {hour} 時台', hour=server.peak) }}{% if server.quiet %} · {{ t('閑散: {start}〜{end} 時', start=server.quiet[0], end=server.quiet[1]) }}{% endif %}</p>
+<p class="sub when">{{ t('ピーク: {hour} 時台', hour=server.peak) }}{% if server.quiet %} · {{ t('閑散: {start}〜{end} 時', start=server.quiet[0], end=server.quiet[1]) }}{% endif %}</p>
 {% else %}<p class="sub when">{{ t('{count} 試合たまると時間帯の傾向を表示します。', count=enough) }}</p>
 {% endif %}
-<p class="sub bits"><span>{{ t('{count} 試合', count='{:,}'.format(server.matches)) }}</span>{% if server.rank %}<span>{{ t('平均ランク') }} {{ server.rank.name }}</span>{% endif %}<span>{{ t('現在の時間帯: {share}%', share=server.now) }}</span></p>
+<p class="sub bits"><span>{{ t('{count} 試合', count='{:,}'.format(server.matches)) }}</span>{% if server.rank %}<span>{{ t('平均ランク') }} {{ server.rank.name }}</span>{% endif %}{% if server.level != 'few' %}<span>{{ t('現在の時間帯: {share}%', share=server.now) }}</span>{% endif %}</p>
 </li>
 {% endfor %}</ul>
 <p class="note" data-offset="{{ offset_minutes }}">{{ t('時刻は{clock}。濃い棒が現在の時間帯。', clock=clock_name) }}</p>

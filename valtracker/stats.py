@@ -11,18 +11,45 @@ JST = timezone(timedelta(hours=9))
 #: ラウンドではなくキル数や点数（HenrikDev の実データ、2026-12-25）。ラウンドあたりの数字と MVP はここには無い。
 #: "solo": 個人戦（``teams`` は 1 人に 1 つで、名前はただの uuid）、"points": チームで点数を競う。
 KINDS = {"deathmatch": "solo", "hurm": "points", "ggteam": "points", "snowball": "points"}
+#: 同じモードの別の書き方（HenrikDev は両方を使う）-> ゲームのキュー ID。
+SAME_QUEUES = {"skirmish_1v1": "skirmish1v1", "skirmish_2v2": "skirmish2v2"}
+
+#: 5 対 5 でラウンドを取り合い、毎ラウンド装備を買うモード: 成績のまとめはこれで数える。
+NORMAL = frozenset(("competitive", "unrated", "premier", "swiftplay", "newmap"))
+
+
+def queue_key(key) -> str:
+    """キュー ID を 1 つのモードに 1 つの書き方に。プレミアは試合の種類ごとに別のキュー
+    （premier-seasonmatch、premier-tournament など）で来る。"""
+    key = str(key or "").lower()
+    return "premier" if key.startswith("premier-") else SAME_QUEUES.get(key, key)
+
+
+def queue_id(metadata) -> str:
+    """試合のキュー ID。カスタムゲームは HenrikDev では ID が空で名前だけ "Custom Game" のことがある。"""
+    queue = as_dict(as_dict(metadata).get("queue"))
+    if not queue.get("id") and "custom" in str(queue.get("name") or "").lower():
+        return "custom"
+    return queue_key(queue.get("id"))
+
+
+def normal(key: str, mode_type="") -> bool:
+    """まとめに数えるモードか（キュー ID で）。ほかのモードは平均をゆがめる: デスマッチとスカーミッシュは形が違い、スパイクラッシュは
+    全員に同じ武器が配られ、カスタムゲームは練習。``mode_type``: HenrikDev の種類で、知らないキューはこれで決める
+    （スイフトプレイは "Standard" ではないので、これだけで決めると PD から読んだ同じ試合と食い違う）。"""
+    return key in NORMAL or (key not in ("custom", "spikerush") and str(mode_type or "Standard") == "Standard")
 
 
 def kind(match: dict) -> str:
     """試合の数え方: "rounds"（ラウンド制）、"solo"、"points"（KINDS）。知らないモード（カスタムなど）は記録の形で見分ける。"""
     queue = as_dict(as_dict(match.get("metadata")).get("queue"))
-    known = KINDS.get(str(queue.get("id") or "").lower())
-    if known:
-        return known
+    key = queue_id(match.get("metadata"))
+    if key in KINDS:
+        return KINDS[key]
     teams = [team for team in as_list(match.get("teams")) if isinstance(team, dict)]
     if str(queue.get("mode_type") or "").lower() == "deathmatch" or len(teams) > 2:
         return "solo"
-    if str(queue.get("mode_type") or "").lower() == "standard" and str(queue.get("id") or "").lower() != "custom":
+    if str(queue.get("mode_type") or "").lower() == "standard" and key != "custom":
         return "rounds"
     if len(as_list(as_dict(match.get("digest")).get("rounds"))) == 1 and any(
         to_int(as_dict(team.get("rounds")).get("won")) > 1 for team in teams

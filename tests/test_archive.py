@@ -99,7 +99,7 @@ class PdMatchTest(unittest.TestCase):
 
     def test_servers(self):
         self.assertEqual(pdmatch.city("aresriot.aws-rclusterprod-ape1-1.ap-gp-hongkong-1"), "Hong Kong")
-        self.assertEqual(pdmatch.city("aresriot.aws-rclusterprod-use1-1.na-gp-ashburn-1"), "N. Virginia")
+        self.assertEqual(pdmatch.city("aresriot.aws-rclusterprod-use1-1.na-gp-ashburn-1"), "US East (N. Virginia)")
         self.assertEqual(pdmatch.city("aresriot.aws-x.eu-gp-somewhere-1"), "Somewhere")
         self.assertEqual(pdmatch.city(""), "")
 

@@ -9,6 +9,7 @@ Riot の名前: ``Queues[].MapWeights``（``"<map>:<weight>"``、weight 0 は出
 
 from __future__ import annotations
 
+from valtracker import stats
 from valtracker.util import as_dict, as_list, to_int
 
 #: ページに並べるモード（ゲームの順、QueueID）。
@@ -35,11 +36,13 @@ def _maps(queue: dict, index: dict) -> list[dict]:
 
 def settings(config: dict, map_index: dict) -> dict:
     """``{"queues": [{"id", "maps", "party": (最少, 最多), "invalid": [...]}], "competitive": ルールか None}``。"""
-    queues = {
-        str(item.get("QueueID") or "").lower(): item
-        for item in (config or {}).get("Queues") or []
-        if isinstance(item, dict) and item.get("Enabled", True)
-    }
+    queues: dict[str, dict] = {}
+    for item in (config or {}).get("Queues") or []:
+        if not isinstance(item, dict) or not item.get("Enabled", True):
+            continue
+        key = stats.queue_key(item.get("QueueID"))  # プレミアの 4 つのキューは 1 つに
+        weights = as_list(as_dict(queues.get(key)).get("MapWeights"))
+        queues[key] = item | {"MapWeights": weights + as_list(item.get("MapWeights"))}
     listed = []
     for key in sorted(queues, key=lambda key: (ORDER.index(key) if key in ORDER else len(ORDER), key)):
         queue = queues[key]

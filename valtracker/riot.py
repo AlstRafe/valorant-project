@@ -33,7 +33,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import parse_qs, urlencode, urlsplit
 
-from valtracker import net, pdmatch
+from valtracker import henrik, net, pdmatch
 from valtracker.cache import TTLCache
 from valtracker.settings import Settings
 from valtracker.util import UUID, as_dict, as_list, lower_id, to_float, to_int, token_claims
@@ -1384,14 +1384,14 @@ def _board(answer: dict, now: float, searched: bool = False) -> dict:
         {
             "tier": tier,
             "rr": to_int(info.get("rankedRatingThreshold")),
-            "from": to_int(info.get("startingIndex")) + 1,
+            "from": to_int(info.get("startingIndex")),
         }
         for tier, info in details.items()
         if tier == max(details) or to_float(info.get("startingIndex")) > 0
     ]
     return {
         "players": players,
-        "thresholds": sorted(thresholds, key=lambda item: -item["tier"]),
+        "thresholds": sorted(henrik.from_first_place(thresholds), key=lambda item: -item["tier"]),
         "total": to_int(answer.get("totalPlayers")),
         "updated": datetime.fromtimestamp(now, UTC).isoformat(),  # Riot が言わない: 読んだ時刻
     }

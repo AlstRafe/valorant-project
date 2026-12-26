@@ -1,6 +1,6 @@
 """Riot 自身の公開ページ（キーもサインインも不要）: playvalorant.com のニュース（ニュースページが読む一覧）、
 各リージョンのサーバーのお知らせ（ゲームのステータスページが読むファイル）、
-eスポーツの予定（valorantesports.com の予定ページ。ブラウザー用に HTML に入っている）。
+eスポーツの予定と結果（valorantesports.com の試合のページ。ブラウザー用に HTML に入っている）。
 
 これを先に聞き、Riot が答えないときだけ、それを中継しているだけの HenrikDev（henrik.py）に聞く。
 HenrikDev の写しは遅れることがある: 2026-11 には、
@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import json
 import re
+import time
+from datetime import datetime
 from urllib.parse import urlencode
 
 from valtracker import net
@@ -28,17 +30,27 @@ STATUS = "https://valorant.secure.dyn.riotcdn.net/channels/public/x/status/{regi
 LOCALES = {"ja-jp": "ja_JP", "ko-kr": "ko_KR", "en-gb": "en_GB", "zh-tw": "zh_TW"}
 #: 頼む最新記事の数（出すのは world.NEWS_SHOWN）。
 NEWS_LIMIT = 60
-ESPORTS = "https://valorantesports.com/{locale}/schedule"
+#: これからの 40 試合と、同じページの「結果」のタブ（新しい 40 試合）。
+ESPORTS = "https://valorantesports.com/{locale}/matches"
+RESULTS = ESPORTS + "?tab=results"
 #: こちらの言語 -> eスポーツサイトの言語（リーグとステージの名前がその言語になる）。答えなければ en-US。
 ESPORTS_LOCALES = {"ja": "ja-JP", "ko": "ko-KR", "en-GB": "en-GB", "zh-TW": "zh-TW"}
 #: ページ内で予定の試合が始まる場所: ページ自身のクエリの答え（JavaScript として）。
 EVENT = re.compile(r'\{"__typename":"EventMatch"')
+#: YouTube と Twitch の動画の番号。
+FILM = re.compile(r"[A-Za-z0-9_-]{6,20}")
 #: 答えを持つ秒数と、失敗を覚えておく秒数（その間は聞き直さない。 1 回で net.TIMEOUT かかることがあり、
 #: そのときページは HenrikDev に聞く）。
-KEEP = {"news": 1800, "status": 300, "esports": 900}
+KEEP = {"news": 1800, "status": 300, "esports": 900, "results": 600}
 FAILED_KEEP = 120
 #: トップページが、聞き直す前にとりあえず出す「最後に読んだお知らせ」を持つ秒数（seen_status）。
 STATUS_LAST = 3600
+#: 対戦チームが決まっていないときに入っている名前。
+UNDECIDED = ("", "TBD", "TBA")
+#: 何マップ制 -> 始まってからこの時間（時）が過ぎたら、結果を見つけられなくても「試合中」とは言わない。
+LONGEST = {1: 2, 3: 4.5, 5: 7}
+#: 1 試合に残す動画（実況の言語ごと）の数。
+FILMS = 12
 
 
 class RiotWebError(Exception):
@@ -48,8 +60,8 @@ class RiotWebError(Exception):
 
 
 class RiotWeb:
-    def __init__(self, fetch: net.Fetch = net.fetch):
-        self.fetch = fetch
+    def __init__(self, fetch: net.Fetch = net.fetch, clock=time.time):
+        self.fetch, self.clock = fetch, clock
         self.cache = TTLCache(64)
 
     def news(self, country: str) -> list:
@@ -80,16 +92,60 @@ class RiotWeb:
         fresh = self.cache.get(("status", region))
         return (fresh, True) if fresh is not None else (self.cache.get(("status-last", region)), False)
 
-    def esports(self, lang: str) -> list:
+    def esports(self, lang: str, ask: bool = True) -> list:
         """eスポーツの予定（全リーグの次の 40 試合ほど）を henrik._slim_esports の形で、時刻順に。
-        Riot のサイトはキー無しでは結果を出さないので、結果（と進行中の試合）は HenrikDev。"""
+        始まっていてまだ結果の無い試合も "inProgress" で入る（_running）。"""
+        coming = self._matches("esports", lang)
+        return sorted(self._running(coming, lang, ask) + coming, key=lambda game: game["at"])
+
+    def results(self, lang: str) -> list:
+        """eスポーツの結果（全リーグの新しい 40 試合）。esports と同じ形に ``films`` （試合の動画）を付けて、時刻順。"""
+        return self._matches("results", lang)
+
+    def _matches(self, kind: str, lang: str) -> list:
+        address, shape = (RESULTS, _slim_results) if kind == "results" else (ESPORTS, _slim_schedule)
         locale = ESPORTS_LOCALES.get(lang, "en-US")
         try:
-            return self._get(("esports", locale), ESPORTS.format(locale=locale), KEEP["esports"], _slim_schedule)
+            return self._get((kind, locale), address.format(locale=locale), KEEP[kind], shape)
         except RiotWebError:
             if locale == "en-US":
                 raise
-            return self._get(("esports", "en-US"), ESPORTS.format(locale="en-US"), KEEP["esports"], _slim_schedule)
+            return self._get((kind, "en-US"), address.format(locale="en-US"), KEEP[kind], shape)
+
+    def _running(self, coming: list, lang: str, ask: bool) -> list:
+        """始まった試合。Riot の予定からは始まると消え、結果には終わってから出るので、前に読んだ予定から出す（点数は
+        分からない: ``wins`` は None）。結果に出たもの、結果の一覧（40 試合）より古いもの、長くかかりすぎているものは
+        除く。結果が手元に無ければ聞くが、``ask`` でなければ聞かずに何も出さない。"""
+        now = self.clock()
+        key = ("esports-seen", lang)
+        listed = {game["id"] for game in coming}
+        kept = {
+            game["id"]: game
+            for game in self.cache.get(key) or []
+            if game["id"] not in listed and now < _starts(game) + LONGEST.get(game["best_of"], 4.5) * 3600
+        }
+        soon = {
+            game["id"]: game
+            for game in coming
+            if _starts(game) < now + 86400 and any(team["name"].upper() not in UNDECIDED for team in game["teams"])
+        }
+        self.cache.put(key, [*(kept | soon).values()], 2 * 86400)
+        running = [game for game in kept.values() if _starts(game) <= now]
+        if not running:
+            return []
+        try:
+            locale = ESPORTS_LOCALES.get(lang, "en-US")
+            done = self.results(lang) if ask else self.cache.get(("results", locale))
+        except RiotWebError:
+            done = None
+        if not done:
+            return []
+        over, oldest = {game["id"] for game in done}, done[0]["at"]
+        return [
+            game | {"state": "inProgress", "teams": [team | {"wins": None} for team in game["teams"]]}
+            for game in running
+            if game["id"] not in over and game["at"] >= oldest
+        ]
 
     def has(self, lang: str, country: str) -> bool:
         """eスポーツの予定（``lang``）とニュース（``country``）の両方が手元にあるか（聞きに行かずに答えられるか）。"""
@@ -105,7 +161,7 @@ class RiotWeb:
         failed = self.cache.get(("failed", key))
         if failed:
             raise RiotWebError(failed)
-        page = shape is _slim_schedule
+        page = shape in (_slim_schedule, _slim_results)
         status, body = self.fetch(url, {"Accept": "text/html" if page else "application/json"})
         try:
             if status != 200:
@@ -168,6 +224,42 @@ def _picture(value) -> str:
     return https_only(value)
 
 
+def _starts(game: dict) -> float:
+    try:
+        return datetime.fromisoformat(game["at"]).timestamp()
+    except ValueError:
+        return 0.0
+
+
+def _films(match: dict) -> list:
+    """試合の動画: 1 マップ目の始まるところから。``[{"lang": "ja-JP", "name": "日本語", "url"}]``（実況の言語ごと）。"""
+    films = []
+    first = next((game for game in as_list(match.get("games")) if isinstance(game, dict)), {})
+    for film in as_list(first.get("vods")):
+        if not isinstance(film, dict) or not FILM.fullmatch(str(film.get("parameter") or "")):
+            continue
+        seconds = max(0, to_int(film.get("startMillis"))) // 1000
+        address = {
+            "youtube": f"https://www.youtube.com/watch?v={film['parameter']}&t={seconds}s",
+            "twitch": f"https://www.twitch.tv/videos/{film['parameter']}?t={seconds}s",
+        }.get(str(film.get("provider") or ""))
+        spoken = as_dict(film.get("mediaLocale"))
+        if address:
+            films.append(
+                {
+                    "lang": str(spoken.get("locale") or "")[:10],
+                    "name": str(spoken.get("translatedName") or spoken.get("englishName") or "")[:40],
+                    "url": address,
+                }
+            )
+    return films[:FILMS]
+
+
+def _slim_results(page: str) -> list:
+    """「結果」のページの試合のうち、終わったもの。"""
+    return [game for game in _slim_schedule(page) if game["state"] == "completed"]
+
+
 def _slim_schedule(page: str) -> list:
     """予定ページの試合: ページ内の ``{"__typename":"EventMatch",...}`` オブジェクトを 1 つずつ（JSON。
     ただし JavaScript の ``undefined`` が値になっていることがある）。"""
@@ -216,6 +308,7 @@ def _slim_schedule(page: str) -> list:
                 "tournament": stage,
                 "best_of": to_int(strategy.get("count")) if strategy.get("type") == "bestOf" else 0,
                 "vod": "",
+                "films": _films(match),
                 "teams": each,
             }
         )

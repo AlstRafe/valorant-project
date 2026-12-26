@@ -18,8 +18,9 @@ MODE_TYPES = {
     "hurm": "TeamDeathmatch",
     "ggteam": "Escalation",
     "snowball": "Snowball",
-    "skirmish_1v1": "Skirmish",
-    "skirmish_2v2": "Skirmish",
+    "skirmish2v2": "Skirmish",
+    "skirmishascension1v1": "Skirmish",
+    "skirmishascension2v2": "Skirmish",
 }
 #: ゲームサーバー名の都市（PD の ``gamePodId``: "aresriot.aws-...-1.ap-gp-tokyo-1"）
 #: -> HenrikDev の名前（訳は views.CLUSTERS）。ほかはそのまま書く。
@@ -29,6 +30,7 @@ CITIES = {
     "singapore": "Singapore",
     "sydney": "Sydney",
     "mumbai": "Mumbai",
+    "manila": "Manila",
     "seoul": "Seoul",
     "frankfurt": "Frankfurt",
     "london": "London",
@@ -39,22 +41,23 @@ CITIES = {
     "istanbul": "Istanbul",
     "bahrain": "Bahrain",
     "telaviv": "Tel Aviv",
-    "ashburn": "N. Virginia",
-    "virginia": "N. Virginia",
-    "oregon": "Oregon",
-    "norcal": "N. California",
-    "california": "N. California",
-    "texas": "Texas",
-    "dallas": "Texas",
-    "chicago": "Illinois",
-    "illinois": "Illinois",
-    "atlanta": "Georgia",
-    "georgia": "Georgia",
+    "capetown": "Cape Town",
+    "ashburn": "US East (N. Virginia)",
+    "virginia": "US East (N. Virginia)",
+    "oregon": "US West (Oregon)",
+    "norcal": "US West (N. California)",
+    "california": "US West (N. California)",
+    "texas": "US Central (Texas)",
+    "dallas": "US Central (Texas)",
+    "chicago": "US Central (Illinois)",
+    "illinois": "US Central (Illinois)",
+    "atlanta": "US Central (Georgia)",
+    "georgia": "US Central (Georgia)",
     "mexicocity": "Mexico City",
     "mexico": "Mexico City",
     "miami": "Miami",
     "santiago": "Santiago",
-    "saopaulo": "São Paulo",
+    "saopaulo": "Sao Paulo",
 }
 
 
@@ -116,7 +119,7 @@ def to_v4(details, region: str, maps: dict, puuid: str = "", name: str = "", tag
     match_id = lower_id(info.get("matchId"))
     if not match_id:
         return {}
-    queue = lower_id(info.get("queueID")) or "custom"
+    queue = stats.queue_key(info.get("queueID")) or "custom"
     address = str(info.get("mapId") or "").rsplit("/", 1)[-1].lower()
     known = maps.get(address) or {}
     start = to_int(info.get("gameStartMillis"))

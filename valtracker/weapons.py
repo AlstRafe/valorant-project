@@ -44,6 +44,12 @@ def _number(value: float) -> str:
     return f"{round(float(value), 2):.2f}".rstrip("0").rstrip(".")
 
 
+def _shown(damage: float) -> int:
+    """1 発のダメージ。ゲームのストアと同じく端数は切り捨てる（シェリフの脚 46.75 -> 46、頭 159.5 -> 159）。弾数も TTK も
+    この数字で数えるので、ページの数字どうしが合う。"""
+    return math.floor(damage + 1e-3)
+
+
 def shots(health: float, damage: float) -> int:
     """体力 ``health`` を倒すのに要る弾の数（0: 当たってもダメージが無い）。"""
     if damage <= 0:
@@ -65,7 +71,7 @@ def _bands(weapon: dict) -> list[dict]:
     pellets = max(1, int(stats.get("shotgunPelletCount") or 1))
     found = []
     for start, end, head, body, leg in stats.get("ranges") or []:
-        damage = {"head": head, "body": body, "leg": leg}
+        damage = {"head": _shown(head), "body": _shown(body), "leg": _shown(leg)}
         kills = {
             part: [
                 {"health": health, "shots": (n := shots(health, damage[part] * pellets)), "ms": ttk(n, rate)}
@@ -76,7 +82,7 @@ def _bands(weapon: dict) -> list[dict]:
         found.append(
             {
                 "range": f"{_number(start)}–{_number(end)} m",
-                "damage": {part: _number(value) for part, value in damage.items()},
+                "damage": {part: str(value) for part, value in damage.items()},
                 "kills": kills,
             }
         )
@@ -246,7 +252,7 @@ def damage_at(weapon: dict, distance: float) -> dict | None:
         return None
     pellets = max(1, int(stats.get("shotgunPelletCount") or 1))
     band = next((item for item in ranges if item[0] <= distance < item[1]), ranges[-1])
-    return {part: float(band[index]) * pellets for index, (part, _) in enumerate(PARTS, start=2)}
+    return {part: float(_shown(band[index]) * pellets) for index, (part, _) in enumerate(PARTS, start=2)}
 
 
 def _side(weapon: dict, armor: int) -> dict:

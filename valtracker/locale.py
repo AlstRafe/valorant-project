@@ -293,17 +293,17 @@ TEXTS = {
     # キュー
     "コンペティティブ": {"ko": "경쟁전", "en-GB": "Competitive", "zh-TW": "競技模式"},
     "アンレート": {"ko": "일반전", "en-GB": "Unrated", "zh-TW": "一般模式"},
-    "スイフトプレイ": {"ko": "신속플레이", "en-GB": "Swiftplay", "zh-TW": "極速模式"},
+    "スイフトプレイ": {"ko": "신속플레이", "en-GB": "Swiftplay", "zh-TW": "超速衝點"},
     "スパイクラッシュ": {"ko": "스파이크 돌격", "en-GB": "Spike Rush", "zh-TW": "輻能搶攻戰"},
     "デスマッチ": {"ko": "데스매치", "en-GB": "Deathmatch", "zh-TW": "死鬥模式"},
-    "エスカレーション": {"ko": "에스컬레이션", "en-GB": "Escalation", "zh-TW": "鬥陣升級"},
-    "レプリケーション": {"ko": "복제", "en-GB": "Replication", "zh-TW": "複製模式"},
-    "チームデスマッチ": {"ko": "팀 데스매치", "en-GB": "Team Deathmatch", "zh-TW": "團隊死鬥"},
+    "エスカレーション": {"ko": "에스컬레이션", "en-GB": "Escalation", "zh-TW": "超激進戰"},
+    "レプリケーション": {"ko": "복제", "en-GB": "Replication", "zh-TW": "複製亂戰"},
+    "チームデスマッチ": {"ko": "팀 데스매치", "en-GB": "Team Deathmatch", "zh-TW": "團隊死鬥模式"},
     "プレミア": {"ko": "프리미어", "en-GB": "Premier", "zh-TW": "Premier"},
     "カスタム": {"ko": "사용자 설정", "en-GB": "Custom", "zh-TW": "自訂對戰"},
     "新マップ": {"ko": "새로운 맵", "en-GB": "New Map", "zh-TW": "新地圖"},
-    "スカーミッシュ": {"ko": "스커미시", "en-GB": "Skirmish", "zh-TW": "小規模戰鬥"},
-    "スノーボールファイト": {"ko": "눈싸움", "en-GB": "Snowball Fight", "zh-TW": "雪球大戰"},
+    "スカーミッシュ": {"ko": "난투", "en-GB": "Skirmish", "zh-TW": "火線交鋒"},
+    "スノーボールファイト": {"ko": "눈싸움", "en-GB": "Snowball Fight", "zh-TW": "打雪仗"},
     # エージェント
     "VALORANT の全エージェントのロールとアビリティ。": {
         "ko": "VALORANT 모든 요원의 역할군과 스킬.",
@@ -482,6 +482,16 @@ TEXTS = {
         "ko": "매일 바뀌는 스킨 4개와 야시장은 사람마다 달라 여기에는 표시되지 않습니다.",
         "en-GB": "The four daily skins and the Night Market differ per player, so they aren't shown here.",
         "zh-TW": "每日 4 款造型與夜市因人而異，因此不會顯示在這裡。",
+    },
+    "値段はバンドルをまとめて買うとき、取り消し線は 1 つずつ買うときのものです。": {
+        "ko": "가격은 번들을 한꺼번에 살 때, 취소선은 하나씩 살 때의 가격입니다.",
+        "en-GB": "Prices are for buying the whole bundle; crossed-out prices are for buying one item at a time.",
+        "zh-TW": "價格為整組購買時的價格；刪除線為單件購買時的價格。",
+    },
+    "1 つずつは買えないバンドルです。": {
+        "ko": "하나씩 살 수 없는 번들입니다.",
+        "en-GB": "Sold as a whole bundle only.",
+        "zh-TW": "此組合包不可單件購買。",
     },
     "注目のバンドル": {"ko": "추천 번들", "en-GB": "Featured bundles", "zh-TW": "精選組合包"},
     "白": {"ko": "흰색", "en-GB": "White", "zh-TW": "白色"},
@@ -769,6 +779,7 @@ TEXTS = {
     "シンガポール": {"ko": "싱가포르", "en-GB": "Singapore", "zh-TW": "新加坡"},
     "シドニー": {"ko": "시드니", "en-GB": "Sydney", "zh-TW": "雪梨"},
     "ムンバイ": {"ko": "뭄바이", "en-GB": "Mumbai", "zh-TW": "孟買"},
+    "マニラ": {"ko": "마닐라", "en-GB": "Manila", "zh-TW": "馬尼拉"},
     "ソウル": {"ko": "서울", "en-GB": "Seoul", "zh-TW": "首爾"},
     "フランクフルト": {"ko": "프랑크푸르트", "en-GB": "Frankfurt", "zh-TW": "法蘭克福"},
     "ロンドン": {"ko": "런던", "en-GB": "London", "zh-TW": "倫敦"},
@@ -779,6 +790,7 @@ TEXTS = {
     "イスタンブール": {"ko": "이스탄불", "en-GB": "Istanbul", "zh-TW": "伊斯坦堡"},
     "バーレーン": {"ko": "바레인", "en-GB": "Bahrain", "zh-TW": "巴林"},
     "テルアビブ": {"ko": "텔아비브", "en-GB": "Tel Aviv", "zh-TW": "特拉維夫"},
+    "ケープタウン": {"ko": "케이프타운", "en-GB": "Cape Town", "zh-TW": "開普敦"},
     "バージニア北部": {"ko": "북버지니아", "en-GB": "N. Virginia", "zh-TW": "北維吉尼亞"},
     "オレゴン": {"ko": "오리건", "en-GB": "Oregon", "zh-TW": "奧勒岡"},
     "北カリフォルニア": {"ko": "북캘리포니아", "en-GB": "N. California", "zh-TW": "北加州"},
@@ -794,10 +806,10 @@ TEXTS = {
         "en-GB": "Official VALORANT news and patch notes.",
         "zh-TW": "VALORANT 官方新聞與更新公告。",
     },
-    "VCT などの大会の日程・結果・ライブスコア。": {
-        "ko": "VCT 등 대회의 일정·결과·실시간 스코어.",
-        "en-GB": "Schedule, results and live scores for VCT and other events.",
-        "zh-TW": "VCT 等賽事的賽程、賽果與即時比分。",
+    "VCT などの大会の日程と結果。": {
+        "ko": "VCT 등 대회의 일정과 결과.",
+        "en-GB": "Schedule and results for VCT and other events.",
+        "zh-TW": "VCT 等賽事的賽程與賽果。",
     },
     "eスポーツ": {
         "ko": "e스포츠",
@@ -893,20 +905,20 @@ TEXTS = {
         "en-GB": "Event",
         "zh-TW": "賽事",
     },
-    "大会の日程・結果・ライブスコア": {
-        "ko": "대회 일정·결과·실시간 스코어",
-        "en-GB": "Schedule, results and live scores",
-        "zh-TW": "賽程、賽果與即時比分",
+    "大会の日程と結果": {
+        "ko": "대회 일정과 결과",
+        "en-GB": "Schedule and results",
+        "zh-TW": "賽程與賽果",
     },
     "日程": {
         "ko": "일정",
         "en-GB": "Schedule",
         "zh-TW": "賽程",
     },
-    "時刻は端末のタイムゾーンで表示。スコアは数分ごとに更新されます。": {
-        "ko": "시간은 기기의 시간대 기준. 스코어는 몇 분마다 갱신됩니다.",
-        "en-GB": "Times are in your device's time zone. Scores refresh every few minutes.",
-        "zh-TW": "時間依裝置時區顯示，比分每幾分鐘更新。",
+    "時刻は端末のタイムゾーンで表示。終わった試合は 10 分ほどで結果に出ます。": {
+        "ko": "시간은 기기의 시간대 기준. 끝난 경기는 10분쯤 뒤 결과에 나옵니다.",
+        "en-GB": "Times are in your device's time zone. Finished matches show up in the results after about 10 minutes.",
+        "zh-TW": "時間依裝置時區顯示。結束的比賽約 10 分鐘後會出現在賽果中。",
     },
     "種類": {
         "ko": "종류",
@@ -1325,10 +1337,10 @@ TEXTS = {
         "en-GB": "Share of Competitive players at each rank, estimated from matches this site has collected.",
         "zh-TW": "競技模式各牌位的人數比例與前 %（本站統計的推估值）。",
     },
-    "Riot はランク分布を公開していません。直近 {days} 日に当サイトで集計したコンペティティブの {count} 人分から推定しています。プレイ回数の多い人ほど多く数えられます。": {
-        "ko": "Riot는 랭크 분포를 공개하지 않습니다. 최근 {days}일 동안 이 사이트가 집계한 경쟁전 {count}명분으로 추정합니다. 많이 플레이하는 사람일수록 많이 집계됩니다.",
-        "en-GB": "Riot doesn't publish the rank distribution. This is estimated from {count} players in Competitive matches this site collected over the last {days} days; people who play more are counted more.",
-        "zh-TW": "Riot 未公開牌位分布。此為依近 {days} 天本站統計的競技模式 {count} 人次推估，玩得越多的人被計入越多次。",
+    "Riot はランク分布を公開していません。直近 {days} 日に当サイトで集計したコンペティティブの {count} 人分から、どのランクの人がどのランクの人と同じ試合になったかをもとに推定しています。集めた試合のランクの偏りは除いてあります。プレイ回数の多い人ほど多く数えられます。": {
+        "ko": "Riot는 랭크 분포를 공개하지 않습니다. 최근 {days}일 동안 이 사이트가 집계한 경쟁전 {count}명분에서, 어느 랭크의 플레이어가 어느 랭크의 플레이어와 같은 경기를 했는지를 바탕으로 추정합니다. 수집한 경기의 랭크 편향은 제외했습니다. 많이 플레이하는 사람일수록 많이 집계됩니다.",
+        "en-GB": "Riot doesn't publish the rank distribution. This is estimated from {count} players in Competitive matches this site collected over the last {days} days, by which ranks met which in a match, so it doesn't depend on whose matches were collected. People who play more are counted more.",
+        "zh-TW": "Riot 未公開牌位分布。此為依近 {days} 天本站統計的競技模式 {count} 人次，以哪些牌位的玩家在同一場對戰相遇推估，已排除蒐集對戰時的牌位偏差。玩得越多的人被計入越多次。",
     },
     "割合": {"ko": "비율", "en-GB": "Share", "zh-TW": "比例"},
     "上位": {"ko": "상위", "en-GB": "Top", "zh-TW": "前"},
@@ -1429,6 +1441,11 @@ TEXTS = {
         "ko": "Riot는 지난 액트의 성적을 공개하지 않아 HenrikDev(비공식 API)에 남아 있는 경기로 집계합니다. 전체 경기는 아닙니다(이번에는 {count}경기).",
         "en-GB": "Riot doesn't publish stats for past acts, so these come from the matches HenrikDev (an unofficial API) still holds. Not every match is there ({count} here).",
         "zh-TW": "Riot 未公開過去賽季階段的成績，因此以 HenrikDev（非官方 API）保存的對戰統計，並非全部對戰（此處為 {count} 場）。",
+    },
+    "{mode}の試合なら見られます": {
+        "ko": "{mode} 경기는 볼 수 있습니다",
+        "en-GB": "See {mode} matches instead",
+        "zh-TW": "可以查看{mode}的對戰",
     },
     "このモードの試合データがありません。": {
         "ko": "이 모드의 경기 데이터가 없습니다.",
@@ -1768,6 +1785,13 @@ TEXTS = {
         "ko": "최근 경기",
         "en-GB": "Newer matches",
         "zh-TW": "較新的對戰",
+    },
+    "1 つ新しい試合": {"ko": "다음 경기", "en-GB": "Newer match", "zh-TW": "較新的一場"},
+    "1 つ古い試合": {"ko": "이전 경기", "en-GB": "Older match", "zh-TW": "較舊的一場"},
+    "一覧の前後の試合": {
+        "ko": "목록의 앞뒤 경기",
+        "en-GB": "Matches next to this one in the list",
+        "zh-TW": "列表中的前後對戰",
     },
     "古い試合": {
         "ko": "이전 경기",
@@ -4362,9 +4386,9 @@ TEXTS = {
     },
     "ダメージを出す": {"ko": "피해량 늘리기", "en-GB": "Dealing damage", "zh-TW": "打出傷害"},
     "当てたら下がる（ピークして撃ち、すぐ戻る）練習をスカーミッシュで。": {
-        "ko": "스커미시에서 맞히면 바로 빠지는(피킹해서 쏘고 곧바로 돌아오는) 연습을 하세요.",
+        "ko": "난투에서 맞히면 바로 빠지는(피킹해서 쏘고 곧바로 돌아오는) 연습을 하세요.",
         "en-GB": "In Skirmish, practise hitting and backing off (peek, shoot, return straight away).",
-        "zh-TW": "在小規模戰鬥中練習命中後就退（探身開槍、立刻退回）。",
+        "zh-TW": "在火線交鋒中練習命中後就退（探身開槍、立刻退回）。",
     },
     "生き残る・つなぐ": {"ko": "살아남아 연결하기", "en-GB": "Survive and trade", "zh-TW": "存活與補槍"},
     "負けそうな撃ち合いを避け、味方がトレードできる位置でだけ撃ち合う。": {

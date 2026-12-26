@@ -2,6 +2,78 @@
   "changes": [
     {
       "day": "2026-12-26",
+      "kind": "new",
+      "pr": [144],
+      "ja": "eスポーツの「結果」に、Riot の公式サイトの最新 40 試合が出ます。終わった試合からは、その試合の動画（日本語の実況があれば日本語）へ行けます。進行中の試合も出ます。",
+      "ko": "e스포츠의 ‘결과’에 Riot 공식 사이트의 최근 40경기가 나옵니다. 끝난 경기에서는 그 경기의 영상(한국어 중계가 있으면 한국어)으로 바로 갈 수 있고, 진행 중인 경기도 표시됩니다.",
+      "en-GB": "Esports “Results” now lists the 40 latest matches from Riot’s own site, each with a link to its video. Matches being played are shown too.",
+      "zh-TW": "電競的「結果」會列出 Riot 官方網站最近的 40 場比賽，已結束的比賽可直接前往影片（有中文轉播時優先），進行中的比賽也會顯示。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "fix",
+      "pr": [144],
+      "ja": "ランクの分布と、戦績の「この地域で上位 X%」で、高いランクが実際の何倍も多く出ていました。偏りの出ない数え方に変え、必要な試合が集まるまでの半日ほどは表示を休みます。",
+      "ko": "랭크 분포와 전적의 ‘이 지역 상위 X%’에서 높은 랭크가 실제보다 몇 배나 많게 나왔습니다. 치우치지 않는 방식으로 바꾸었고, 필요한 경기가 모일 때까지 반나절 정도 표시를 쉽니다.",
+      "en-GB": "The rank distribution and “Top X% in this region” showed higher ranks as several times more common than they are. They are now estimated without that bias, and pause for about half a day while enough matches come in.",
+      "zh-TW": "牌位分布與戰績中的「此地區前 X%」，過去把高牌位的比例算得比實際多好幾倍。現已改用不會偏差的算法，在收集到足夠的對戰之前，會暫停顯示約半天。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "better",
+      "pr": [144],
+      "ja": "スイフトプレイの試合も、プレイヤーのページの「直近 N 試合」やマップ別の成績に数えます。これまでは一覧に出るだけでした。",
+      "ko": "신속플레이 경기도 플레이어 페이지의 ‘최근 N경기’와 맵별 성적에 포함합니다. 지금까지는 목록에만 나왔습니다.",
+      "en-GB": "Swiftplay matches now count towards a player’s “Last N matches” and the stats by map. Until now they were only listed.",
+      "zh-TW": "超速衝點的對戰也會計入玩家頁面的「最近 N 場」與各地圖戰績，過去只會出現在列表中。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "better",
+      "pr": [144],
+      "ja": "感度変換、経済計算、武器とロードアウトの比較、エージェントの勝率で、選んだあとにページの一番上へ戻されていたのを直しました。答えがすぐ見える位置に出ます。",
+      "ko": "감도 변환, 경제 계산, 무기와 로드아웃 비교, 요원별 승률에서 고른 뒤 페이지 맨 위로 돌아가던 것을 고쳤습니다. 결과가 바로 보이는 위치에 나옵니다.",
+      "en-GB": "The sensitivity converter, economy calculator, weapon and loadout comparisons and agent win rates no longer throw you back to the top of the page: the answer is right there.",
+      "zh-TW": "使用靈敏度換算、經濟計算、武器與裝備組合比較、特務勝率時，選擇後不會再跳回頁面最上方，結果會直接出現在眼前。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "new",
+      "pr": [144],
+      "ja": "プレイヤーのページから開いた試合の下に、一覧の前後の試合へのリンクが付きました。",
+      "ko": "플레이어 페이지에서 연 경기의 아래쪽에 목록의 앞뒤 경기로 가는 링크가 생겼습니다.",
+      "en-GB": "A match opened from a player’s page now has links to the matches before and after it in the list.",
+      "zh-TW": "從玩家頁面開啟的對戰，下方新增了前往列表中前後對戰的連結。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "better",
+      "pr": [144],
+      "ja": "PC では、プレイヤーのページの右側にマップ別と武器別の成績が並び、ページが短くなりました。",
+      "ko": "PC에서는 플레이어 페이지 오른쪽에 맵별·무기별 성적이 놓여 페이지가 짧아졌습니다.",
+      "en-GB": "On a computer, a player’s stats by map and by weapon sit in the right-hand column, which makes the page shorter.",
+      "zh-TW": "在電腦上，玩家頁面的地圖與武器戰績會排在右側，頁面因此變短。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "fix",
+      "pr": [144],
+      "ja": "「サーバーの混雑状況」で、いつも空だったラテンアメリカとブラジルが出るようになりました。期間限定モードとプレミアは、英語の ID ではなくゲームでの名前で出ます。",
+      "ko": "‘서버 혼잡도’에서 늘 비어 있던 라틴 아메리카와 브라질이 표시됩니다. 기간 한정 모드와 프리미어는 영어 ID가 아니라 게임 속 이름으로 나옵니다.",
+      "en-GB": "“Server traffic” now covers Latin America and Brazil, which were always empty. Limited-time modes and Premier appear under their in-game names instead of internal IDs.",
+      "zh-TW": "「伺服器擁擠度」過去一直空白的拉丁美洲與巴西，現在會顯示資料。限時模式與 Premier 也改為顯示遊戲中的名稱，而不是英文 ID。"
+    },
+    {
+      "day": "2026-12-26",
+      "kind": "fix",
+      "pr": [144],
+      "ja": "ストアのバンドルで、まとめ買いだと無料になる近接武器にも 1 つずつの値段が出ます。リーダーボードでは、各ランクが何位から始まるかが 1 つずれていたのを直しました。武器のダメージの端数は、ゲームと同じく切り捨てます。",
+      "ko": "상점의 번들에서, 묶음으로 사면 무료인 근접 무기에도 낱개 가격이 나옵니다. 리더보드에서 각 랭크가 몇 위부터인지가 한 자리 어긋나던 것을 고쳤습니다. 무기 피해량의 소수점 아래는 게임과 같이 버립니다.",
+      "en-GB": "Bundles in the Store also show the single price of the melee you get free with the set. The leaderboard place where each rank begins was off by one. Fractions of weapon damage are dropped, as in the game.",
+      "zh-TW": "商店的組合包會一併顯示整組購買時免費的近戰武器單件價格。排行榜上各牌位從第幾名開始，先前差了一名，現已修正。武器傷害的小數比照遊戲捨去。"
+    },
+    {
+      "day": "2026-12-26",
       "kind": "fix",
       "pr": [143],
       "ja": "選手ページの「次の試合の目標」で、マップ名と場所の名前がつながって読みにくかった文を直しました。「ピック率と勝率」のピック数は 18,510 のように区切って出します。",
