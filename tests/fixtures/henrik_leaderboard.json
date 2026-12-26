@@ -14,7 +14,7 @@
      "id": 27,
      "name": "Radiant"
     },
-    "start_index": 0,
+    "start_index": 1,
     "threshold": 620
    },
    {
@@ -22,7 +22,7 @@
      "id": 26,
      "name": "Immortal 3"
     },
-    "start_index": 500,
+    "start_index": 501,
     "threshold": 310
    },
    {
@@ -30,7 +30,7 @@
      "id": 25,
      "name": "Immortal 2"
     },
-    "start_index": 1500,
+    "start_index": 1501,
     "threshold": 150
    }
   ],

@@ -5,7 +5,7 @@
 <fieldset class="loadout-side">
 <legend>{{ label }}</legend>
 <label><span>{{ t('武器', one=True) }}</span>
-<select name="{{ key }}">
+<select name="{{ key }}" required>
 <option value="">{{ t('選ぶ') }}</option>
 {% for item in choices %}<option value="{{ item.uuid }}"{% if item.uuid == picked[key] %} selected{% endif %}>{{ item.name }}</option>
 {% endfor %}</select></label>
@@ -24,14 +24,14 @@
 <h1>{{ t('ロードアウト比較') }}</h1>
 <p class="lead">{{ t('武器とアーマーの組み合わせを 2 つ選んで、距離と部位ごとにどちらが先に倒せるかと値段を比べます。')|phrases }}</p>
 </section>
-<form class="skin-form loadout-form" action="{{ url_for('loadouts') }}" method="get">
+<form class="skin-form loadout-form" action="{{ url_for('loadouts') }}#sum-title" method="get">
 {{ side_form('a', t('自分')) }}
 {{ side_form('b', t('対戦相手')) }}
 <button type="submit">{{ t('比べる') }}</button>
 </form>
 {% if mine and theirs %}
 <section aria-labelledby="sum-title">
-<h2 id="sum-title">{{ t('値段と速さ') }}</h2>
+<h2 id="sum-title" class="answer">{{ t('値段と速さ') }}</h2>
 <dl class="numbers">
 <div><dt>{{ t('自分') }}</dt><dd>{{ '{:,}'.format(mine.cost) }}<small>{{ t('クレジット') }}</small></dd></div>
 <div><dt>{{ t('対戦相手') }}</dt><dd>{{ '{:,}'.format(theirs.cost) }}<small>{{ t('クレジット') }}</small></dd></div>
@@ -49,6 +49,6 @@
 </table></div>
 <p class="note">{{ t('全弾が同じ部位に当たり、お互い同時に撃ち始めたとき。ショットガンは 1 発の全ペレットが当たったとき。速い方に色。') }}</p>
 </section>
-<p class="meta"><a href="{{ url_for('weapon', uuid=mine.uuid, vs=theirs.uuid) }}">{{ t('武器だけの比較') }} →</a></p>
+<p class="meta"><a href="{{ url_for('weapon', uuid=mine.uuid, vs=theirs.uuid, _anchor='vs-title') }}">{{ t('武器だけの比較') }} →</a></p>
 {% endif %}
 {% endblock %}

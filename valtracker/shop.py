@@ -206,6 +206,7 @@ def featured(bundles: list, content: Content, lang: str) -> list[dict]:
                 "price": bundle.get("price") or sum(thing["price"] for thing in things),
                 "base": sum(thing["base"] for thing in things),
                 "until": bundle.get("until") or 0,
+                "whole": bool(bundle.get("whole")),
                 "items": things,
             }
         )

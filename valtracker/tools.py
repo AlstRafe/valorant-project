@@ -195,9 +195,18 @@ def _board(region: str, page: int) -> tuple[dict, int]:
                 else "",
             }
         )
-    thresholds = [
-        item | {"rank_shown": rank_info({"id": item["tier"]})} for item in found["thresholds"] if item["tier"]
-    ]
+    thresholds = []
+    for item in found["thresholds"]:
+        if item["tier"]:
+            first = max(0, item["from"] - 1) // BOARD_PAGE + 1  # そのランクが始まるページ
+            url = url_for("leaderboard", region=region, page=first if first > 1 else None)
+            thresholds.append(
+                item
+                | {
+                    "rank_shown": rank_info({"id": item["tier"]}),
+                    "url": url if 0 < item["from"] <= BOARD_PAGES * BOARD_PAGE else "",
+                }
+            )
     more = not typed and len(found["players"]) >= BOARD_PAGE and page < BOARD_PAGES
     if found["total"]:
         more = more and page * BOARD_PAGE < found["total"]
@@ -832,7 +841,8 @@ def register(app: Flask) -> None:
             kept = {"side": first}
             if results:
                 kept |= {"r": results, "p": plants.rstrip("0") or None}
-            return redirect(url_for("economy_page", **kept) + "#next", 303)
+            # ボタンと受け取りの両方が見える所へ（続けて何ラウンドも入れる）
+            return redirect(url_for("economy_page", _anchor="eco-title", **kept), 303)
         values = economy.plan(results, plants, first)
         values |= {"results": results, "plants": plants, "first": first, "rules": economy}
         return render_template("economy.html", **values)
@@ -848,6 +858,12 @@ def register(app: Flask) -> None:
             values["featured_problem"] = tr("読み込めませんでした。")
         for bundle in values["featured"]:
             bundle["left"] = _left(bundle["until"])
+        values["discounted"] = any(
+            thing["base"] > thing["price"]
+            for bundle in values["featured"]
+            if not bundle["whole"]
+            for thing in bundle["items"]
+        )
         values["vp_icon"] = (content.index("currencies", g.lang).get(store.VP) or {}).get("displayIcon")
         reset = _next_reset(time.time())
         values["reset"] = {"left": _left(reset), "when": moment_info(datetime.fromtimestamp(reset, JST).isoformat())}

@@ -8,10 +8,12 @@ from __future__ import annotations
 
 import itertools
 import re
+from collections import Counter
 
 from flask import Flask, abort, current_app, render_template, request
 
 from valtracker.henrik import MODES, STORED_MODES, HenrikError, split_riot_id
+from valtracker.util import as_dict
 from valtracker.views import QUEUES, agent_info, failure_info, peak_info, rank_info, tr
 
 #: アクトごとに出すエージェント数（多く使った順）。
@@ -88,15 +90,27 @@ def _named(act: dict, mode: str) -> dict:
     return act
 
 
+def _elsewhere(henrik, region: str, name: str, tag: str, mode: str) -> str:
+    """``mode`` に試合の無い人が最近一番遊んだ、ほかのモード（無ければ ""）。戦績ページが読んだ一覧で足りる。"""
+    try:
+        with henrik.asking("stale"):
+            listed = henrik.matches(region, name, tag)
+    except HenrikError:
+        return ""
+    queues = Counter(str(as_dict(match["metadata"].get("queue")).get("id") or "").lower() for match in listed)
+    played = {key: queues[MODES[key]] for key in STORED_MODES if key != mode and queues[MODES[key]]}
+    return max(played, key=lambda key: played[key], default="")
+
+
 def register(app: Flask) -> None:
     @app.get("/p/<name>/<tag>/seasons")
     def seasons_page(name: str, tag: str):
         if not split_riot_id(f"{name}#{tag}"):
             abort(404)
-        mode = request.args.get("mode", "competitive")
-        mode = mode if mode in STORED_MODES else "competitive"
+        asked = request.args.get("mode", "")
+        mode = asked if asked in STORED_MODES else "competitive"
         modes = [{"key": key, "name": tr(QUEUES[MODES[key]]), "current": key == mode} for key in STORED_MODES]
-        values = {"name": name, "tag": tag, "modes": modes, "acts": [], "total": None, "problem": ""}
+        values = {"name": name, "tag": tag, "modes": modes, "acts": [], "total": None, "problem": "", "other": None}
         values["places"] = CHANGES
         henrik = current_app.config["VAL_HENRIK"]
         try:
@@ -105,20 +119,40 @@ def register(app: Flask) -> None:
             status, values["problem"], _ = failure_info(error.kind)
             return render_template("seasons.html", **values), status
         values["name"], values["tag"] = str(account.get("name") or name), str(account.get("tag") or tag)
+        player = (str(account.get("region") or "ap"), values["name"], values["tag"])
+
+        def kept(wanted: str) -> list:
+            try:
+                return henrik.stored(*player, wanted)
+            except HenrikError as error:
+                if error.kind != "notfound":
+                    raise
+                return []  # プレイヤーはいるが、HenrikDev がこのモードの試合を 1 つも持っていない
+
         try:
-            stored = henrik.stored(str(account.get("region") or "ap"), values["name"], values["tag"], mode)
+            stored = kept(mode)
+            if not stored and (other := _elsewhere(henrik, *player, mode)):
+                if (
+                    not asked
+                ):  # モードを選んでいない人には、遊んでいるモードを（ランク戦をしない人に空のページを出さない）
+                    stored = kept(other)
+                if stored:
+                    mode = other
+                    for item in modes:
+                        item["current"] = item["key"] == mode
+                else:
+                    values["other"] = next(item for item in modes if item["key"] == other)
         except HenrikError as error:
-            if error.kind != "notfound":
-                status, values["problem"], _ = failure_info(error.kind)
-                return render_template("seasons.html", **values), status
-            stored = []  # プレイヤーはいるが、HenrikDev がこのモードの試合を 1 つも持っていない
+            status, values["problem"], _ = failure_info(error.kind)
+            return render_template("seasons.html", **values), status
+        values["chosen"] = mode != "competitive" and not asked
         values["acts"] = [_named(act, mode) for act in seasons(stored)]
         counted = [match for match in stored if match["season"]]
         values["total"] = _named(numbers(counted), mode) if counted else None
         if values["total"] and mode == "competitive":
             # 通算カード: 今までの最高ランク（プレイヤーページと同じ）。保存済み試合の中の最高ではない
             try:
-                ever = peak_info(henrik.mmr(str(account.get("region") or "ap"), values["name"], values["tag"]))
+                ever = peak_info(henrik.mmr(*player))
             except HenrikError:
                 ever = None
             if ever and ever["tier"] >= values["total"]["peak"]:

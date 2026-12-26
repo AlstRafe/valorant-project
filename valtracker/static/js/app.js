@@ -499,31 +499,38 @@
 
   // 訪問者のタイムゾーンでの日ごとのプレイヤーの試合。日ごとに勝ち・負け・RR。
   // 日の見出し用: moment -> {key: 日ごとのキー, label: 訪問者自身の時計と言語での日付}。
-  // 別の年の日（通算は何年も前までさかのぼる）は年つき。Intl が使えなければ null。
+  // 書き方はサーバーの i18n.weekday（今年）と i18n.day（別の年）と同じ: 1 つの一覧に「12月7日（月）」と
+  // 「12月6日(日)」が並んでいた（Intl の書き方は少し違う）。
   function dayNamer() {
     var lang = document.documentElement.lang;
-    var short = { month: "short", day: "numeric", weekday: "short" };
-    var format;
-    var dated;
-    try {
-      format = new Intl.DateTimeFormat(lang, short);
-      dated = new Intl.DateTimeFormat(lang, Object.assign({ year: "numeric" }, short));
-    } catch (e) {
-      return null;
-    }
-    var year = new Date().getFullYear();
+    var months = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");
+    var days = "Sun Mon Tue Wed Thu Fri Sat".split(" ");
+    var week = { "ja": "日月火水木金土", "ko": "일월화수목금토", "zh-TW": "日一二三四五六" }[lang];
+    var now = new Date().getFullYear();
     return function (moment) {
-      return {
-        key: moment.getFullYear() + "-" + (moment.getMonth() + 1) + "-" + moment.getDate(),
-        label: (moment.getFullYear() === year ? format : dated).format(moment),
-      };
+      var year = moment.getFullYear();
+      var month = moment.getMonth() + 1;
+      var day = moment.getDate();
+      var name;
+      var label;
+      if (lang === "ko") {
+        name = month + "월 " + day + "일";
+        label = year === now ? name + " (" + week[moment.getDay()] + ")" : year + "년 " + name;
+      } else if (week) {
+        name = month + "月" + day + "日";
+        label = year === now ? name + "（" + week[moment.getDay()] + "）" : year + "年" + name;
+      } else {
+        name = day + " " + months[month - 1];
+        label = year === now ? days[moment.getDay()] + " " + name : name + " " + year;
+      }
+      return { key: year + "-" + month + "-" + day, label: label };
     };
   }
 
   function days() {
     var list = document.querySelector(".match-list[data-day]");
-    var name = list && dayNamer();
-    if (!name) return;
+    if (!list) return;
+    var name = dayNamer();
     // マップの絞り込みのあと頼み直した: 出している試合の見出しを作り直す
     list.querySelectorAll(".day").forEach(function (head) {
       head.remove();
@@ -602,6 +609,90 @@
       var link = e.target.closest ? e.target.closest("a[href^='#r']") : null;
       if (link) open(link.getAttribute("href"));
     });
+  }
+
+  // 試合ページから、来た一覧（戦績ページ。絞り込んだまま、並びもそのまま）の隣の試合へ。一覧に戻らずに続けて見られる。
+  // 一覧はこのタブだけが覚える（sessionStorage）: 押したときに残し、試合ページがその中の自分の隣を出す。
+  var LISTED = "val.listed";
+  function listed() {
+    document.addEventListener("click", function (e) {
+      if (!e.target.closest || !e.target.closest(".match-list a[href]")) return;
+      var rows = [];
+      document.querySelectorAll(".match-list li.match").forEach(function (item) {
+        var link = item.querySelector("a[href]");
+        var score = item.querySelector(".score strong");
+        if (item.hidden || !link) return;
+        rows.push({
+          href: link.getAttribute("href"),
+          map: item.getAttribute("data-map") || "",
+          score: score ? score.textContent.trim() : "",
+          outcome: item.getAttribute("data-outcome") || "",
+        });
+      });
+      try {
+        sessionStorage.setItem(LISTED, JSON.stringify(rows));
+      } catch (e) {
+        // 保存できない: 隣の試合を出さないだけ
+      }
+    });
+  }
+
+  function near() {
+    var box = document.getElementById("near");
+    var top = document.getElementById("near-top");
+    if (!box) return;
+    var rows = [];
+    try {
+      rows = JSON.parse(sessionStorage.getItem(LISTED) || "[]");
+    } catch (e) {
+      return;
+    }
+    if (!Array.isArray(rows)) return;
+    var places = rows.map(function (row) {
+      try {
+        var to = new URL(String((row || {}).href), location.href);
+        return to.origin === location.origin && /\/m\/[^/]+\/[^/]+$/.test(to.pathname) ? to : null;
+      } catch (e) {
+        return null;
+      }
+    });
+    var here = places.findIndex(function (to) {
+      return to && to.pathname === location.pathname;
+    });
+    if (here < 0) return;
+    [
+      [here - 1, "newer", "prev"],
+      [here + 1, "older", "next"],
+    ].forEach(function (side) {
+      var row = rows[side[0]];
+      var to = places[side[0]];
+      if (!row || !to) return;
+      var said = box.getAttribute("data-" + side[1]);
+      var card = document.createElement("a");
+      card.className = "near-" + side[1];
+      card.href = to.href;
+      card.rel = side[2];
+      var small = document.createElement("small");
+      small.textContent = said;
+      var name = document.createElement("strong");
+      name.textContent = row.map;
+      var score = document.createElement("span");
+      score.textContent = row.score;
+      if (/^(win|loss)$/.test(row.outcome)) score.className = row.outcome;
+      card.append(small, name, score);
+      box.appendChild(card);
+      if (top) {
+        var arrow = document.createElement("a");
+        arrow.href = to.href;
+        arrow.rel = side[2];
+        arrow.className = "near-" + side[1];
+        arrow.title = said + ": " + [row.map, row.score].join(" ").trim();
+        arrow.setAttribute("aria-label", arrow.title);
+        top.appendChild(arrow);
+      }
+    });
+    box.hidden = !box.childElementCount;
+    if (top) top.hidden = box.hidden;
   }
 
   // 時刻はサーバーが訪問者の時計で書く（初めての訪問では、その言語の国の時計）。訪問者の時計が違うときだけ書き直す。
@@ -772,7 +863,6 @@
   // 違うとき（初めての訪問で、時計が言語の国と違う人）だけ書き直す。
   function dayHeads(list, items) {
     var name = dayNamer();
-    if (!name) return;
     var last = "";
     list.querySelectorAll(items).forEach(function (item) {
       var time = item.querySelector("time[datetime]");
@@ -2568,6 +2658,8 @@
     days();
     share();
     rounds();
+    listed();
+    near();
     finder();
     wearInPlace();
     typing();

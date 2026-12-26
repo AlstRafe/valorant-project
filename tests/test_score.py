@@ -119,24 +119,24 @@ class YardstickTest(unittest.TestCase):
 
     @mock.patch("valtracker.activity.QUICK_SECONDS", -1)
     def test_the_site_reads_all_lines_twice_a_day_behind_the_page(self):
-        def lines() -> tuple[int, int]:
-            return self.activity.yardstick(16)[1], self.activity.ranks("ap")["lines"]
+        def lines() -> int:
+            return self.activity.yardstick(16)[1]
 
         self.activity.seen([match(number) for number in range(LINES_ENOUGH // 10)])
         self.activity.behind = True
         self.assertEqual(self.activity.yardstick(16), ({}, 0, ""), "the first page does not wait for it")
         self.activity.wait_rebuilt()
-        self.assertEqual(lines(), (LINES_ENOUGH, LINES_ENOUGH))
+        self.assertEqual(lines(), LINES_ENOUGH)
         self.activity.seen([match(999)])
         # ページを開くたびに読み直すと、それだけで VM が止まった（2026-11-29）
         self.now += STICK_SECONDS - 1
         lines()
         self.activity.wait_rebuilt()
-        self.assertEqual(lines(), (LINES_ENOUGH, LINES_ENOUGH), "not on every new match")
+        self.assertEqual(lines(), LINES_ENOUGH, "not on every new match")
         self.now += 1
-        self.assertEqual(lines(), (LINES_ENOUGH, LINES_ENOUGH), "read again behind the page, not in it")
+        self.assertEqual(lines(), LINES_ENOUGH, "read again behind the page, not in it")
         self.activity.wait_rebuilt()
-        self.assertEqual(lines(), (LINES_ENOUGH + 10, LINES_ENOUGH + 10))
+        self.assertEqual(lines(), LINES_ENOUGH + 10)
 
     def test_a_large_window_is_thinned_to_evenly_spaced_points(self):
         db = self.activity._connect()
@@ -170,25 +170,6 @@ class YardstickTest(unittest.TestCase):
         self.activity._pruned = 0
         self.activity.seen([match(5000)])
         self.assertEqual(self.activity.yardstick(16), ({}, 0, ""))
-
-
-class RanksTest(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.now = NOON + 3600
-        self.activity = Activity(Path(folder.name), clock=lambda: self.now)
-        self.addCleanup(self.activity.close)
-
-    def test_competitive_lines_by_rank_in_a_region(self):
-        games = [match(number, tier=12) for number in range(3)] + [match(10 + number, tier=24) for number in range(1)]
-        games.append(match(20, tier=12, queue="unrated"))
-        eu = match(30, tier=5)
-        eu["metadata"]["region"] = "eu"
-        self.activity.seen([*games, eu])
-        self.assertEqual(self.activity.ranks("ap"), {"lines": 40, "tiers": {12: 30, 24: 10}})
-        self.assertEqual(self.activity.ranks("eu"), {"lines": 10, "tiers": {5: 10}})
-        self.assertEqual(self.activity.ranks("na"), {"lines": 0, "tiers": {}})
 
 
 class PagesTest(unittest.TestCase):

@@ -175,6 +175,12 @@ class ChemistryTest(unittest.TestCase):
         self.assertEqual((found[0]["win_rate"], found[0]["apart_rate"], found[0]["games"]), (100, 0, 4))
         self.assertGreater(found[0]["score"], 70)
 
+    def test_one_match_apart_says_little(self):
+        """11 試合いっしょで、いない試合が 1 つだけ（負け）: その 1 敗のために 82 点になっていた（2026-12-26）。"""
+        friend = {"puuid": "x", "name": "Friend", "tag": "1"}
+        rows = [row(number, number % 2 == 0, mates=[friend]) for number in range(11)] + [row(20, False)]
+        self.assertLess(insights.chemistry(rows)[0]["score"], 60)
+
     def test_one_match_is_not_enough(self):
         rows = [row(1, True, mates=[{"puuid": "x", "name": "Once", "tag": "1"}]), row(2, False)]
         self.assertEqual(insights.chemistry(rows), [])

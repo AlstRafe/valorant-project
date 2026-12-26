@@ -357,11 +357,13 @@ def chemistry(rows: list[dict]) -> list[dict]:
         apart_acs = [row["line"]["acs"] for row in without if row.get("rounds")]
         acs_mean = sum(acs) / len(acs) if acs else None
         apart_mean = sum(apart_acs) / len(apart_acs) if apart_acs else None
-        # 少ない試合の差は小さく見る（勝率の差 × 試合数の重み + ACS の差の 1 割）
-        weight = len(with_them) / (len(with_them) + PRIOR_GAMES)
+        # 少ない試合の差は小さく見る（勝率の差 × 試合数の重み + ACS の差の 1 割）。どちら側の試合が少なくても同じ:
+        # 11 試合いっしょで、いない試合が 1 つだけの人が、その 1 敗のために 82 点になっていた（2026-12-26）
+        size = len(with_them) * len(without) / len(played) if without else len(with_them)
+        weight = size / (size + PRIOR_GAMES)
         gain = (rate - apart) * weight
         if acs_mean is not None and apart_mean:
-            gain += (acs_mean - apart_mean) / apart_mean * 100 * 0.1
+            gain += (acs_mean - apart_mean) / apart_mean * 100 * 0.1 * weight
         found.append(
             {
                 "name": seen["mate"]["name"],

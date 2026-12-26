@@ -19,7 +19,7 @@ from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote, urlencode
 
-from valtracker import answers, net, rounds, store
+from valtracker import answers, net, rounds, stats, store
 from valtracker.cache import Budget, SplitCache, TTLCache
 from valtracker.util import LAST_MOMENT, UUID, as_dict, as_list, to_int
 
@@ -370,7 +370,7 @@ class Henrik:
             if match_id in seen:  # 古い方の部分が新しい方と同じものを返してきた
                 continue
             seen.add(match_id)
-            if wanted and str(as_dict(metadata.get("queue")).get("id") or "").lower() != wanted:
+            if wanted and stats.queue_id(metadata) != wanted:
                 continue
             if match_id and metadata.get("is_completed", True):  # どれもまるごとの試合: 開いても呼び出しは要らない
                 self.cache.put(("match", match_id), match, KEEP["match"])
@@ -859,6 +859,15 @@ def _slim_stored(matches) -> list:
     return found
 
 
+def from_first_place(thresholds: list[dict]) -> list[dict]:
+    """ランキングの各ランクが始まる順位（``from``）を、一番上のランクが 1 位からになるようにそろえる。答えの番号は 1 から
+    数えたもの（本番の Riot と HenrikDev。2026-12-26）と 0 から数えたもの（前の HenrikDev）がある: 1 からのものに 1 を
+    足していて、レディアントが「2 位から」、イモータル 3 が「502 位から」だった。"""
+    top = max(thresholds, key=lambda item: item["tier"], default=None)
+    shift = 1 if top is not None and top["from"] == 0 else 0
+    return [item | {"from": item["from"] + shift} for item in thresholds]
+
+
 def _slim_board(data) -> dict:
     """v3 のランキング（または名前の違う v2 のもの）-> ページに出すもの。"""
     if not isinstance(data, dict):
@@ -881,7 +890,7 @@ def _slim_board(data) -> dict:
                 "hidden": bool(item.get("is_anonymized", item.get("IsAnonymized"))),
             }
         )
-    thresholds = []
+    thresholds: list[dict] = []
     for item in as_list(data.get("thresholds")):
         if isinstance(item, dict):
             tier = item.get("tier")
@@ -889,9 +898,10 @@ def _slim_board(data) -> dict:
                 {
                     "tier": to_int(tier.get("id") if isinstance(tier, dict) else tier),
                     "rr": to_int(item.get("threshold")),
-                    "from": to_int(item.get("start_index")) + 1,
+                    "from": to_int(item.get("start_index")),
                 }
             )
+    thresholds = from_first_place(thresholds)
     for tier, key in ((27, "radiant_threshold"), (26, "immortal_3_threshold"), (25, "immortal_2_threshold")):
         if not thresholds and data.get(key) is not None:  # v2
             thresholds.append({"tier": tier, "rr": to_int(data[key]), "from": 0})
@@ -1031,6 +1041,7 @@ def _slim_featured(data) -> list:
                 "uuid": str(bundle["bundle_uuid"]).lower(),
                 "price": to_int(bundle.get("bundle_price")),
                 "until": time.time() + to_int(bundle.get("seconds_remaining")),  # しばらく持つ: 終わるときまで
+                "whole": bundle.get("whole_sale_only") is True,
                 "items": items,
             }
         )

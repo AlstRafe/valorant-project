@@ -4,7 +4,7 @@
 {% else %}
 {% if thresholds and not searched %}
 <ul class="thresholds" aria-label="{{ t('ランクに必要な RR') }}">
-{% for item in thresholds %}<li>{% if item.rank_shown.icon %}<img src="{{ media(item.rank_shown.icon, 32) }}" alt="" width="32" height="32">{% endif %}<span><strong>{{ item.rank_shown.name }}</strong><small>{{ t('{rr} RR から', rr=item.rr) }}{% if item['from'] %} · {{ t('{place} 位から', place='{:,}'.format(item['from'])) }}{% endif %}</small></span></li>
+{% for item in thresholds %}<li>{% if item.url %}<a href="{{ item.url }}">{% endif %}{% if item.rank_shown.icon %}<img src="{{ media(item.rank_shown.icon, 32) }}" alt="" width="32" height="32">{% endif %}<span><strong>{{ item.rank_shown.name }}</strong><small>{{ t('{rr} RR から', rr=item.rr) }}{% if item['from'] %} · {{ t('{place} 位から', place='{:,}'.format(item['from'])) }}{% endif %}</small></span>{% if item.url %}</a>{% endif %}</li>
 {% endfor %}</ul>
 {% endif %}
 {% if not players %}

@@ -23,7 +23,7 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from valtracker import pdmatch, store
+from valtracker import pdmatch, stats, store
 from valtracker.henrik import PAGE, HenrikError, slim_match
 from valtracker.riot import HISTORY_PAGE, RiotError
 from valtracker.util import as_dict, read_json, write_json
@@ -64,11 +64,6 @@ def _started(match: dict) -> int:
         return int(datetime.fromisoformat(raw).timestamp())
     except ValueError:
         return 0
-
-
-def _queue(match: dict) -> str:
-    queue = (match.get("metadata") or {}).get("queue")
-    return str((queue or {}).get("id") or "").lower() if isinstance(queue, dict) else ""
 
 
 class Archive:
@@ -134,7 +129,7 @@ class Archive:
             match_id = str(metadata["match_id"]).lower()
             if self._known.get(match_id, -1) >= rank:
                 continue
-            started, queue = _started(match), _queue(match)
+            started, queue = _started(match), stats.queue_id(match.get("metadata"))
             rows.append((match_id, started, queue, rank, _pack(match)))
             for player in match.get("players") or []:
                 if isinstance(player, dict) and player.get("puuid"):

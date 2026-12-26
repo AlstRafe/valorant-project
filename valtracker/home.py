@@ -177,7 +177,9 @@ def coming(ask: bool = False) -> dict | None:
     if not ask and not web.has(g.lang, country):
         return None
     try:
-        games = [item for item in world._gathered(web.esports(g.lang)) if item["state"] != "completed" and item["at"]]
+        games = [
+            item for item in world._gathered(web.esports(g.lang, ask)) if item["state"] != "completed" and item["at"]
+        ]
     except RiotWebError:
         games = []
     try:

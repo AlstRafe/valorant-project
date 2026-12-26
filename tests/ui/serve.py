@@ -812,7 +812,7 @@ def build(flags: list[str], localise: bool = False):
     app, fetch, _ = make_app(local=local)
     fetch.localise = localise
     app.config["VAL_PHRASES"] = True  # 本番と同じく文節に <wbr>（単体テストだけ切る）
-    fetch.esports_page = True  # 予定は Riot の eスポーツサイトから、結果は HenrikDev から
+    fetch.esports_page = True  # 予定も結果も Riot の eスポーツサイトから
     # Riot アカウント 2 つ、1 つ目を表示: もう一方へのボタンは持ち主のページにある（PC アプリでは 1
     # つ目が作りものの Riot Client のもの）
     if local is None:

@@ -32,6 +32,8 @@ const motion = flags.includes("--motion");
 // --still: 開いたあとに自分で動くページだけを探す（jumps()）。
 const still = flags.includes("--still");
 const only = (flags.find((flag) => flag.startsWith("--widths=")) || "").split("=")[1];
+// --pages=/p/,/weapons: アドレスにどれかを含むページだけ（直した所を手早く見る）。
+const some = (flags.find((flag) => flag.startsWith("--pages=")) || "").slice("--pages=".length);
 // PC アプリ専用のページ: フレンド、チェックアップ、設定と、そのリンク元。
 const DESKTOP_PAGES = [
   "/friends",
@@ -75,6 +77,8 @@ const PAGES = [
   "/weapons",
   "/weapons/9c82e19d-4575-0200-1a81-3eacf00cf872?vs=ec845bf4-4f79-ddda-a3da-0db3774b2794",
   "/weapons/29a0cfab-485b-f5d5-779a-b59f85e204a8",
+  "/weapons/loadouts?a=9c82e19d-4575-0200-1a81-3eacf00cf872&b=ec845bf4-4f79-ddda-a3da-0db3774b2794",
+  "/crosshair/gallery",
   "/compare",
   "/help",
   "/changes",
@@ -92,6 +96,7 @@ const MADE_UP = [
   "/p/Tester/JP1?span=act&full=1",
   "/compare?a=Tester%23JP1&b=Other%23KR1&span=act",
   "/p/Tester/JP1/seasons",
+  "/p/Tester/JP1/analysis",
   "/m/ap/aaaaaaaa-0000-4000-8000-000000000001",
   "/m/ap/aaaaaaaa-0000-4000-8000-000000000001?me=Tester%23JP1",
   // デスマッチ（個人戦の順位）、チームデスマッチ、スカーミッシュ（tests/modes.py）
@@ -616,6 +621,7 @@ async function main() {
     problems.get(key).seen.add(at);
   };
   let pages = app ? PAGES.concat(MADE_UP) : desktop ? DESKTOP_PAGES : live ? PAGES : PAGES.concat(MADE_UP);
+  if (some) pages = pages.filter((path) => some.split(",").some((part) => path.includes(part)));
   if (still) pages = STILL;
   for (const theme of still ? [] : THEMES) {
     for (const lang of LANGS) {

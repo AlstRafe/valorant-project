@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block title %}{{ t('eスポーツ') }} · {{ site_name }}{% endblock %}
-{% block description %}{{ t('VCT などの大会の日程・結果・ライブスコア。') }}{% endblock %}
+{% block description %}{{ t('VCT などの大会の日程と結果。') }}{% endblock %}
 {% block main %}
 <p class="crumb"><a href="{{ url_for('tools') }}">← {{ t('ツール') }}</a></p>
 <section class="hero">
 <h1>{{ t('eスポーツ') }}</h1>
-<p class="lead">{{ t('VCT などの大会の日程・結果・ライブスコア。')|phrases }}</p>
+<p class="lead">{{ t('VCT などの大会の日程と結果。')|phrases }}</p>
 </section>
 {% if problem %}
 <p class="problem" role="alert">{{ problem }}{% if detail %} <code lang="en">{{ detail }}</code>{% endif %}</p>
@@ -43,13 +43,13 @@
 {% set logo = picture(team.icon, 28) %}{% if logo %}<img src="{{ logo }}" alt="" width="28" height="28" loading="lazy">{% else %}<span class="no-logo" aria-hidden="true">{{ team.code[:3] }}</span>{% endif %}
 <span class="team-name">{{ team.name }}</span>
 <button type="button" class="star" aria-pressed="false" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8z"/></svg><span class="sr">{{ t('{team} をお気に入りに追加', team=team.name) }}</span></button>
-{% if game.state != 'unstarted' %}<strong class="wins">{{ team.wins }}</strong>{% endif %}
+{% if game.state != 'unstarted' and team.wins is not none %}<strong class="wins">{{ team.wins }}</strong>{% endif %}
 </div>{% endif %}
 {% endfor %}</div>{% endif %}
-{% if game.vod and game.state == 'completed' %}<p class="vod"><a href="{{ game.vod }}" rel="noopener" target="_blank">{{ t('試合の動画') }}</a></p>{% endif %}
+{% if game.watch %}<p class="vod"><a href="{{ game.watch.url }}" rel="noopener" target="_blank">{{ t('試合の動画') }}</a>{% if game.watch.name %} <small lang="{{ game.watch.lang }}">{{ game.watch.name }}</small>{% endif %}</p>{% endif %}
 </li>
 {% endfor %}</ul>
 {% endif %}
-<p class="note">{{ t('時刻は端末のタイムゾーンで表示。スコアは数分ごとに更新されます。') }}</p>
+<p class="note">{{ t('時刻は端末のタイムゾーンで表示。終わった試合は 10 分ほどで結果に出ます。') }}</p>
 {% endif %}
 {% endblock %}

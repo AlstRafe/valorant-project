@@ -1,4 +1,16 @@
 {
+ "gamemodes/queues": [
+  {
+   "uuid": "5e000000-0000-4000-8000-000000000001",
+   "queueId": "competitive",
+   "displayName": "コンペティティブ"
+  },
+  {
+   "uuid": "5e000000-0000-4000-8000-000000000002",
+   "queueId": "abilitydraftarena",
+   "displayName": "ガントレット: グリッチ"
+  }
+ ],
  "weapons": [
   {
    "uuid": "9c82e19d-4575-0200-1a81-3eacf00cf872",
