@@ -4037,6 +4037,12 @@ code {
   margin-top: 1.4rem;
   font-size: 0.9rem;
 }
+.cn > p {
+  margin: 0;
+}
+.cn > p + p {
+  margin-top: 0.7rem;
+}
 /* ニュース: Riot の記事をカードで、上に今のパッチ。 */
 .patch-now {
   display: flex;

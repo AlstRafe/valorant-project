@@ -474,7 +474,9 @@ class PagesTest(unittest.TestCase):
             with self.subTest(path=path):
                 answer = self.get(path)
                 self.assertEqual(answer.status_code, 404)
-                self.assertIn("プレイヤーが見つかりません", answer.get_data(as_text=True))
+                text = answer.get_data(as_text=True)
+                self.assertIn("プレイヤーが見つかりません", text)
+                self.assertIn('href="/tools#china"', text, "a mainland China name: where to look instead")
 
     def test_part_of_a_bad_riot_id(self):
         self.assertEqual(self.get("/p/a/b/part").status_code, 404)

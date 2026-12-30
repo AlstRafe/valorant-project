@@ -54,5 +54,9 @@
 {% endif %}</ul>
 </section>
 {% endif %}
-<p class="note cn" id="china">{{ t('中国大陸版（無畏契約）は戦績が公開されていないため検索できません。クロスヘアと感度変換は使えます。') }}</p>
+<section class="note cn" id="china" aria-label="{{ t('中国大陸版（無畏契約）について') }}">
+<p>{{ t('中国大陸版（無畏契約）の戦績は、テンセントの WeGame にサインインしないと見られないため、ここでは検索できません。クロスヘアと感度変換は使えます。') }}</p>
+<p>{{ t('大陸版の「名前#ID」は、中国の非公式サイト WGVAL で検索できます（中国語、一部有料）。') }}</p>
+<p><a class="button quiet" href="{{ china_search }}" rel="noopener noreferrer" target="_blank">{{ t('WGVAL で検索') }}</a></p>
+</section>
 {% endblock %}

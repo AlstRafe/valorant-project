@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "day": "2026-12-31",
+      "kind": "better",
+      "pr": [146],
+      "ja": "中国大陸版（無畏契約）のプレイヤーを探す人のために、ツールとヘルプ、プレイヤーが見つからない画面から、大陸版を検索できる外部サイト（WGVAL）へ行けるようにしました。",
+      "ko": "중국 본토판 플레이어를 찾는 분을 위해, 도구와 도움말, 플레이어를 찾을 수 없는 화면에서 본토판을 검색할 수 있는 외부 사이트(WGVAL)로 갈 수 있게 했습니다.",
+      "en-GB": "Looking for a mainland China player? Tools, Help and the “Player not found” page now point to WGVAL, an outside site that can look them up.",
+      "zh-TW": "想找中國大陸版（無畏契約）的玩家時，可從工具、說明與「找不到玩家」的畫面，前往能查詢大陸版的外部網站 WGVAL。"
+    },
+    {
       "day": "2026-12-26",
       "kind": "new",
       "pr": [144],

@@ -11,6 +11,7 @@
 <button type="submit">{{ t('検索') }}</button>
 </form>
 <p class="hint"><a href="{{ url_for('help_page') }}#riot-id">{{ t('タグの確認方法') }}</a> · <a href="{{ url_for('top') }}">{{ t('検索に戻る') }}</a></p>
+{% if not_found %}<p class="hint"><a href="{{ url_for('tools') }}#china">{{ t('中国大陸版のプレイヤーを探すには') }}</a></p>{% endif %}
 </section>
 {% else %}
 {% set act_key = window.uuid if window and not window.current else None %}
