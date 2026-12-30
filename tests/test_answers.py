@@ -146,10 +146,12 @@ class MatchesTest(unittest.TestCase):
             self.assertEqual(self.read()[1], 3)
 
     def test_everything_works_without_msgspec(self):
-        with_it = self.read()[0], self.henrik.matches_by_puuid("ap", "puuid-me")
+        with_it = self.read()[0], self.henrik.matches_by_puuid("ap", "puuid-me", 2, "competitive")
         self.henrik = Henrik(lambda: "key", self.fetch)
         with mock.patch.object(answers, "DECODERS", {}), mock.patch.object(util, "msgspec", None):
-            self.assertEqual((self.read()[0], self.henrik.matches_by_puuid("ap", "puuid-me")), with_it)
+            self.assertEqual(
+                (self.read()[0], self.henrik.matches_by_puuid("ap", "puuid-me", 2, "competitive")), with_it
+            )
             self.assertEqual(util.read_json(util.write_json({"a": [1, "あ"]})), {"a": [1, "あ"]})
 
     def test_one_match(self):

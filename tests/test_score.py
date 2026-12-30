@@ -229,6 +229,8 @@ class PagesTest(unittest.TestCase):
         with mock.patch.object(self.app.config["VAL_ACTIVITY"], "ranks", return_value=few):
             text = self.page("/ranks")
             self.assertIn("この地域のデータがまだ足りません", text)
+            few |= {"lines": 0, "read": 1234}
+            self.assertIn("いま 1,234 人分の試合を読みました。2,500 人になると", self.page("/ranks"))
             self.assertNotIn("この地域で上位", self.page("/p/Tester/JP1?full=1"))
         self.assertIn('href="/ranks"', self.page("/tools"))
 

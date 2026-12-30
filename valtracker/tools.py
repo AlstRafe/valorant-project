@@ -13,7 +13,7 @@ from flask import Flask, abort, current_app, g, jsonify, make_response, redirect
 from valtracker import NAME, changes, economy, i18n, queues, security, shared_url, wishes
 from valtracker import crosshair as crosshairs
 from valtracker import shop as store
-from valtracker.activity import BANDS, ENOUGH, FEW, LINE_QUEUES, RANKS_ENOUGH, WINDOW_DAYS
+from valtracker.activity import BANDS, ENOUGH, FEW, LINE_QUEUES, RANK_DAYS, RANKS_ENOUGH, WALKED
 from valtracker.diary import store_day
 from valtracker.henrik import BOARD_PAGE, HALF_WIDTH, HenrikError
 from valtracker.paths import ROOT
@@ -340,11 +340,12 @@ def _numbers_region() -> str:
 
 
 def _ranks_page(region: str) -> dict:
-    """リージョンで見たコンペティティブの成績がランクにどう分布するか（上から）: 各ランクの割合と、
+    """リージョンのコンペティティブを遊ぶ人がランクにどう分布するか（上から）: 各ランクの割合と、
     そのランク以上の割合（「上位 X%」）。"""
     found = current_app.config["VAL_ACTIVITY"].ranks(region)
     total = found["lines"]
-    values = {"lines": total, "enough": total >= RANKS_ENOUGH, "rows": [], "days": WINDOW_DAYS}
+    values = {"lines": total, "enough": total >= RANKS_ENOUGH, "rows": [], "days": RANK_DAYS}
+    values |= {"read": found.get("read", 0), "need": WALKED}  # 全リージョンで、読んだ人と要る人
     if not values["enough"]:
         return values
     # サイトから来た数（_ask）が空でも 0 で割らない

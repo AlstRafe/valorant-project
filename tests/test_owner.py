@@ -11,7 +11,8 @@ from unittest import mock
 
 from helpers import PUUID, make_app
 
-from valtracker import owner
+from valtracker import owner, walk
+from valtracker.activity import EVENLY
 from valtracker.riot import ITEM_TYPES
 
 VISITOR = {"homepage.visitor": True}
@@ -411,16 +412,13 @@ class OwnerTest(unittest.TestCase):
         self.link()
         activity = self.app.config["VAL_ACTIVITY"]
         other = self.riot.pd["player"]
-        activity.candidates.append(("ap", other, 15))
-        new = collector.once()
-        self.assertGreater(new, 0)
+        # 道の途中: 次は持ち主の会ったことのない人
+        way = walk.Walk(EVENLY, 1, 15, "seen", [["seen", [[other, 15]]]])
+        activity.walked("ap", way, "somebody else", [], [])
+        self.assertGreater(collector.once(), 0)
         self.assertTrue([url for _, url, _, _ in self.riot.asked if "/match-details/" in url], "from Riot")
-        self.assertIn(other, collector.looked)
-        asked = len(self.riot.asked)
-        collector.looked.discard(other)
-        collector.once()
-        after = [url for _, url, _, _ in self.riot.asked[asked:]]
-        self.assertFalse([url for url in after if "/match-details/" in url], "a match is read once")
+        self.assertTrue([url for _, url, _, _ in self.riot.asked if f"/history/{other}" in url], "somebody met")
+        self.assertTrue(activity._connect().execute("SELECT SUM(people) FROM walk_people").fetchone()[0])
 
     def played(self, queue: str = "competitive") -> str:
         """持ち主の試合が終わり、Riot のサーバーに記録がある: その試合の ID。"""

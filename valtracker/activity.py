@@ -13,8 +13,8 @@
 5 対 5 の試合の各プレイヤーの成績も、誰のものかは残さずに残す: ランク、ACS、ADR、K/D、HS%、KAST、DDΔ、チームが勝ったか。
 これがプレイヤーページのスコアと「上位 X%」の物差しになる: 同じランク帯の成績の中でどこにいるか（score.py）。
 
-コレクターは裏でさらに何人かを見る（数分に 1 人、見た試合のプレイヤーから、標本の少ないランク帯から）ので、
-数字は訪問者だけに頼らない。ページと同じ HenrikDev のキーと予算を使い、キーが無ければ止まる。"""
+コレクターは裏でさらに何人かを見る（数分に 1 人。だれを見るかは walk.py）ので、数字は訪問者だけに頼らない。ページと同じ
+HenrikDev のキーと予算を使い、キーが無ければ止まる。次に見る人の候補の ID だけは、見るまで残す（walks の表）。"""
 
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ from datetime import datetime
 from operator import itemgetter
 from pathlib import Path
 
-from valtracker import pdmatch, spread, stats
-from valtracker.henrik import slim_match
+from valtracker import pdmatch, spread, stats, walk
+from valtracker.henrik import HenrikError, slim_match
 from valtracker.riot import RiotError
 from valtracker.util import as_dict, as_list, to_int
 
@@ -72,16 +72,17 @@ LINES_ENOUGH = 200
 STICK_POINTS = 1001
 #: 物差しとランク分布を持つ秒数: 14 日分の並びは半日では動かないが、作り直すと成績の表をまるごと読む
 STICK_SECONDS = 12 * 3600
-#: ランク分布（とその中のプレイヤーの位置）を出すのにリージョンで必要な、コンペティティブで会った人の数。
+#: ランク分布が数える日数と、出すのに必要な、コレクターが読んだ人の数（全リージョンで / そのリージョンで）。真ん中のランクの
+#: 「上位 X%」が偶然で動く幅は、2,500 人（2 日ほど）で 6 ポイント、1 万人（7 日）で 3 ポイントほど
+RANK_DAYS = 28
+WALKED = 2500
 RANKS_ENOUGH = 100
-#: ランク分布: リージョンごとの試合はまだ少ないので、ほかのリージョンの試合もこの人数分（300 試合ほど）まで足して見る。
-#: 足してもこれに届かないうちは出さない（上と下の比が、数試合の偶然で決まってしまう）
+#: 1 つのリージョンで読む人はまだ少ないので、ほかのリージョンで読んだ人もこの人数分まで足して見る。
 BORROWED = 2500
-#: コレクター: 次のプレイヤーまでの秒数（0: 止める）と、選べる最近のプレイヤーの数。
+#: コレクター: 次の回までの秒数（0: 止める）、1 人から読むコンペティティブの試合の数、1 回に HenrikDev から読む人の数。
 COLLECT_SECONDS = 240
-#: 1 回でゲーム自身の記録から読むプレイヤー 1 人の試合数（Collector._riot）: 数分ごとに数回の呼び出し。
-RIOT_MATCHES = 3
-CANDIDATES = 600
+READ_MATCHES = 2
+READ_PEOPLE = 3
 #: 構成（5 体の組み合わせ）を出す数と、出すのに要る試合数（1 試合の偶然を「構成」にしない）。
 COMPS_SHOWN = 10
 COMPS_MIN = 2
@@ -97,6 +98,8 @@ QUICK_SECONDS = 0.01
 ORDERED_AGENTS = (
     "group_concat(agent, ' ' ORDER BY agent)" if sqlite3.sqlite_version_info >= (3, 44) else "group_concat(agent, ' ')"
 )
+#: 持ち主のリージョンの道（walk.py）は、どのランク帯も同じくらい見る: エージェントなどのランク帯別の数字の多くはここから
+EVENLY = walk.evenly(BANDS)
 #: ランク帯の名前を出す SQL の式（band() と同じ。tier から）。
 BAND_SQL = (
     "CASE "
@@ -194,20 +197,24 @@ def _facts(match: dict) -> dict | None:
     }
 
 
-def _met(match: dict, facts: dict, puuid: str) -> list[tuple]:
-    """コンペティティブの試合で、読むきっかけになった人（``puuid``）のランクと、ほかの 9 人それぞれのランク:
-    ``(region, 日, きっかけの人のランク, 相手のランク)``。ランク分布（spread.py）のもと。だれかは残さない。"""
-    if not puuid or facts["queue"] != "competitive":
-        return []
-    tiers = {
-        str(player.get("puuid") or slot): _tier(player)
-        for slot, player in enumerate(as_list(match.get("players")))
-        if isinstance(player, dict)
-    }
-    via = tiers.pop(puuid, 0)
-    if via <= 2:  # 一覧にいない、ランク未決定
-        return []
-    return [(facts["region"], facts["started"] // 86400, via, tier) for tier in tiers.values() if tier > 2]
+def _ranked(matches: list, region: str, puuid: str) -> list[tuple[int, str, int, list]]:
+    """``puuid`` の人の、そのリージョンのコンペティティブの新しい試合 2 つまで: ``(開始, ID, その人のランク, ほかの人たち
+    [puuid, ランク])``、新しい順。ランクの決まっていない人は除く。"""
+    found = []
+    for match in matches:
+        facts = _facts(match)
+        if not facts or facts["queue"] != "competitive" or facts["region"] != region:
+            continue
+        tiers = {
+            str(player["puuid"]): _tier(player)
+            for player in as_list(match.get("players"))
+            if isinstance(player, dict) and player.get("puuid")
+        }
+        own = tiers.pop(puuid, 0)
+        others = [[other, tier] for other, tier in tiers.items() if tier in walk.TYPICAL]
+        if own in walk.TYPICAL and others:
+            found.append((facts["started"], facts["id"], own, others))
+    return sorted(found, key=itemgetter(0), reverse=True)[:READ_MATCHES]
 
 
 def _match_id(match: dict) -> str:
@@ -373,8 +380,6 @@ class Activity:
         self._pruning = threading.Lock()
         #: 入れ終えた試合（ID -> ラウンドつきだったか）と、その間の待ち（(前の ID, 後の ID)）。メモリだけ（seen）
         self._done: dict = {}
-        #: 最近の試合で見たプレイヤー（コレクター用）: (region, puuid, tier)。メモリだけ
-        self.candidates: list[tuple[str, str, int]] = []
         #: 集計をディスクに残す: 再起動（更新のたび）のあと、最初の訪問者が集計の作り直し（VM で /maps
         #: 123 秒、2026-12-07）を待たず、前の数字ですぐ答えて裏で作り直す
         self.saved_path = Path(folder) / "summaries.pickle"
@@ -462,9 +467,14 @@ class Activity:
                 CREATE TABLE IF NOT EXISTS comp_days (
                     queue TEXT, day INTEGER, map TEXT, comp TEXT, games INTEGER, wins INTEGER,
                     PRIMARY KEY (queue, day, map, comp));
-                CREATE TABLE IF NOT EXISTS met_days (
-                    region TEXT, day INTEGER, via INTEGER, tier INTEGER, lines INTEGER,
+                DROP TABLE IF EXISTS met_days;
+                CREATE TABLE IF NOT EXISTS walks (region TEXT PRIMARY KEY, state TEXT);
+                CREATE TABLE IF NOT EXISTS walk_pairs (
+                    region TEXT, day INTEGER, via INTEGER, tier INTEGER, met REAL,
                     PRIMARY KEY (region, day, via, tier));
+                CREATE TABLE IF NOT EXISTS walk_people (
+                    region TEXT, day INTEGER, tier INTEGER, people INTEGER, weight REAL, rest REAL,
+                    PRIMARY KEY (region, day, tier));
                 CREATE TABLE IF NOT EXISTS facts (key TEXT PRIMARY KEY, value INTEGER);
                 """
             )
@@ -542,24 +552,17 @@ class Activity:
             if self.behind:
                 self._prune_later()
             return 0
-        self._remember(matches)
         picks = [row for match in matches for row in _picks(match)]
         lines = [row for match in matches for row in _lines(match)]
         sides = [found for match in matches for found in [_sides(match)] if found]
-        met = {found["id"]: _met(match, found, puuid) for match in matches for found in [_facts(match)] if found}
         rows = [(f["id"], f["region"], f["cluster"], f["queue"], f["started"], f["length"], f["tier"]) for f in facts]
         try:
             with self._lock:
                 db = self._connect()
-                new, meetings = 0, Counter()
-                for row in rows:  # 同じ試合を別の人からまた見つけても、数えるのは 1 度だけ
-                    if db.execute("INSERT OR IGNORE INTO matches VALUES (?, ?, ?, ?, ?, ?, ?)", row).rowcount:
-                        new += 1
-                        meetings.update(met[row[0]])
-                db.executemany(
-                    "INSERT INTO met_days VALUES (?, ?, ?, ?, ?) ON CONFLICT (region, day, via, tier)"
-                    " DO UPDATE SET lines = lines + excluded.lines",
-                    [(*key, count) for key, count in meetings.items()],
+                # 同じ試合を別の人からまた見つけても、数えるのは 1 度だけ
+                new = sum(
+                    db.execute("INSERT OR IGNORE INTO matches VALUES (?, ?, ?, ?, ?, ?, ?)", row).rowcount
+                    for row in rows
                 )
                 db.executemany("INSERT OR IGNORE INTO gaps VALUES (?, ?, ?, ?, ?, ?, ?)", gaps)
                 fresh = []
@@ -605,14 +608,51 @@ class Activity:
 
         threading.Thread(target=prune, name="prune", daemon=True).start()
 
-    def _remember(self, matches: list) -> None:
-        for match in matches or []:
-            region = str(as_dict(as_dict(match).get("metadata")).get("region") or "").lower()
-            for player in as_list(as_dict(match).get("players")):
-                if not isinstance(player, dict) or not player.get("puuid"):
-                    continue
-                self.candidates.append((region, str(player["puuid"]), _tier(player)))
-        del self.candidates[:-CANDIDATES]
+    # -- コレクターの道（walk.py）とランク分布のもと --------------------------------------------------------
+
+    def walk_of(self, region: str, pulls: dict[int, float]) -> walk.Walk:
+        """リージョンの道の続き（無ければ歩き始め）。再起動（更新のたび）をまたぐ。"""
+        try:
+            with self._lock:
+                row = self._connect().execute("SELECT state FROM walks WHERE region = ?", (region,)).fetchone()
+        except sqlite3.Error:
+            row = None
+        return walk.Walk.load(pulls, row[0] if row else "")
+
+    def walked(self, region: str, way: walk.Walk, puuid: str, matches: list, starts: list[int]) -> bool:
+        """道（``way``）が ``puuid`` の人に着き、その人の試合を読んだ: その人のランクと、試合にいた人のランクを数えに入れ、
+        道の続きを残す。``starts``: その人の最近のコンペティティブの開始時刻（どのくらいの間隔で遊ぶか）。
+        コンペティティブの試合が無ければ、その人を候補から外して False。"""
+        games = _ranked(matches, region, puuid)
+        weight = way.arrive(games[0][2], [[game, others] for _, game, _, others in games]) if games else 0.0
+        if not games:
+            way.drop(puuid)
+        now = int(self.clock())
+        starts = [at for at in starts if 0 < at <= now] or [started for started, *_ in games]
+        met: Counter = Counter()
+        for _, _, own, others in games if weight else ():
+            for _, tier in others:
+                met[own, tier] += weight / len(games) / len(others)
+        try:
+            with self._lock:
+                db = self._connect()
+                db.execute("INSERT OR REPLACE INTO walks VALUES (?, ?)", (region, way.dump()))
+                if weight:
+                    rest = min(KEEP_DAYS, (now - min(starts)) / 86400 / len(starts))
+                    db.execute(
+                        "INSERT INTO walk_people VALUES (?, ?, ?, 1, ?, ?) ON CONFLICT (region, day, tier) DO UPDATE"
+                        " SET people = people + 1, weight = weight + excluded.weight, rest = rest + excluded.rest",
+                        (region, now // 86400, way.tier, weight, weight * rest),
+                    )
+                    db.executemany(
+                        "INSERT INTO walk_pairs VALUES (?, ?, ?, ?, ?) ON CONFLICT (region, day, via, tier)"
+                        " DO UPDATE SET met = met + excluded.met",
+                        [(region, now // 86400, *pair, count) for pair, count in met.items()],
+                    )
+                db.commit()
+        except sqlite3.Error:
+            return False
+        return bool(games)
 
     # -- 日ごとの集計表（エージェント・構成のページはこれを読む）-------------------------------------------
     # 14 日分のピック（50 万行）を数え直すと、VM では 1 キューに 100〜300 秒かかった（2026-12-01）。新しい行を入れるときに
@@ -721,7 +761,7 @@ class Activity:
         db.execute("DELETE FROM picks WHERE started < ?", (oldest,))
         db.execute("DELETE FROM lines WHERE started < ?", (oldest,))
         db.execute("DELETE FROM sides WHERE started < ?", (oldest,))
-        for table in ("pick_days", "game_days", "comp_days", "met_days"):
+        for table in ("pick_days", "game_days", "comp_days", "walk_pairs", "walk_people"):
             db.execute(f"DELETE FROM {table} WHERE day < ?", (oldest // 86400,))
 
     # -- ページに出すもの -------------------------------------------------------------------------------
@@ -1116,31 +1156,44 @@ class Activity:
         return found
 
     def ranks(self, region: str) -> dict:
-        """リージョンのコンペティティブのランク分布: ``{"lines": もとにした人数（1 試合 1 人 1 件、直近 WINDOW_DAYS 日）,
-        "tiers": {tier: そのうちの人数}}``。読んだ試合の偏りを除いた推定（spread.py）なので、tiers は小数になる。
-        多く遊ぶ人ほど多く数えられる（見分けるためのプレイヤーを残さない）。まだ出せなければ 0 と {}。"""
+        """リージョンのコンペティティブのランク分布: ``{"lines": 試合を読んだ人の数（直近 RANK_DAYS 日）,
+        "tiers": {tier: そのうちの人数}}``。くじで選んだ人の試合からの推定（walk.py、spread.py）なので、tiers は小数になる。
+        よく遊ぶ人もたまに遊ぶ人も 1 人。まだ出せなければ 0 と {} と、全リージョンで読んだ人の数 ``read``。"""
         shared = self._ask("ranks", {"region": region})
         if shared is not None:
             return shared
-        return self._summarize(("ranks",), self._read_ranks, STICK_SECONDS).get(region) or {"lines": 0, "tiers": {}}
+        found = self._summarize(("ranks",), self._read_ranks, STICK_SECONDS)
+        return found.get(region) or {"lines": 0, "tiers": {}, "read": found.get("read", 0)}
 
     def _read_ranks(self) -> dict:
-        """全リージョンの ranks。リージョンの試合が少ないうちは、ほかのリージョンの試合も BORROWED 人分まで足して見る。"""
+        """全リージョンの ranks。そのリージョンで読んだ人が少ないうちは、ほかのリージョンの人も BORROWED 人分まで足して見る。"""
+        since = (int(self.clock()) // 86400 - RANK_DAYS,)
         met: dict[str, Counter] = {}
-        for region, via, tier, lines in self._select(
-            "SELECT region, via, tier, SUM(lines) FROM met_days WHERE day >= ? GROUP BY region, via, tier",
-            (int(self.clock()) // 86400 - WINDOW_DAYS,),
+        for region, via, tier, count in self._select(
+            "SELECT region, via, tier, SUM(met) FROM walk_pairs WHERE day > ? GROUP BY region, via, tier", since
         ):
-            met.setdefault(region, Counter())[via, tier] = lines
+            met.setdefault(region, Counter())[via, tier] = count
+        read, rests = Counter(), {}
+        for region, tier, people, weight, rest in self._select(
+            "SELECT region, tier, SUM(people), SUM(weight), SUM(rest) FROM walk_people WHERE day > ? GROUP BY region, tier",
+            since,
+        ):
+            read[region] += people
+            before = rests.get(tier, (0.0, 0.0))
+            rests[tier] = (before[0] + weight, before[1] + rest)
+        found: dict = {"read": read.total()}
+        if read.total() < WALKED:
+            return found
         every: Counter = sum(met.values(), Counter())
-        found = {}
         for region, own in met.items():
-            others = every - own
-            weight = min(1.0, BORROWED / others.total()) if others else 0.0
-            if own.total() + weight * others.total() < BORROWED:
-                continue
-            shares = spread.shares({pair: own[pair] + weight * others[pair] for pair in every})
-            found[region] = {"lines": own.total(), "tiers": {tier: own.total() * part for tier, part in shares.items()}}
+            others = read.total() - read[region]
+            part = min(1.0, BORROWED / others) if others else 0.0
+            pairs = {pair: own[pair] + part * (count - own[pair]) for pair, count in every.items()}
+            shares = spread.people(spread.shares(pairs), rests)
+            found[region] = {
+                "lines": read[region],
+                "tiers": {tier: read[region] * share for tier, share in shares.items()},
+            }
         return found
 
     def yardstick(self, tier: int) -> tuple[dict, int, str]:
@@ -1238,19 +1291,20 @@ class Activity:
 
 
 class Collector:
-    """専用のスレッドで COLLECT_SECONDS ごとに 1 人ずつ見る（モジュールの説明を参照）。"""
+    """専用のスレッドで COLLECT_SECONDS ごとに、試合の中の道（walk.py）を 1 人ずつ進める。道はリージョンごと。"""
 
     def __init__(self, activity: Activity, henrik, seconds: float = COLLECT_SECONDS, riot=None, maps=None):
         self.activity, self.henrik, self.seconds = activity, henrik, seconds
         #: ゲーム自身の記録用の、持ち主の Riot アカウント（riot.Riot）とマップの索引（呼び出せるもの）
         self.riot, self.maps = riot, maps
-        #: ゲーム自身の記録から読んだ試合。もう読まない
+        #: ゲーム自身の記録から読んだ、コンペティティブでない試合。もう読まない
         self.read: set[str] = set()
         self._started = False
         self._lock = threading.Lock()
-        self.looked: set[str] = set()
         #: リージョンごとに見たプレイヤーの数
         self.regions: dict[str, int] = {}
+        #: 持ち主から歩き始めてみたか（コンペティティブを遊んでいなければ、ランキングの人から）
+        self._from_owner = False
 
     def start(self) -> None:
         with self._lock:
@@ -1267,71 +1321,81 @@ class Collector:
             except Exception:  # 失敗した回は次にまた試す
                 pass
 
-    def _riot(self) -> int | None:
-        """ゲーム自身の記録（PD の試合履歴と試合詳細、持ち主の連携アカウント）
-        からの 1 人のプレイヤーの最新の試合: 持ち主が会ったことのない人のまるごとの試合を、
-        HenrikDev のキーも予算も使わずに。持ち主自身のリージョンだけ（記録はリージョンごと）。最初は持ち主、
-        次に読んだ試合のプレイヤー。名前は読まない（pdmatch）。 None: 今回は無し（アカウントが無い、
-        リージョンに新しい人がいない、 Riot が断った）なので、今までどおり HenrikDev に聞く。"""
+    def once(self) -> int:
+        """何人かの最新の試合を読む: 持ち主のリージョンの 1 人をゲーム自身の記録から（_riot）、ほかのリージョンの READ_PEOPLE 人を
+        HenrikDev から（_henrik。読んだ人の少ないリージョンから）。新しかった試合数を返す。前は持ち主のリージョンだけを読み、
+        ほかのリージョンのページがいつも空だった（2026-12-31）。HenrikDev の 2 人目からはランク分布にだけ数える: 成績の表を
+        大きくすると、VM での集計が重くなる。"""
+        home = self._home()
+        own = self._step(home, self._riot) if home else None
+        new = own or 0
+        left = [region for region in REGIONS if region != home or own is None]
+        for number in range(READ_PEOPLE if self.henrik.key() else 0):
+            region = min(left, key=lambda key: (self.regions.get(key, 0), random.random()))
+            found = self._step(region, self._henrik, kept=not number)
+            if found is None:  # 断られた、答えが無い: 残りは次の回に
+                break
+            new += found
+        return new
+
+    def _home(self) -> str:
+        """ゲーム自身の記録を読めるリージョン（持ち主の連携アカウントのもの。記録はリージョンごと）。無ければ ""。"""
         if self.riot is None or self.maps is None:
+            return ""
+        status = self.riot.status()
+        usable = status["linked"] and not status["signed_out"] and status["shard"] in REGIONS
+        return status["shard"] if usable else ""
+
+    def _step(self, region: str, read: Callable[[str, str], tuple[list, list[int]] | None], kept: bool = True):
+        """リージョンの道を 1 人進め、その人の試合を数字に入れる（``kept`` でなければ、ランク分布にだけ）。新しかった試合数、
+        読めなかった（道はそのまま）なら None。"""
+        way = self.activity.walk_of(region, EVENLY if read == self._riot else walk.GENTLE)
+        puuid = way.pick() or self._first(region, read)
+        if not puuid:
             return None
+        self.regions[region] = self.regions.get(region, 0) + 1
+        found = read(region, puuid)
+        if found is None:
+            return None
+        matches, starts = found
+        self.activity.walked(region, way, puuid, matches, starts)
+        return self.activity.seen(matches, puuid) if kept else 0
+
+    def _first(self, region: str, read) -> str:
+        """歩き始めの人: ゲーム自身の記録なら持ち主、ほかはリージョンのランキングから。"""
+        if read == self._riot and not self._from_owner:
+            self._from_owner = True
+            return self.riot.me()
+        if not self.henrik.key():
+            return ""
+        players = as_list(self.henrik.leaderboard(region).get("players"))
+        shown = [item["puuid"] for item in players if item.get("puuid") and not item.get("hidden")]
+        return random.choice(shown) if shown else ""
+
+    def _riot(self, region: str, puuid: str) -> tuple[list, list[int]] | None:
+        """ゲーム自身の記録（PD の試合履歴と試合詳細、持ち主の連携アカウント）からの 1 人の最新の試合と、最近の
+        コンペティティブの開始時刻: 持ち主が会ったことのない人のまるごとの試合を、HenrikDev のキーも予算も使わずに。
+        名前は読まない（pdmatch）。None: Riot が断った。"""
         try:
-            status = self.riot.status()
-            region = status["shard"]
-            if not status["linked"] or status["signed_out"] or region not in REGIONS:
-                return None
-            fresh = [item for item in self.activity.candidates if item[0] == region and item[1] not in self.looked]
-            puuid = random.choice(fresh)[1] if fresh else self.riot.me()
-            if not puuid or puuid in self.looked:
-                return None
-            self.looked.add(puuid)
-            self.regions[region] = self.regions.get(region, 0) + 1
-            new = [item["id"] for item in self.riot.history(region, puuid)["matches"] if item["id"] not in self.read]
+            history = self.riot.history(region, puuid)["matches"]
+            ranked = [item for item in history if item["queue"] == "competitive"]
+            # ほかのキューの数字用に、コンペティティブでない試合も 1 つ
+            others = [item for item in history if item not in ranked and item["id"] not in self.read][:1]
+            self.read |= {item["id"] for item in others}
             matches = []
-            for match_id in new[:RIOT_MATCHES]:
-                self.read.add(match_id)
-                raw = pdmatch.to_v4(self.riot.match_details(region, match_id), region, self.maps())
+            for item in ranked[:READ_MATCHES] + others:
+                raw = pdmatch.to_v4(self.riot.match_details(region, item["id"]), region, self.maps())
                 if raw and raw["metadata"].get("is_completed", True):
                     matches.append(slim_match(raw))
         except RiotError:
             return None
         if len(self.read) > 5000:
             self.read.clear()
-        return self.activity.seen(matches, puuid)
+        return matches, [item["at"] for item in ranked]
 
-    def pick(self) -> tuple[str, str] | None:
-        """まだ見ていないプレイヤー: これまで一番少ないリージョン、次にランク帯から。"""
-        fresh = [item for item in self.activity.candidates if item[1] not in self.looked and item[0]]
-        if not fresh:
-            return None
-        bands: dict[str, int] = {}
-        for _, puuid, tier in self.activity.candidates:
-            if puuid in self.looked:
-                bands[band(tier)] = bands.get(band(tier), 0) + 1
-        fresh.sort(key=lambda item: (self.regions.get(item[0], 0), bands.get(band(item[2]), 0), random.random()))
-        region, puuid, _ = fresh[0]
-        return region, puuid
-
-    def once(self) -> int:
-        """1 人のプレイヤーの最新の試合を数字に入れる。新しかった試合数を返す。時々（と、見る人がいなくなったとき）
-        一番見ていないリージョンのランキングから 1 人選び、どのリージョンも埋まるようにする。"""
-        own = self._riot()
-        if own is not None:
-            return own
-        if not self.henrik.key():
-            return 0
-        chosen = self.pick()
-        if chosen is None or random.random() < 0.1:
-            region = min(REGIONS, key=lambda key: (self.regions.get(key, 0), random.random()))
-            board = self.henrik.leaderboard(region)
-            players = [item for item in board.get("players") or [] if item.get("puuid") and not item.get("hidden")]
-            if players:
-                chosen = (region, random.choice(players)["puuid"])
-        if chosen is None:
-            return 0
-        region, puuid = chosen
-        self.looked.add(puuid)
-        self.regions[region] = self.regions.get(region, 0) + 1
-        if len(self.looked) > 20 * CANDIDATES:
-            self.looked.clear()
-        return self.activity.seen(self.henrik.matches_by_puuid(region, puuid), puuid)
+    def _henrik(self, region: str, puuid: str) -> tuple[list, list[int]] | None:
+        """HenrikDev からの 1 人の最新のコンペティティブの試合。その人の記録が無ければ、試合無し。"""
+        try:
+            return self.henrik.matches_by_puuid(region, puuid, READ_MATCHES, "competitive"), []
+        except HenrikError as error:
+            return ([], []) if error.kind == "notfound" else None

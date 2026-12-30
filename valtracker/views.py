@@ -417,8 +417,8 @@ def share_text(value: float) -> str:
 
 
 def rank_top(region: str, tier: int) -> str | None:
-    """リージョンでのランクの「上位 X%」: そこで見たコンペティティブの成績のうち、
-    そのランク以上の割合（activity.Activity.ranks）。RANKS_ENOUGH 件未満なら None。"""
+    """リージョンでのランクの「上位 X%」: コンペティティブを遊ぶ人のうち、そのランク以上の割合
+    （activity.Activity.ranks）。読んだ人が RANKS_ENOUGH 人未満なら None。"""
     found = current_app.config["VAL_ACTIVITY"].ranks(region)
     if tier <= 2 or found["lines"] < RANKS_ENOUGH:
         return None

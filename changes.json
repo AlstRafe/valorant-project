@@ -1,6 +1,24 @@
 {
   "changes": [
     {
+      "day": "2026-12-31",
+      "kind": "fix",
+      "pr": [147],
+      "ja": "ランクの分布と、戦績の「この地域で上位 X%」が、まだ実際より高いランクに寄っていました。試合を読む人をくじで選び、よく遊ぶ人もたまに遊ぶ人も 1 人と数える方法に変えます。必要な人数を読み終えるまでの 2 日ほど、表示を休みます。",
+      "ko": "랭크 분포와 전적의 ‘이 지역 상위 X%’가 여전히 실제보다 높은 랭크 쪽으로 치우쳐 있었습니다. 경기를 읽을 사람을 제비로 뽑고, 자주 하는 사람도 가끔 하는 사람도 1명으로 세는 방식으로 바꿉니다. 필요한 인원을 다 읽을 때까지 이틀 정도 표시를 쉽니다.",
+      "en-GB": "The rank distribution and “Top X% in this region” still leaned towards higher ranks. Players are now drawn at random from match to match, and everyone counts once however often they play. The numbers pause for about two days until enough players have been read.",
+      "zh-TW": "牌位分布與戰績中的「此地區前 X%」仍偏向較高的牌位。現在改為從對戰中隨機抽出要讀取的玩家，不論玩得多或少，每人都只算一次。讀滿所需人數之前，約有兩天暫停顯示。"
+    },
+    {
+      "day": "2026-12-31",
+      "kind": "fix",
+      "pr": [147],
+      "ja": "韓国、ヨーロッパ、北米、ラテンアメリカ、ブラジルの「サーバーの混雑状況」と「ランクの分布」が空のままだったのを直しました。数日かけて数字がたまります。",
+      "ko": "한국, 유럽, 북미, 라틴 아메리카, 브라질의 ‘서버 혼잡도’과 ‘랭크 분포’가 계속 비어 있던 문제를 고쳤습니다. 며칠에 걸쳐 숫자가 쌓입니다.",
+      "en-GB": "“Server traffic” and “Rank distribution” stayed empty for Korea, Europe, North America, Latin America and Brazil. They now fill up over the next few days.",
+      "zh-TW": "修正韓國、歐洲、北美、拉丁美洲、巴西的「伺服器擁擠度」與「牌位分布」一直沒有資料的問題，數字會在幾天內陸續累積。"
+    },
+    {
       "day": "2026-12-26",
       "kind": "new",
       "pr": [144],
