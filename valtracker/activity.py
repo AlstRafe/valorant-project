@@ -72,6 +72,8 @@ LINES_ENOUGH = 200
 STICK_POINTS = 1001
 #: 物差しとランク分布を持つ秒数: 14 日分の並びは半日では動かないが、作り直すと成績の表をまるごと読む
 STICK_SECONDS = 12 * 3600
+#: まだ分布を出せない間は、「いま N 人分の試合を読みました」のためにこの秒数だけ持つ（表がまだ小さく、数えるのは一瞬）。
+COUNT_SECONDS = 600
 #: ランク分布が数える日数と、出すのに必要な、コレクターが読んだ人の数（全リージョンで / そのリージョンで）。真ん中のランクの
 #: 「上位 X%」が偶然で動く幅は、2,500 人（2 日ほど）で 6 ポイント、1 万人（7 日）で 3 ポイントほど
 RANK_DAYS = 28
@@ -1162,7 +1164,9 @@ class Activity:
         shared = self._ask("ranks", {"region": region})
         if shared is not None:
             return shared
-        found = self._summarize(("ranks",), self._read_ranks, STICK_SECONDS)
+        kept = self._summary.get(("ranks",))
+        waiting = kept is not None and not kept[2].keys() - {"read"}
+        found = self._summarize(("ranks",), self._read_ranks, COUNT_SECONDS if waiting else STICK_SECONDS)
         return found.get(region) or {"lines": 0, "tiers": {}, "read": found.get("read", 0)}
 
     def _read_ranks(self) -> dict:
