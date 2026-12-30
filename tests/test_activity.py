@@ -14,7 +14,7 @@ from unittest import mock
 from helpers import fixture, make_app
 
 from valtracker import queues
-from valtracker.activity import ENOUGH, FEW, REGIONS, Activity, Collector
+from valtracker.activity import ENOUGH, FEW, REGIONS, Activity
 
 VISITOR = {"homepage.visitor": True}
 #: 2026-11-04 12:00 UTC（日本時間 21:00）
@@ -272,56 +272,9 @@ class SharedTest(unittest.TestCase):
 
     def test_a_broken_answer_is_no_answer(self):
         self.activity.shared = lambda kind, params: ["nonsense"]
-        self.assertEqual(self.activity.ranks("ap"), {"lines": 0, "tiers": {}})
+        self.assertEqual(self.activity.ranks("ap"), {"lines": 0, "tiers": {}, "read": 0})
         self.activity.shared = mock.Mock(side_effect=OSError("no network"))
         self.assertEqual(self.activity.yardstick(16), ({}, 0, ""))
-
-
-class CollectorTest(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.activity = Activity(Path(folder.name), clock=lambda: NOON + 3600)
-        self.addCleanup(self.activity.close)
-        self.henrik = mock.Mock()
-        self.henrik.key.return_value = "HDEV-x"
-        self.henrik.matches_by_puuid.side_effect = lambda region, puuid: [match(1, NOON), match(2, NOON + 2000)]
-        self.henrik.leaderboard.return_value = {
-            "players": [{"puuid": "top", "hidden": False}, {"puuid": "", "hidden": True}]
-        }
-
-    def test_starts_from_a_leaderboard(self):
-        collector = Collector(self.activity, self.henrik, 0)
-        self.assertEqual(collector.once(), 2)
-        self.assertEqual(self.henrik.matches_by_puuid.call_args.args[1], "top")
-        self.assertIn("top", collector.looked)
-
-    def test_then_the_players_it_has_seen_fewest_of(self):
-        collector = Collector(self.activity, self.henrik, 0)
-        self.activity.seen([match(5, NOON, tier=25)])
-        self.activity.candidates.append(("ap", "low", 5))
-        collector.looked.update(f"p5-{i}" for i in range(9))
-        region, puuid = collector.pick()
-        self.assertEqual((region, puuid), ("ap", "low"), "no low rank looked at yet")
-
-    def test_now_and_then_a_region_not_looked_at_yet(self):
-        collector = Collector(self.activity, self.henrik, 0)
-        collector.regions = {"ap": 9, "kr": 3, "eu": 3, "na": 3, "latam": 3}
-        self.activity.candidates.append(("ap", "someone", 16))
-        with mock.patch("valtracker.activity.random.random", return_value=0.05):
-            collector.once()
-        self.assertEqual(self.henrik.leaderboard.call_args.args[0], "br", "the region looked at least")
-        self.assertEqual(collector.regions["br"], 1)
-
-    def test_does_nothing_without_a_key(self):
-        self.henrik.key.return_value = ""
-        self.assertEqual(Collector(self.activity, self.henrik, 0).once(), 0)
-        self.henrik.matches_by_puuid.assert_not_called()
-
-    def test_off_with_zero_seconds(self):
-        collector = Collector(self.activity, self.henrik, 0)
-        collector.start()
-        self.assertFalse(collector._started)
 
 
 CONFIG = json.loads(fixture("riot_pd.json"))["customgameconfigs"]

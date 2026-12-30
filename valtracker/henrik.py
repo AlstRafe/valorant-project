@@ -492,10 +492,10 @@ class Henrik:
         key = ("leaderboard", known_region(region), start) + ((name.casefold(), tag.casefold()) if name else ())
         return self._get(key, path, KEEP["leaderboard"], _slim_board)
 
-    def matches_by_puuid(self, region: str, puuid: str, size: int = 5) -> list:
-        """puuid でのプレイヤーの最新の試合。activity.py が残す部分だけ（開始、サーバー、キュー、長さ、
-        各プレイヤーの puuid とランク）: 名前を持たない裏のコレクター用。"""
-        query = urlencode({"size": size})
+    def matches_by_puuid(self, region: str, puuid: str, size: int, queue: str) -> list:
+        """puuid でのプレイヤーの、そのキュー（``competitive`` など）の最新の試合。activity.py が残す部分だけ（開始、
+        サーバー、キュー、長さ、各プレイヤーの puuid とランク）: 名前を持たない裏のコレクター用。"""
+        query = urlencode({"mode": queue, "size": size})
         path = f"/valorant/v4/by-puuid/matches/{known_region(region)}/{PLATFORM}/{_part(puuid)}?{query}"
         return self._get(("by-puuid", puuid), path, KEEP["matches"], _slim_collected)
 

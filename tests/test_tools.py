@@ -28,7 +28,7 @@ class ToolsTest(unittest.TestCase):
     def test_the_numbers_for_the_pc_app(self):
         """サイトが集計したもの（JSON）: アプリ自身のファイルには持ち主の試合しか無い。"""
         ranks = self.client.get("/numbers/ranks?region=ap")
-        self.assertEqual(ranks.get_json(), {"lines": 0, "tiers": {}})
+        self.assertEqual(ranks.get_json(), {"lines": 0, "tiers": {}, "read": 0})
         self.assertIn("max-age=600", ranks.headers["Cache-Control"])
         self.assertEqual(self.client.get("/numbers/yardstick?tier=16").get_json(), [{}, 0, ""])
         self.assertEqual(self.client.get("/numbers/agents?queue=competitive").get_json()["matches"], 0)

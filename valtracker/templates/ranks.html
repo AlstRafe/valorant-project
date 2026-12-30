@@ -10,9 +10,9 @@
 <nav class="modes" aria-label="{{ t('地域') }}">
 {% for item in regions %}<a href="{{ item.url }}"{% if item.current %} aria-current="true"{% endif %}>{{ item.name }}</a>
 {% endfor %}</nav>
-<details class="more"><summary>{{ t('集計方法') }}</summary><p>{{ t('Riot はランク分布を公開していません。直近 {days} 日に当サイトで集計したコンペティティブの {count} 人分から、どのランクの人がどのランクの人と同じ試合になったかをもとに推定しています。集めた試合のランクの偏りは除いてあります。プレイ回数の多い人ほど多く数えられます。', days=days, count='{:,}'.format(lines)) }}</p></details>
+<details class="more"><summary>{{ t('集計方法') }}</summary><p>{{ t('Riot はランク分布を公開していません。試合にいた人から次の人をくじで選び、その人の試合を読むことをくり返して、直近 {days} 日に読んだ {count} 人の試合から推定しています。よく遊ぶ人もたまに遊ぶ人も 1 人と数えます。読んだ人が少ない地域では、ほかの地域の人も参考にします。くじの偶然で、数ポイントずれることがあります。', days=days, count='{:,}'.format(lines)) }}</p></details>
 {% if not enough %}
-<p class="note">{{ t('この地域のデータがまだ足りません。') }}</p>
+<p class="note">{% if 0 < read < need %}{{ t('いま {read} 人分の試合を読みました。{need} 人になると、ここに表示します。', read='{:,}'.format(read), need='{:,}'.format(need)) }}{% else %}{{ t('この地域のデータがまだ足りません。') }}{% endif %}</p>
 {% else %}
 <div class="table-wrap"><table class="board plain rank-spread">
 <thead><tr><th scope="col">{{ t('ランク') }}</th><th scope="col">{{ t('割合') }}</th><th scope="col">{{ t('上位') }}</th></tr></thead>

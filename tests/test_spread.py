@@ -1,15 +1,10 @@
-"""偏った標本からのランク分布（spread.py）と、そのもとになる「どのランクの人がどのランクの人と会ったか」（activity.py）。"""
+"""読んだ試合からのランク分布（spread.py）。だれの試合を読むかは test_walk.py。"""
 
-import tempfile
 import unittest
-from datetime import UTC, datetime
-from pathlib import Path
 from unittest import mock
 
 from valtracker import spread
-from valtracker.activity import WINDOW_DAYS, Activity
 
-NOON = int(datetime(2026, 11, 4, 12, tzinfo=UTC).timestamp())
 #: 本当の人数（ランク -> 人数）: 真ん中が多い
 TRUE = {number: count for number, count in enumerate((4, 9, 18, 30, 44, 55, 60, 56, 42, 28, 15, 7, 3, 1), 3)}
 
@@ -55,82 +50,23 @@ class SharesTest(unittest.TestCase):
         self.assertEqual(spread.shares({(5, 5): 0}), {})
 
 
-def match(number: int, tiers: list[int], queue: str = "competitive", region: str = "ap", day: int = 0) -> dict:
-    """``tiers`` のプレイヤーの試合。最初の人が "seed"。"""
-    started = datetime.fromtimestamp(NOON - day * 86400 - number * 60, UTC).isoformat().replace("+00:00", "Z")
-    return {
-        "metadata": {
-            "match_id": f"{region}{number}",
-            "region": region,
-            "cluster": "Seoul" if region == "kr" else "Tokyo",
-            "queue": {"id": queue},
-            "started_at": started,
-            "game_length_in_ms": 1800 * 1000,
-        },
-        "players": [
-            {"puuid": "seed" if slot == 0 else f"p{number}-{slot}", "tier": {"id": tier}}
-            for slot, tier in enumerate(tiers)
-        ],
-    }
+class PeopleTest(unittest.TestCase):
+    def test_who_plays_twice_as_often_counts_once(self):
+        """12 の人は毎日、18 の人は 1 日 2 回遊ぶ: 試合に出た数が同じなら、18 の人は半分しかいない。"""
+        found = spread.people({12: 0.5, 18: 0.5}, {12: (40, 40.0), 18: (40, 20.0)})
+        self.assertAlmostEqual(found[12], 2 / 3)
+        self.assertAlmostEqual(found[18], 1 / 3)
 
+    def test_a_smooth_line_through_the_ranks(self):
+        """1 つのランクの平均がたまたま大きくても、隣のランクと違いすぎる数にはしない。"""
+        rests = {tier: (50, 50.0 * (3 if tier == 15 else 1)) for tier in range(10, 21)}
+        found = spread.people(dict.fromkeys(range(10, 21), 1 / 11), rests)
+        self.assertLess(max(found.values()) / min(found.values()), 1.1)
 
-class RanksTest(unittest.TestCase):
-    def setUp(self):
-        folder = tempfile.TemporaryDirectory()
-        self.addCleanup(folder.cleanup)
-        self.now = NOON + 3600
-        self.activity = Activity(Path(folder.name), clock=lambda: self.now)
-        self.addCleanup(self.activity.close)
-        enough = mock.patch("valtracker.activity.BORROWED", 20)
-        enough.start()
-        self.addCleanup(enough.stop)
-
-    def met(self) -> dict[tuple, int]:
-        return {
-            tuple(row[:3]): row[3]
-            for row in self.activity._connect().execute("SELECT region, via, tier, lines FROM met_days")
-        }
-
-    def test_who_met_whom_is_counted_once(self):
-        first = match(1, [12, 12, 13, 13, 11, 0])
-        self.activity.seen([first, match(2, [12, 14], queue="unrated"), match(3, [0, 14, 15])], "seed")
-        self.assertEqual(self.met(), {("ap", 12, 12): 1, ("ap", 12, 13): 2, ("ap", 12, 11): 1}, "the unranked are not")
-        self.activity._done.clear()
-        self.activity.seen([first], "p1-2")
-        self.assertEqual(self.met()[("ap", 12, 13)], 2, "the same match, found again through another player")
-        self.activity.seen([match(4, [20, 21])])
-        self.activity.seen([match(5, [20, 21])], "somebody else")
-        self.assertNotIn(("ap", 20, 21), self.met(), "nobody known whose match it was")
-
-    def test_the_spread_is_of_the_people_not_of_the_matches_read(self):
-        # 上のランクの人の試合ばかり読んだ: 24 の人は 23 の人と 1 対 4 で会い、23 の人は 24 の人と 1 対 9 でしか会わない
-        high = [match(number, [24, 24, *[23] * 4]) for number in range(40)]
-        low = [match(100 + number, [23, 24, *[23] * 9]) for number in range(4)]
-        self.activity.seen(high + low, "seed")
-        found = self.activity.ranks("ap")
-        self.assertEqual(found["lines"], 40 * 5 + 4 * 10)
-        self.assertAlmostEqual(sum(found["tiers"].values()), found["lines"], places=3)
-        self.assertGreater(found["tiers"][23], 6 * found["tiers"][24], "read as they came, 24 would be nearly half")
-
-    def test_a_region_with_few_matches_borrows_from_the_others(self):
-        self.activity.seen([match(number, [12, 12, 13, 13, 14]) for number in range(20)], "seed")
-        self.activity.seen([match(1, [12, 13, 13], region="kr")], "seed")
-        self.assertEqual(self.activity.ranks("kr")["lines"], 2, "its own people")
-        self.assertIn(14, self.activity.ranks("kr")["tiers"], "met only elsewhere")
-        self.assertEqual(self.activity.ranks("na"), {"lines": 0, "tiers": {}})
-
-    def test_nothing_until_there_is_enough(self):
-        self.activity.seen([match(1, [12, 12, 13])], "seed")
-        self.assertEqual(self.activity.ranks("ap"), {"lines": 0, "tiers": {}})
-
-    def test_only_the_last_two_weeks(self):
-        self.activity.seen([match(number, [12, 12, 13, 13]) for number in range(10)], "seed")
-        self.activity.seen([match(50, [5, 6], day=WINDOW_DAYS + 1)], "seed")
-        self.assertEqual(self.activity.ranks("ap")["lines"], 30)
-        self.now += 40 * 86400
-        self.activity._pruned = 0
-        self.activity.seen([match(60, [9, 9], day=-40)], "seed")
-        self.assertEqual(self.met(), {("ap", 9, 9): 1}, "old days are dropped")
+    def test_nothing_known_of_how_often_they_play(self):
+        self.assertEqual(spread.people({12: 0.5, 18: 0.5}, {}), {12: 0.5, 18: 0.5})
+        self.assertEqual(spread.people({12: 0.5, 18: 0.5}, {12: (3, 6.0)}), {12: 0.5, 18: 0.5})
+        self.assertEqual(spread.people({}, {12: (3, 6.0)}), {})
 
 
 if __name__ == "__main__":

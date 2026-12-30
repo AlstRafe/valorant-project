@@ -1348,10 +1348,15 @@ TEXTS = {
         "en-GB": "Share of Competitive players at each rank, estimated from matches this site has collected.",
         "zh-TW": "競技模式各牌位的人數比例與前 %（本站統計的推估值）。",
     },
-    "Riot はランク分布を公開していません。直近 {days} 日に当サイトで集計したコンペティティブの {count} 人分から、どのランクの人がどのランクの人と同じ試合になったかをもとに推定しています。集めた試合のランクの偏りは除いてあります。プレイ回数の多い人ほど多く数えられます。": {
-        "ko": "Riot는 랭크 분포를 공개하지 않습니다. 최근 {days}일 동안 이 사이트가 집계한 경쟁전 {count}명분에서, 어느 랭크의 플레이어가 어느 랭크의 플레이어와 같은 경기를 했는지를 바탕으로 추정합니다. 수집한 경기의 랭크 편향은 제외했습니다. 많이 플레이하는 사람일수록 많이 집계됩니다.",
-        "en-GB": "Riot doesn't publish the rank distribution. This is estimated from {count} players in Competitive matches this site collected over the last {days} days, by which ranks met which in a match, so it doesn't depend on whose matches were collected. People who play more are counted more.",
-        "zh-TW": "Riot 未公開牌位分布。此為依近 {days} 天本站統計的競技模式 {count} 人次，以哪些牌位的玩家在同一場對戰相遇推估，已排除蒐集對戰時的牌位偏差。玩得越多的人被計入越多次。",
+    "いま {read} 人分の試合を読みました。{need} 人になると、ここに表示します。": {
+        "ko": "지금까지 {read}명의 경기를 읽었습니다. {need}명이 되면 여기에 표시합니다.",
+        "en-GB": "{read} players' matches have been read so far. The numbers appear here once {need} have been.",
+        "zh-TW": "目前已讀取 {read} 人的對戰，滿 {need} 人後會顯示在這裡。",
+    },
+    "Riot はランク分布を公開していません。試合にいた人から次の人をくじで選び、その人の試合を読むことをくり返して、直近 {days} 日に読んだ {count} 人の試合から推定しています。よく遊ぶ人もたまに遊ぶ人も 1 人と数えます。読んだ人が少ない地域では、ほかの地域の人も参考にします。くじの偶然で、数ポイントずれることがあります。": {
+        "ko": "Riot는 랭크 분포를 공개하지 않습니다. 경기에 있던 사람 중 다음 사람을 제비로 뽑아 그 사람의 경기를 읽는 일을 되풀이하며, 최근 {days}일 동안 읽은 {count}명의 경기를 바탕으로 추정합니다. 자주 하는 사람도 가끔 하는 사람도 1명으로 셉니다. 읽은 사람이 적은 지역은 다른 지역 사람도 참고합니다. 제비의 우연으로 몇 퍼센트포인트 어긋날 수 있습니다.",
+        "en-GB": "Riot doesn't publish the rank distribution. This site draws a player from a match at random, reads that player's matches, draws the next one from those, and so on. The estimate is based on the {count} players read over the last {days} days. Everyone counts once, however often they play. Regions with few players read also borrow from the others. Chance can shift the numbers by a few points.",
+        "zh-TW": "Riot 未公開牌位分布。本站從一場對戰的玩家中隨機抽出一人，讀取他的對戰，再從中抽出下一人，如此反覆，依近 {days} 天讀取的 {count} 名玩家推估。不論玩得多或少，每人都只算一次。讀取人數較少的地區，也會參考其他地區的玩家。抽選的偶然可能造成幾個百分點的誤差。",
     },
     "割合": {"ko": "비율", "en-GB": "Share", "zh-TW": "比例"},
     "上位": {"ko": "상위", "en-GB": "Top", "zh-TW": "前"},
