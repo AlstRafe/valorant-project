@@ -865,7 +865,14 @@ def player_page(
         account = henrik.account(name, tag)
     except HenrikError as error:
         status, problem, settings_link = failure_info(error.kind)
-        return {"name": name, "tag": tag, "problem": problem, "settings_link": settings_link, "account": None}, status
+        return {
+            "name": name,
+            "tag": tag,
+            "problem": problem,
+            "settings_link": settings_link,
+            "not_found": error.kind == "notfound",
+            "account": None,
+        }, status
     region = str(account.get("region") or "ap")
     name, tag = str(account.get("name") or name), str(account.get("tag") or tag)
     # 検索された: この人の通算はここから 7 日残す（store.py、どの端末から開いても）

@@ -566,10 +566,21 @@ TEXTS = {
         "en-GB": "Convert from other games; cm per 360°",
         "zh-TW": "其他遊戲換算與 360° 距離",
     },
-    "中国大陸版（無畏契約）は戦績が公開されていないため検索できません。クロスヘアと感度変換は使えます。": {
-        "ko": "중국 본토판은 전적이 공개되지 않아 검색할 수 없습니다. 조준선과 감도 변환은 쓸 수 있습니다.",
-        "en-GB": "Mainland China accounts can't be looked up: their match data isn't public. Crosshairs and the sensitivity converter still work.",
-        "zh-TW": "中國大陸版（無畏契約）的戰績未公開，無法查詢。準星與靈敏度換算仍可使用。",
+    "中国大陸版（無畏契約）の戦績は、テンセントの WeGame にサインインしないと見られないため、ここでは検索できません。クロスヘアと感度変換は使えます。": {
+        "ko": "중국 본토판 전적은 텐센트의 WeGame에 로그인해야 볼 수 있어 여기서는 검색할 수 없습니다. 조준선과 감도 변환은 쓸 수 있습니다.",
+        "en-GB": "Mainland China stats can only be seen when signed in to Tencent's WeGame, so they can't be looked up here. Crosshairs and the sensitivity converter still work.",
+        "zh-TW": "中國大陸版（無畏契約）的戰績必須登入騰訊的 WeGame 才能查看，因此無法在此查詢。準星與靈敏度換算仍可使用。",
+    },
+    "大陸版の「名前#ID」は、中国の非公式サイト WGVAL で検索できます（中国語、一部有料）。": {
+        "ko": "본토판의 ‘이름#ID’는 중국의 비공식 사이트 WGVAL에서 검색할 수 있습니다(중국어, 일부 유료).",
+        "en-GB": "You can look up a mainland “name#ID” on WGVAL, an unofficial Chinese site (in Chinese, partly paid).",
+        "zh-TW": "大陸版的「名稱#ID」可在中國的非官方網站 WGVAL 查詢（簡體中文，部分功能須付費）。",
+    },
+    "WGVAL で検索": {"ko": "WGVAL에서 검색", "en-GB": "Search on WGVAL", "zh-TW": "前往 WGVAL 查詢"},
+    "中国大陸版のプレイヤーを探すには": {
+        "ko": "중국 본토판 플레이어 찾기",
+        "en-GB": "Finding a mainland China player",
+        "zh-TW": "如何查詢中國大陸版玩家",
     },
     "中国大陸版（無畏契約）について": {
         "ko": "중국 본토판 안내",
