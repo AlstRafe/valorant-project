@@ -9,7 +9,7 @@ from pathlib import Path
 from unittest import mock
 
 from valtracker import walk
-from valtracker.activity import BANDS, EVENLY, RANK_DAYS, Activity, Collector, band
+from valtracker.activity import BANDS, COUNT_SECONDS, EVENLY, RANK_DAYS, STICK_SECONDS, Activity, Collector, band
 from valtracker.henrik import HenrikError
 
 NOON = int(datetime(2026, 11, 4, 12, tzinfo=UTC).timestamp())
@@ -262,6 +262,33 @@ class CollectorTest(unittest.TestCase):
         above = sum(count for tier, count in found["tiers"].items() if tier >= 15) / sum(found["tiers"].values())
         self.assertAlmostEqual(above, true, delta=0.05)
         self.assertAlmostEqual(sum(found["tiers"].values()), found["lines"])
+
+    def test_the_count_moves_on_while_there_is_not_enough(self):
+        """サイト（behind）でも、集まるまでの「いま N 人分」が半日前のままにならず、集まれば分布がすぐ出る。"""
+        self.steady("ap")
+        self.activity.behind = True
+        collector = Collector(self.activity, self.henrik, 0)
+
+        def ranks() -> dict:
+            self.activity.ranks("ap")
+            self.activity.wait_rebuilt()
+            return self.activity.ranks("ap")
+
+        with mock.patch("valtracker.activity.REGIONS", ("ap",)), mock.patch("valtracker.activity.WALKED", 5):
+            with mock.patch("valtracker.activity.QUICK_SECONDS", 0):  # 遅い VM: 新しい試合だけでは数え直さない
+                self.assertEqual(ranks()["read"], 0)
+                collector.once()
+                self.assertEqual(ranks()["read"], 0, "kept a while")
+                self.now += COUNT_SECONDS
+                self.assertEqual(ranks(), {"lines": 0, "tiers": {}, "read": 3})
+                collector.once()
+                self.now += COUNT_SECONDS
+                self.assertEqual(ranks()["lines"], 6, "enough: shown at once")
+                collector.once()
+                self.now += COUNT_SECONDS
+                self.assertEqual(ranks()["lines"], 6, "then kept for half a day")
+                self.now += STICK_SECONDS
+                self.assertEqual(ranks()["lines"], 9)
 
     def test_old_days_are_dropped(self):
         self.steady("ap")
