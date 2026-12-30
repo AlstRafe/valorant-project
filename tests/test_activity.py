@@ -363,7 +363,9 @@ class PagesTest(unittest.TestCase):
         for path in ("/servers", "/queues", "/sensitivity"):
             self.assertIn(f'href="{path}"', text)
         self.assertIn('id="china"', text)
+        self.assertIn('href="https://wgval.cloud/public"', text, "mainland names are looked up elsewhere")
         self.assertIn('href="/tools#china"', self.page("/"))
+        self.assertIn('href="/tools#china"', self.page("/help"))
 
     def test_servers_from_the_matches_seen(self):
         text = self.page("/servers")

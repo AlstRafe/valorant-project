@@ -47,6 +47,8 @@ REGION_NAMES = {
 HOME_REGION = {"ja": "ap", "ko": "kr", "en-GB": "eu", "zh-TW": "ap"}
 #: Riot はお知らせをこれらの言語で書く（HenrikDev の名前、henrik.slim_status を参照）。ほかは英語。
 NOTICE_LOCALES = {"ja": "ja_jp", "ko": "ko_kr", "en-GB": "en_gb", "zh-TW": "zh_tw"}
+#: 中国大陸版の名前検索はここではできない（docs/DESIGN.md「中国大陸版」）: 中国の非公式サイトの検索ページへ案内する。
+CHINA_SEARCH = "https://wgval.cloud/public"
 #: 頼めるランキングのページ数（HenrikDev はリージョンの上位 1 万人ほどを出す）。
 BOARD_PAGES = 200
 #: リリースノートの 1 ページの行数のめやす（日の途中では分けない）。
@@ -579,7 +581,7 @@ def _next_reset(now: float) -> float:
 def register(app: Flask) -> None:
     @app.get("/tools")
     def tools():
-        return render_template("tools.html")
+        return render_template("tools.html", china_search=CHINA_SEARCH)
 
     @app.get("/help")
     def help_page():

@@ -14,9 +14,18 @@
       "kind": "fix",
       "pr": [147],
       "ja": "韓国、ヨーロッパ、北米、ラテンアメリカ、ブラジルの「サーバーの混雑状況」と「ランクの分布」が空のままだったのを直しました。数日かけて数字がたまります。",
-      "ko": "한국, 유럽, 북미, 라틴 아메리카, 브라질의 ‘서버 혼잡도’과 ‘랭크 분포’가 계속 비어 있던 문제를 고쳤습니다. 며칠에 걸쳐 숫자가 쌓입니다.",
+      "ko": "한국, 유럽, 북미, 라틴 아메리카, 브라질의 ‘서버 혼잡도’와 ‘랭크 분포’가 계속 비어 있던 문제를 고쳤습니다. 며칠에 걸쳐 숫자가 쌓입니다.",
       "en-GB": "“Server traffic” and “Rank distribution” stayed empty for Korea, Europe, North America, Latin America and Brazil. They now fill up over the next few days.",
       "zh-TW": "修正韓國、歐洲、北美、拉丁美洲、巴西的「伺服器擁擠度」與「牌位分布」一直沒有資料的問題，數字會在幾天內陸續累積。"
+    },
+    {
+      "day": "2026-12-31",
+      "kind": "better",
+      "pr": [146],
+      "ja": "中国大陸版（無畏契約）のプレイヤーを探す人のために、ツールとヘルプ、プレイヤーが見つからない画面から、大陸版を検索できる外部サイト（WGVAL）へ行けるようにしました。",
+      "ko": "중국 본토판 플레이어를 찾는 분을 위해, 도구와 도움말, 플레이어를 찾을 수 없는 화면에서 본토판을 검색할 수 있는 외부 사이트(WGVAL)로 갈 수 있게 했습니다.",
+      "en-GB": "Looking for a mainland China player? Tools, Help and the “Player not found” page now point to WGVAL, an outside site that can look them up.",
+      "zh-TW": "想找中國大陸版（無畏契約）的玩家時，可從工具、說明與「找不到玩家」的畫面，前往能查詢大陸版的外部網站 WGVAL。"
     },
     {
       "day": "2026-12-26",
