@@ -38,7 +38,7 @@ import played
 from helpers import make_app
 from waitress import serve
 
-from valtracker import release
+from valtracker import crowd, release
 
 #: 作りもののサーバーと、それぞれの 14 日間の試合数（ムンバイ: 混む時間を言うには少なすぎる）。
 SERVERS = {"Tokyo": 900, "Hong Kong": 420, "Singapore": 380, "Sydney": 260, "Mumbai": 30}
@@ -589,6 +589,19 @@ def four_offers(app) -> None:
         panel["SingleItemStoreOffers"].append(offer)
 
 
+def public_site(app) -> None:
+    """PC アプリが評価とギャラリーを聞きに行く公開サイト（valtracker/crowd.py）の代わりの、もう一つのアプリ。"""
+    site, _, _ = make_app()
+
+    def outside(method, url, headers, body):
+        answer = site.test_client().open("/crowd", method=method, headers=headers, data=body)
+        return answer.status_code, [], answer.data
+
+    for name in ("VAL_RATINGS", "VAL_GALLERY"):
+        app.config[name].ask = crowd.asker("https://site.example/val", outside)
+    app._public_site = site  # アプリと一緒に消す
+
+
 def desktop_client(folder: Path):
     """PC アプリの作りものの Riot Client: サインイン済み、VALORANT は開いている。イベントは聞かないので、
     ゲームの状態はサイトと同じく作りものの Riot サーバーから（/live?phase=...）。"""
@@ -811,6 +824,8 @@ def build(flags: list[str], localise: bool = False):
         local = desktop_client(Path(client_folder.name))
     app, fetch, _ = make_app(local=local)
     fetch.localise = localise
+    if local is not None:
+        public_site(app)
     app.config["VAL_PHRASES"] = True  # 本番と同じく文節に <wbr>（単体テストだけ切る）
     fetch.esports_page = True  # 予定も結果も Riot の eスポーツサイトから
     # Riot アカウント 2 つ、1 つ目を表示: もう一方へのボタンは持ち主のページにある（PC アプリでは 1

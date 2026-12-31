@@ -6,7 +6,7 @@
 <img src="{{ media(item.image, 256) }}" alt="" width="256" height="96" loading="lazy">
 <span class="iname">{{ item.name }}</span>
 {% if item.wanted %}<span class="badge">{{ t('欲しい') }}</span>{% endif %}
-<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon, 16) }}" alt="" width="16" height="16">{% endif %}<span title="{{ item.tier.name }}">{{ item.tier.short }}</span>{% if item.average is defined %} · <span class="stars-text">★ {{ item.average }}</span>{% elif item.videos %} · {{ t('動画 {count}', count=item.videos) }}{% endif %}</small>
+<small>{% if item.tier.icon %}<img class="tier" src="{{ media(item.tier.icon, 16) }}" alt="" width="16" height="16">{% endif %}<span title="{{ item.tier.name }}">{{ item.tier.short }}</span>{% if item.mine %} · <span class="stars-text" title="{{ t('あなたの評価') }}">★ {{ item.mine }}</span>{% elif item.average is defined %} · <span class="stars-text">★ {{ item.average }}</span>{% elif item.videos %} · {{ t('動画 {count}', count=item.videos) }}{% endif %}</small>
 </a></li>
 {%- endmacro %}
 {% block main %}
@@ -33,6 +33,7 @@
 <button type="submit">{{ t('検索') }}</button>
 </form>
 {% if owner %}<p class="meta"><a href="{{ url_for('skins', wants=1) }}">{{ t('欲しいリスト（{count}）', count=wants) }}</a> · {{ t('ストアに並ぶとマークが付きます。') }}</p>{% endif %}
+{% if rated %}<p class="meta"><a href="{{ url_for('skins', mine=1) }}"{% if weapon == 'mine' %} aria-current="true"{% endif %}>{{ t('自分が評価したスキン（{count}）', count=rated) }}</a></p>{% endif %}
 {% if top %}
 <section aria-labelledby="top-title">
 <h2 id="top-title">{{ t('評価の高いスキン') }}</h2>

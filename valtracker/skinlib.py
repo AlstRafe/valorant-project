@@ -4,12 +4,9 @@
 
 from __future__ import annotations
 
-import re
-import secrets
-
 from flask import Flask, abort, current_app, g, redirect, render_template, request, url_for
 
-from valtracker import security
+from valtracker import crowd, security
 from valtracker.collection import TIERS, tier_info, weapon_order
 from valtracker.content import Content, variant_name
 from valtracker.util import UUID, lower_id
@@ -36,8 +33,6 @@ LEVEL_ITEMS = {
 }
 #: 1 ページに並べるスキンの最大数（全武器の検索ではもっと見つかることがあり、そのときは絞るようページに出す）。
 SHOWN = 160
-VOTER_COOKIE = "val_voter"
-_VOTER = re.compile(r"[A-Za-z0-9_-]{20,64}")
 
 
 def _words(value) -> str:
@@ -127,6 +122,12 @@ def _list_page(content: Content, lang: str) -> dict:
     if request.args.get("wants") and wants:
         picked = [entry for entry in every if entry["uuid"] in wants]
         weapon = "wants"
+    who = crowd.known()
+    said = current_app.config["VAL_RATINGS"].overview(who, 8)
+    mine = dict(said["mine"])
+    if request.args.get("mine"):
+        picked = [entry | {"mine": mine[entry["uuid"]]} for entry in every if entry["uuid"] in mine]
+        weapon = "mine"
     groups: list[dict] = []
     for entry in picked[:SHOWN]:
         if not groups or groups[-1]["uuid"] != entry["weapon"]["uuid"]:
@@ -141,11 +142,10 @@ def _list_page(content: Content, lang: str) -> dict:
     ):
         if item.get("devName") in TIERS and all(other["key"] != item["devName"].lower() for other in tiers):
             tiers.append({"key": item["devName"].lower(), "name": item.get("displayName") or item["devName"]})
-    ratings = current_app.config["VAL_RATINGS"]
     by_uuid = {entry["uuid"]: entry for entry in every}
     top = [
         by_uuid[skin] | {"url": url_for("skin", uuid=skin), "average": average}
-        for skin, average, _ in ratings.top(8)
+        for skin, average, _ in said["top"]
         if skin in by_uuid
     ]
     return {
@@ -159,8 +159,10 @@ def _list_page(content: Content, lang: str) -> dict:
         "tiers": tiers,
         "tier": tier,
         "q": words,
-        "top": top if not (words or tier or request.args.get("weapon") or weapon == "wants") else [],
+        "top": top if not (words or tier or request.args.get("weapon") or weapon in ("wants", "mine")) else [],
         "wants": len(wants),
+        "rated": sum(skin in by_uuid for skin in mine),
+        "signed": crowd.signed(who),
     }
 
 
@@ -231,15 +233,16 @@ def _skin_page(content: Content, lang: str, uuid: str) -> dict | None:
         "chroma_video": (current or {}).get("video") if len(chromas) > 1 else "",
         "levels": levels,
         "series": series[:24],
-        "score": current_app.config["VAL_RATINGS"].score(uuid, _voter_cookie()),
+        "score": current_app.config["VAL_RATINGS"].score(uuid, crowd.known()),
+        "signed": crowd.signed(crowd.known()),
         "rated": request.args.get("rated", ""),
         "wanted": security.is_owner() and uuid in current_app.config["VAL_DIARY"].wants(),
     }
 
 
-def _voter_cookie() -> str:
-    value = request.cookies.get(VOTER_COOKIE, "")
-    return value if _VOTER.fullmatch(value) else ""
+def known_skin(uuid: str) -> bool:
+    """図鑑にあるスキンか。"""
+    return _known_skin(current_app.config["VAL_CONTENT"], g.lang, uuid) is not None
 
 
 def register(app: Flask) -> None:
@@ -267,26 +270,16 @@ def register(app: Flask) -> None:
 
     @app.post("/skins/<uuid>/rate")
     def rate_skin(uuid: str):
+        """星 1〜5 を付ける（``drop`` は取り消し）。"""
         uuid = uuid.lower()
-        content = current_app.config["VAL_CONTENT"]
-        if not UUID.fullmatch(uuid) or _known_skin(content, g.lang, uuid) is None:
+        if not UUID.fullmatch(uuid) or not known_skin(uuid):
             abort(404)
         try:
-            stars = int(request.form.get("stars", ""))
+            stars = 0 if request.form.get("drop") else int(request.form.get("stars", ""))
         except ValueError:
             stars = 0
-        if not 1 <= stars <= 5:
+        if not 1 <= stars <= 5 and not request.form.get("drop"):
             abort(400)
-        cookie = _voter_cookie() or secrets.token_urlsafe(24)
-        kept = current_app.config["VAL_RATINGS"].rate(uuid, cookie, stars)
-        response = redirect(url_for("skin", uuid=uuid, rated="1" if kept else "busy") + "#rate", 303)
-        response.set_cookie(
-            VOTER_COOKIE,
-            cookie,
-            max_age=2 * 365 * 86400,
-            path=(request.script_root or "") + "/",
-            secure=request.is_secure,
-            httponly=True,
-            samesite="Lax",
-        )
-        return response
+        kept = current_app.config["VAL_RATINGS"].rate(uuid, crowd.someone(), stars)
+        said = ("1" if stars else "0") if kept else "away" if crowd.away() else "busy"
+        return redirect(url_for("skin", uuid=uuid, rated=said) + "#rate", 303)

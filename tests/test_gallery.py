@@ -32,10 +32,10 @@ class GalleryTest(unittest.TestCase):
         self.assertTrue(self.gallery.use(CODE, "voter-b" * 4))
         self.assertTrue(self.gallery.use(CODE, "voter-b" * 4), "again: still one")
         self.assertFalse(self.gallery.use("0;P;c;1", "voter-b" * 4), "not in the gallery")
-        listed, count = self.gallery.listed("top", 1, "voter-b" * 4)
-        self.assertEqual(count, 2)
+        listed, count, own = self.gallery.listed("top", 1, "voter-b" * 4)
+        self.assertEqual((count, own), (2, 0))
         self.assertEqual([(item["code"], item["uses"], item["mine"]) for item in listed][0], (CODE, 1, True))
-        newest, _ = self.gallery.listed("new")
+        newest, _, _ = self.gallery.listed("new")
         self.assertEqual(newest[0]["mine"], False)
 
     def test_limits(self):

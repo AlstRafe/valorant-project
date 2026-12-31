@@ -2,6 +2,25 @@
   "changes": [
     {
       "day": "2026-12-31",
+      "kind": "new",
+      "pr": [150],
+      "ja": "スキンの評価とクロスヘアの共有が、自分の物として残るようになりました。評価したスキンの一覧を見る、評価を取り消す、載せたクロスヘアを消すことができます。アカウントにログインすると、どの端末でも同じです。",
+      "ko": "스킨 평가와 조준선 공유가 내 것으로 남습니다. 평가한 스킨 목록 보기, 평가 취소, 올린 조준선 지우기를 할 수 있습니다. 계정에 로그인하면 어느 기기에서나 같습니다.",
+      "en-GB": "Your skin ratings and shared crosshairs are now yours: see the skins you rated, remove a rating, or take a crosshair back out of the gallery. Sign in to an account and they are the same on every device.",
+      "zh-TW": "造型評分和分享的準星現在會記為你的：可以查看評分過的造型、取消評分，也能移除分享的準星。登入帳號後，每台裝置上都相同。"
+    },
+    {
+      "day": "2026-12-31",
+      "kind": "fix",
+      "app": true,
+      "pr": [150],
+      "ja": "PC アプリで付けた評価と載せたクロスヘアが、ほかの人に見えなかったのを直しました。アプリでも、サイトのみんなの評価とギャラリーが出ます。",
+      "ko": "PC 앱에서 남긴 평가와 올린 조준선이 다른 사람에게 보이지 않던 문제를 고쳤습니다. 앱에서도 사이트의 평가와 갤러리가 나옵니다.",
+      "en-GB": "Ratings and crosshairs from the PC app were not visible to anyone else. The app now shows, and adds to, the site's ratings and gallery.",
+      "zh-TW": "修正了在 PC 應用程式評分和分享的準星別人看不到的問題。應用程式現在也會顯示網站上大家的評分和藝廊。"
+    },
+    {
+      "day": "2026-12-31",
       "kind": "fix",
       "pr": [149],
       "ja": "エージェントのピック率と勝率、マップの攻守の勝率で、全ランクをまとめた数字が上のランクに寄っていました。ランク帯ごとの人数の割合に合わせて平均するように直しました。例えばクローヴのピック率は 68% から 58% になります。",
