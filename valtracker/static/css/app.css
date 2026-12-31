@@ -542,7 +542,7 @@ h3 {
   clip-path: inset(50%);
   white-space: nowrap;
 }
-@media (min-width: 761px), (max-width: 399px) {
+@media (min-width: 761px), (max-width: 520px) {
   .app .brand span {
     position: absolute;
     width: 1px;
@@ -564,11 +564,14 @@ h3 {
     white-space: nowrap;
   }
 }
-/* 小さいウィンドウ: 進むを省き（Alt+→ は効く）、設定はツールの中に。 */
+/* 小さいウィンドウ: どのボタンも残す（狭くすると消えるボタンは、もう無いように見える）。場所はロゴの名前と間を詰めて作る。 */
 @media (max-width: 520px) {
-  .app-nav [data-go="forward"],
-  .app-settings {
-    display: none;
+  .app .tools,
+  .app-nav {
+    gap: 0;
+  }
+  .app-find {
+    margin-right: 0;
   }
 }
 @media (max-width: 1100px) {
@@ -4072,7 +4075,7 @@ code {
   padding: 0;
   list-style: none;
 }
-.news a {
+.news-card {
   display: grid;
   grid-template-rows: auto 1fr;
   height: 100%;
@@ -4084,7 +4087,7 @@ code {
   text-decoration: none;
   box-shadow: var(--shadow-1);
 }
-.news a:hover {
+a.news-card:hover {
   border-color: var(--accent);
 }
 .news img,
@@ -9346,7 +9349,7 @@ main[data-page="match"] :is(.table-wrap, .chart, .eco-table, .kills-panel) {
   .agent-grid a,
   .abilities li,
   .bundle,
-  .news a,
+  .news-card,
   .patch-now,
   .game,
   .season-card,

@@ -7,6 +7,7 @@ import io
 import json
 import os
 import re
+import socket
 import sys
 import tempfile
 import threading
@@ -513,7 +514,7 @@ class AppPagesTest(unittest.TestCase):
         self.app.config["VAL_UPDATE"] = {"commit": "b" * 40, "date": "2026-11-13", "url": url}
         for path in ("/tools", "/live", "/settings"):
             text = self.client.get(path).get_data(as_text=True)
-            self.assertIn(f'<a href="{url}">ダウンロード</a>', text, path)
+            self.assertIn(f'<a href="{url}" target="_blank" rel="noopener">ダウンロード</a>', text, path)
         self.assertNotIn("update-notes", text, "no release notes read: none shown")
         # 新しいビルドで変わったこと（サイトのリリースノートから、release.since）
         self.app.config["VAL_UPDATE"]["notes"] = [
@@ -1263,6 +1264,96 @@ class AnotherApp(unittest.TestCase):
             self.assertTrue(desktop.is_app_window("Hangar", "WindowsForms10.Window"))
         self.assertEqual(desktop.NAME, "VAL Tracker")
         self.assertIsNone(desktop.IDENTITY)
+
+
+class SamePortTest(unittest.TestCase):
+    """毎回同じアドレスで開く: ページが覚えるもの（localStorage）はアドレス（ポートも）ごと。"""
+
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.folder = Path(folder.name)
+
+    def start(self):
+        def app(environ, start_response):
+            start_response("200 OK", [])
+            return [b"ok"]
+
+        server, base = desktop.serve_here(app, self.folder)
+        self.addCleanup(server.close)
+        return server, base
+
+    def test_the_same_address_at_every_start(self):
+        server, base = self.start()
+        server.close()
+        self.assertIn(int(base.rsplit(":", 1)[1]), desktop.PORTS)
+        self.assertEqual(self.start()[1], base)
+
+    def test_a_port_someone_else_has_is_left_alone_this_time(self):
+        with socket.socket() as other:
+            other.bind(("127.0.0.1", 0))
+            other.listen()
+            with mock.patch.object(desktop, "PORTS", range(1024, 65536)):
+                taken = other.getsockname()[1]
+                (self.folder / desktop.PORT_FILE).write_text(str(taken), "ascii")
+                self.assertFalse(desktop.port_free(taken))
+                with mock.patch("sys.stdout"):
+                    base = self.start()[1]
+                self.assertNotEqual(base, f"http://127.0.0.1:{taken}")
+                self.assertEqual(desktop.kept_port(self.folder), taken)  # 次は戻れる
+
+    def test_a_broken_file_is_a_first_start(self):
+        for words in ("", "x", "80", "99999"):
+            (self.folder / desktop.PORT_FILE).write_text(words, "ascii")
+            self.assertEqual(desktop.kept_port(self.folder), 0, words)
+
+
+class BarTest(unittest.TestCase):
+    """自分のバーを持つアプリ（Hangar の Identity(bar=True)）の中。"""
+
+    class Window:
+        def __init__(self, answer):
+            self.answer, self.ran, self.loaded = answer, [], []
+
+        def run_js(self, script):
+            self.ran.append(script)
+            if isinstance(self.answer, Exception):
+                raise self.answer
+            return self.answer
+
+        def load_url(self, url):
+            self.loaded.append(url)
+
+    def test_a_page_opens_inside_the_bars_frame(self):
+        bar = mock.patch.object(desktop, "IDENTITY", mock.Mock(bar=True))
+        with bar, mock.patch("sys.stdout"):
+            shown = self.Window(True)
+            desktop.show_page(shown, "http://127.0.0.1:1", "/y2/")
+            self.assertIn('window.appGo("/y2/")', shown.ran[0])
+            self.assertEqual(shown.loaded, [])
+            for answer in (False, None, RuntimeError("closing")):  # まだバーのページが無い
+                shown = self.Window(answer)
+                desktop.show_page(shown, "http://127.0.0.1:1", "/y2/")
+                self.assertEqual(shown.loaded, ["http://127.0.0.1:1/y2/"], answer)
+        shown = self.Window(True)
+        desktop.show_page(shown, "http://127.0.0.1:1", "/live")  # VAL Tracker のアプリ
+        self.assertEqual((shown.ran, shown.loaded), ([], ["http://127.0.0.1:1/live"]))
+
+    def test_val_trackers_pages_leave_the_bars_buttons_out(self):
+        with mock.patch.dict(os.environ, {"VAL_HENRIK_KEY": ""}):
+            app, _, _ = make_app(local=LocalClient(Path("/nonexistent/lockfile"), Path("/nonexistent/log")))
+        self.addCleanup(app._test_folder.cleanup)
+        app.config["VAL_UPDATE"] = {"commit": "b" * 40, "date": "2026-12-31", "url": "https://x.example/", "notes": []}
+        own = app.test_client().get("/settings").get_data(as_text=True)
+        self.assertIn('data-go="back"', own)
+        self.assertIn('class="app-update"', own)
+        self.assertIn('name="autostart"', own)
+        with mock.patch.object(desktop, "IDENTITY", mock.Mock(bar=True)):
+            inside = app.test_client().get("/settings").get_data(as_text=True)
+        for gone in ('data-go="back"', 'class="app-update"', 'name="autostart"'):
+            self.assertNotIn(gone, inside)
+        self.assertIn('href="/hangar/"', inside)
+        self.assertIn("data-own", inside)
 
 
 class ChooseFolderTest(unittest.TestCase):

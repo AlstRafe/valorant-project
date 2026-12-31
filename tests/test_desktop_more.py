@@ -133,8 +133,10 @@ class DeltaTest(unittest.TestCase):
             fetch=fetch,
             start=started.append,
             pause=0,
+            notes=lambda site: {},
         )
         with mock.patch.object(update.release, "newer", return_value={"commit": NEW, "ready": True}):
+            app.config["VAL_BUILD"] = {"commit": "a" * 40, "time": 1}
             with mock.patch.object(update, "unpack", return_value=self.home) as unpacked:
                 updater._run()
         self.assertEqual(fetched[0], "Hangar-files.json")

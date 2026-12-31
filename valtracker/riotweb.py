@@ -199,6 +199,8 @@ def _slim_news(data: dict) -> list:
         url = str(payload.get("url") or "")
         if url.startswith("/") and not url.startswith("//"):
             url = SITE + url
+        elif url.startswith("http://"):
+            url = "https://" + url.removeprefix("http://")  # Riot 自身の特設ページに http:// で来るものがある
         tags = {str(tag.get("machineName") or "") for tag in as_list(item.get("tags")) if isinstance(tag, dict)}
         category = as_dict(item.get("category"))
         media = as_dict(item.get("media"))

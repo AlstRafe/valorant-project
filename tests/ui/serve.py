@@ -787,6 +787,7 @@ def made_up_update(app, folder: Path) -> None:
         fetch=fetch,
         start=lambda command: None,
         pause=0,
+        notes=lambda site: json.loads((TESTS.parent / "changes.json").read_text("utf-8")),
     )
 
 

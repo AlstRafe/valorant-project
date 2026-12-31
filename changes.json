@@ -2,6 +2,33 @@
   "changes": [
     {
       "day": "2026-12-31",
+      "kind": "fix",
+      "pr": [151],
+      "ja": "幅の狭い画面で入力欄を押すと、下のタブやボタンが消えていたのを直しました。隠れるのは、スマホの画面のキーボードが出ている間だけです。",
+      "ko": "폭이 좁은 화면에서 입력란을 누르면 아래쪽 탭과 버튼이 사라지던 문제를 고쳤습니다. 휴대폰의 화면 키보드가 나와 있는 동안에만 숨습니다.",
+      "en-GB": "In a narrow window, the tabs and buttons at the bottom vanished as soon as a field was selected. They now hide only while a phone’s on-screen keyboard is open.",
+      "zh-TW": "修正在較窄的畫面按下輸入欄後，下方的分頁與按鈕消失的問題。現在只有手機螢幕鍵盤出現時才會隱藏。"
+    },
+    {
+      "day": "2026-12-31",
+      "kind": "fix",
+      "pr": [151],
+      "ja": "リリースノートや大会のページで、ほかのサイトへのリンクを新しいタブで開くようにしました。元のページが残ります。",
+      "ko": "릴리스 노트와 대회 페이지에서 다른 사이트로 가는 링크를 새 탭에서 열도록 했습니다. 보던 페이지가 그대로 남습니다.",
+      "en-GB": "Links to other sites in the release notes and on the esports pages open in a new tab, so the page you were on stays.",
+      "zh-TW": "版本資訊與賽事頁面中，前往其他網站的連結改以新分頁開啟，原本的頁面會保留。"
+    },
+    {
+      "day": "2026-12-31",
+      "kind": "fix",
+      "pr": [151],
+      "ja": "ニュースに開ける記事が無い項目があり、押すと同じページがもう一度開いていたのを直しました。",
+      "ko": "뉴스에 열 수 있는 기사가 없는 항목이 있어, 누르면 같은 페이지가 다시 열리던 문제를 고쳤습니다.",
+      "en-GB": "Some news items have no article to open, and pressing one opened the same page again. They are no longer links.",
+      "zh-TW": "修正部分新聞項目沒有可開啟的文章，按下後又開啟同一頁的問題。"
+    },
+    {
+      "day": "2026-12-31",
       "kind": "new",
       "pr": [150],
       "ja": "スキンの評価とクロスヘアの共有が、自分の物として残るようになりました。評価したスキンの一覧を見る、評価を取り消す、載せたクロスヘアを消すことができます。アカウントにログインすると、どの端末でも同じです。",

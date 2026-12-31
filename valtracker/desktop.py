@@ -35,7 +35,9 @@ import ctypes
 import http.client
 import json
 import os
+import random
 import secrets
+import socket
 import sys
 import threading
 import time
@@ -145,6 +147,9 @@ class Identity:
     pages: tuple | Callable = field(default=())
     #: 通知の種類（"match"、"y2"、"update" など）を出してよいか: 持ち主の設定（None ならいつも）。
     allowed: Callable[[str], bool] | None = None
+    #: ウィンドウの上に自分のバー（戻る・進む・再読み込み、更新、設定）を持つアプリか。持つなら、VAL Tracker のページは
+    #: 同じボタンと更新の知らせを出さず、アプリの設定はそのアプリのページに任せる。
+    bar: bool = False
 
 
 def adopt(me: Identity) -> None:
@@ -518,13 +523,64 @@ class OnlyHere:
         return self.app(environ, start_response)
 
 
+#: 毎回同じポートで開くための、データフォルダーのファイル（中身は番号だけ）と、最初に選ぶ範囲。OS がほかの通信に
+#: 使う範囲（Windows は 49152〜、Linux は 32768〜）とブラウザーが断る番号は避ける。
+PORT_FILE, PORTS = "port.txt", range(21000, 32000)
+
+
+def kept_port(folder: Path) -> int:
+    """前に使ったポート（無ければ 0）。ページが自分で覚えるもの（localStorage: 明暗、CoreLab の進捗、保存した記事など）は
+    アドレスごとで、ポートが変わると別のサイトになる: 起動のたびに空きポートを取ると、毎回すべて忘れていた。"""
+    try:
+        found = int((folder / PORT_FILE).read_text("ascii"))
+    except OSError, ValueError:
+        return 0
+    return found if found in PORTS else 0
+
+
+def port_free(port: int) -> bool:
+    """だれも待ち受けていないポートか。Windows では、サーバー（waitress）が使う SO_REUSEADDR だと、使用中のポートにも
+    入れてしまう（どちらに届くかわからない）ので、独り占めの印で先に確かめる。"""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
+        with contextlib.suppress(OSError):
+            alone = getattr(socket, "SO_EXCLUSIVEADDRUSE", None)
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR if alone is None else alone, 1)
+        try:
+            probe.bind(("127.0.0.1", port))
+        except OSError:
+            return False
+    return True
+
+
+def serve_here(app, folder: Path, serve=None):
+    """いつものポートでサーバーを起動する: （サーバー, アドレス）。初めてなら選んで覚える。ほかのプログラムが
+    使っていれば今回だけ空いているポートで（覚えたものはそのまま: 次は戻れる）。閉じたばかりのウィンドウ（更新の後の
+    開き直し）がまだ持っていることがあるので、覚えたポートは 2 秒まで待つ。"""
+    serve = serve or globals()["serve"]
+    kept = kept_port(folder)
+    for port in [kept] * 9 if kept else random.sample(PORTS, 20):
+        if not port_free(port):
+            if kept:
+                time.sleep(0.25)
+            continue
+        try:
+            server, base = serve(app, port)
+        except OSError:
+            continue
+        if not kept:
+            with contextlib.suppress(OSError):
+                (folder / PORT_FILE).write_text(str(port), "ascii")
+        return server, base
+    print(f"{NAME}: the usual port {kept or ''} is taken: another one this time", flush=True)
+    return serve(app, 0)
+
+
 def serve(app, port: int = 0):
     """サーバーをスレッドで起動する: （サーバー, アドレス）。"""
     from waitress.server import create_server
 
     hosts: set[str] = set()
-    app.wsgi_app = OnlyHere(app.wsgi_app, hosts)
-    server = create_server(app, host="127.0.0.1", port=port, threads=THREADS, ident=NAME)
+    server = create_server(OnlyHere(app, hosts), host="127.0.0.1", port=port, threads=THREADS, ident=NAME)
     port = server.effective_port
     hosts.update({f"127.0.0.1:{port}", f"localhost:{port}"})
     threading.Thread(target=server.run, name="server", daemon=True).start()
@@ -574,6 +630,17 @@ def remember_door(folder: Path, base: str, token: str) -> None:
     """2 つ目の起動のために、ポートと token をデータフォルダーに書く。"""
     with contextlib.suppress(OSError):
         (folder / RUNNING).write_text(json.dumps({"port": int(base.rsplit(":", 1)[1]), "token": token}), "utf-8")
+
+
+def show_page(shown, base: str, page: str) -> None:
+    """ウィンドウで ``page`` を開く。自分のバーを持つアプリ（Hangar）では、バーのページの中の枠を移す（window.appGo）:
+    ウィンドウのアドレスは最初のページのままなので、load_url で同じアドレスを渡すと何も起きない（WebView2）。"""
+    if IDENTITY is not None and IDENTITY.bar:
+        with contextlib.suppress(Exception):  # ページがまだ無い: 下の load_url で
+            if shown.run_js(f"window.appGo ? window.appGo({json.dumps(page)}) : false") is True:
+                print(f"{NAME}: showing {page}", flush=True)
+                return
+    shown.load_url(base + page)
 
 
 def forget_door(folder: Path, token: str) -> None:
@@ -1180,7 +1247,7 @@ def main(argv: list[str] | None = None) -> int:
             if form is not None:
                 _on_ui(form, work)
             if page and opened:
-                shown[0].load_url(opened[0] + page)
+                show_page(shown[0], opened[0], page)
 
     def quit_app() -> None:
         QUITTING.set()
@@ -1225,7 +1292,8 @@ def main(argv: list[str] | None = None) -> int:
     BRING[:] = [bring]
     token = secrets.token_urlsafe(24)
     served.wsgi_app = Door(served.wsgi_app, token, bring)
-    server, base = serve(served, args.port)
+    # --check（ビルドのテスト）と --port はそのポートで、ふだんは毎回同じところで
+    server, base = serve(served, args.port) if args.port or args.check else serve_here(served, folder)
     opened.append(base)
     BASE[:] = [base]
     if not args.check:

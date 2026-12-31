@@ -18,7 +18,7 @@
 <ul>
 {% for line in day.lines %}<li class="note-line"><span class="note-kind note-{{ line.kind }}">{{ kinds[line.kind] }}</span>{% if line.app %}<span class="note-app">{{ t('PC アプリ') }}</span>{% endif %}
 <p>{{ line.texts.get(lang) or line.texts.ja }}</p>
-{% if line.pr %}<span class="note-prs">{% for number in line.pr %}<a href="{{ repository }}/pull/{{ number }}">#{{ number }}</a>{% endfor %}</span>{% endif %}</li>
+{% if line.pr %}<span class="note-prs">{% for number in line.pr %}<a href="{{ repository }}/pull/{{ number }}" target="_blank" rel="noopener">#{{ number }}</a>{% endfor %}</span>{% endif %}</li>
 {% endfor %}
 </ul>
 </section>

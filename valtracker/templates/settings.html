@@ -11,10 +11,17 @@
 {% if not desktop %}<p class="lead">{{ t('サイトの持ち主専用のページです。')|phrases }}</p>{% endif %}
 {% if saved %}<p class="done" role="status">{{ saved }}</p>{% endif %}
 </section>
-{% if desktop %}
+{% if bar %}
+{#- Hangar の中: アプリの設定（更新、起動、通知、データの場所）は Hangar のページ 1 つに #}
 <section class="panel" id="app" aria-labelledby="app-title">
 <h2 id="app-title">{{ t('PC アプリ') }}</h2>
-<p>{{ t('バージョン:') }} {% if config.VAL_BUILD %}<code>{{ config.VAL_BUILD.date }} · {{ config.VAL_BUILD.commit[:7] }}</code>{% else %}{{ t('ソースから実行中') }}{% endif %}{% if update and updating and updating.possible %} — {{ t('アップデートあり（上のボタンから更新）') }}{% elif update %} — <a href="{{ update.url }}">{{ t('アップデートをダウンロード') }}</a>{% elif config.VAL_UPDATE_LOOKED %} — {{ t('最新です') }}{% endif %}</p>
+<p>{{ t('アップデート、起動、通知は、アプリの設定にあります（どの画面でも右上の「設定」から）。') }}</p>
+<p><a class="button" href="/hangar/">{{ t('アプリの設定を開く') }}</a> <a class="button quiet" href="{{ url_for('checkup') }}">{{ t('診断を開く') }}</a></p>
+</section>
+{% elif desktop %}
+<section class="panel" id="app" aria-labelledby="app-title">
+<h2 id="app-title">{{ t('PC アプリ') }}</h2>
+<p>{{ t('バージョン:') }} {% if config.VAL_BUILD %}<code>{{ config.VAL_BUILD.date }} · {{ config.VAL_BUILD.commit[:7] }}</code>{% else %}{{ t('ソースから実行中') }}{% endif %}{% if update and updating and updating.possible %} — {{ t('アップデートあり（上のボタンから更新）') }}{% elif update %} — <a href="{{ update.url }}" target="_blank" rel="noopener">{{ t('アップデートをダウンロード') }}</a>{% elif config.VAL_UPDATE_LOOKED %} — {{ t('最新です') }}{% endif %}</p>
 <p class="pref"><label><input type="checkbox" data-pref="val.live.switch" checked> {{ t('試合が見つかったらライブを開く') }}</label></p>
 <form method="post" class="app-prefs">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
