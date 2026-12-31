@@ -9,7 +9,7 @@
 </section>
 {% if problem %}
 <p class="problem" role="alert">{{ problem }}{% if detail %} <code lang="en">{{ detail }}</code>{% endif %}</p>
-{% if settings_link %}<p><a class="button" href="{{ url_for('settings') }}">{{ t('設定を開く') }}</a></p>{% else %}<p><a class="button quiet" href="https://valorantesports.com/" rel="noopener">{{ t('公式サイトで日程を見る') }}</a></p>{% endif %}
+{% if settings_link %}<p><a class="button" href="{{ url_for('settings') }}">{{ t('設定を開く') }}</a></p>{% else %}<p><a class="button quiet" href="https://valorantesports.com/" rel="noopener" target="_blank">{{ t('公式サイトで日程を見る') }}</a></p>{% endif %}
 {% else %}
 <nav class="modes" aria-label="{{ t('表示') }}">
 <a href="{{ show_urls.upcoming }}"{% if show == 'upcoming' %} aria-current="true"{% endif %}>{{ t('日程') }}{% if live %} · {{ t('{count} 試合中', count=live) }}{% endif %}</a>
@@ -27,7 +27,7 @@
 <p>{{ t('Google カレンダーは、PC で「他のカレンダー」→「URL で追加」を開いて、アドレスを貼ります。') }}</p></details>
 {% endif %}{% if no_results %}
 <p class="note">{{ t('結果を取得できません。公式サイトで確認できます。') }}{% if detail %} <code lang="en">{{ detail }}</code>{% endif %}</p>
-<p><a class="button quiet" href="https://valorantesports.com/" rel="noopener">{{ t('公式サイトで結果を見る') }}</a></p>
+<p><a class="button quiet" href="https://valorantesports.com/" rel="noopener" target="_blank">{{ t('公式サイトで結果を見る') }}</a></p>
 {% elif not games %}
 <p class="note">{{ t('結果はまだありません。') if show == 'results' else t('予定されている試合はありません。') }}</p>
 {% else %}

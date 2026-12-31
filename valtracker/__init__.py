@@ -253,6 +253,9 @@ def create_app(
             "app_page": release.PAGE,
             # 単独の VAL Tracker のアプリ（Hangar の中でなく）: 全サイト入りの Hangar へ案内する
             "hangar": release.HANGAR if local is not None and not _in_hangar() else "",
+            # Hangar が自分のバー（戻る・更新・設定）を出す: ここでは同じボタンと更新の知らせを出さず、アプリの設定も
+            # Hangar のページ（/hangar/）だけに置く
+            "bar": local is not None and _bar(),
             # PC アプリの自動更新（update.py）: どこまで進んだかと、更新した直後か（1 回だけ知らせる）
             "updating": update_state() if local is not None else None,
             "updated": _updated_once(),
@@ -262,6 +265,11 @@ def create_app(
 
     views.register(app)
     return app
+
+
+def _bar() -> bool:
+    shell = sys.modules.get("valtracker.desktop")
+    return bool(getattr(getattr(shell, "IDENTITY", None), "bar", False))
 
 
 def _in_hangar() -> bool:

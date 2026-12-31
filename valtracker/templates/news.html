@@ -28,11 +28,11 @@
 {% else %}
 <ul class="news">
 {% for item in articles %}<li>
-<a href="{{ item.url }}" rel="noopener" target="_blank">
+{# 行き先の無い記事は、押せる見た目にしない #}{% if item.url %}<a class="news-card" href="{{ item.url }}" rel="noopener" target="_blank">{% else %}<div class="news-card">{% endif %}
 {% set banner = picture(item.banner, 256) %}{% if banner %}<img src="{{ banner }}" alt="" width="480" height="270" loading="lazy">{% else %}<span class="no-banner" aria-hidden="true"></span>{% endif %}
 <span class="news-text"><small>{% if item.category %}{{ item.category_name }}{% endif %}{% if item.when %}{% if item.category %} · {% endif %}<time datetime="{{ item.when.iso }}">{{ item.when.text }}</time>{% endif %}</small>
 <strong>{{ item.title }}</strong></span>
-</a>
+{% if item.url %}</a>{% else %}</div>{% endif %}
 </li>
 {% endfor %}</ul>
 {% endif %}

@@ -1958,7 +1958,7 @@
     });
     // Ctrl+1〜: ヘッダーのタブの順、Ctrl+,: 設定（Windows のアプリと同じ）
     var tabs = document.querySelectorAll(".tabs > a[href]");
-    var settings = document.querySelector("a.app-settings");
+    var settings = document.querySelector("a.app-settings:not([data-own])"); // Hangar では Ctrl+, はアプリの設定
     document.addEventListener("keydown", function (e) {
       var ctrl = (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey;
       var number = ctrl && /^[1-9]$/.test(e.key) ? tabs[Number(e.key) - 1] : null;
@@ -2084,14 +2084,28 @@
     addEventListener("pageshow", stop);
   }
 
-  // スマホ: 入力中は下のタブバーがキーボードの上に乗ってしまう。
+  // スマホ: 画面のキーボードが出ている間は、下のタブバーがその上に乗らないように隠す。入力欄にカーソルがあるだけでは
+  // 隠さない: PC の細いウィンドウや、キーボードを閉じたスマホで、タブ（サイト一覧やホームへの道）が消えてしまう。
   function typing() {
-    document.addEventListener("focusin", function (e) {
-      if (e.target.matches("input, textarea")) document.body.classList.add("typing");
-    });
-    document.addEventListener("focusout", function () {
-      document.body.classList.remove("typing");
-    });
+    var seen = window.visualViewport;
+    var whole = 0;
+    var wide = 0;
+    function look() {
+      if (innerWidth !== wide) whole = 0; // 向きを変えた
+      wide = innerWidth;
+      whole = Math.max(whole, innerHeight, seen.height);
+      var at = document.activeElement;
+      var up = at && at.matches("input, textarea") && whole - seen.height > 120 && seen.scale < 1.01;
+      document.body.classList.toggle("typing", Boolean(up));
+    }
+    if (seen && matchMedia("(pointer: coarse)").matches) {
+      look();
+      seen.addEventListener("resize", look);
+      document.addEventListener("focusin", look);
+      document.addEventListener("focusout", function () {
+        document.body.classList.remove("typing");
+      });
+    }
     // "/" でページの検索ボックスへ（GitHub や YouTube と同じ）。もう入力中なら何もしない。
     // 検索ボックスの無いページからは検索ページのものへ。PC アプリの Ctrl+K はコマンドパレット（palette）。
     document.addEventListener("keydown", function (e) {

@@ -306,7 +306,9 @@ class UpdaterTest(unittest.TestCase):
             start=self.started.append,
             pid=4321,
             pause=0,
+            notes=lambda site: self.notes,
         )
+        self.notes = {"changes": []}
         self.client = self.app.test_client()
         self.client.set_cookie("lang", "ja")
 
@@ -446,6 +448,16 @@ class UpdaterTest(unittest.TestCase):
         self.where = "menus"  # 試合が終わった: 普通のボタンで足りる
         self.assertEqual(self.client.get("/app/update/state").get_json()["force"], "")
 
+    def test_asking_now_brings_what_changed_too(self):
+        """「アップデートを確認」で見つけたビルドにも、自動の知らせと同じに変わったことが付く。"""
+        line = {"day": "2099-01-01", "kind": "new", "ja": "新しいもの", "ko": "k", "en-GB": "e", "zh-TW": "z"}
+        self.notes = {"changes": [line]}
+        found = self.updater.look()
+        self.assertEqual([note["texts"]["ja"] for note in found["notes"]], ["新しいもの"])
+        self.assertIs(self.app.config["VAL_UPDATE"], found)
+        self.updater.notes = mock.Mock(side_effect=OSError)
+        self.assertEqual(self.updater.look()["notes"], [])  # 読めなくても、新しいビルドは知らせる
+
     def test_hangar_asks_the_same_site_as_its_update_notice(self):
         """Hangar: 知らせ（desktop.SITE の /app/latest）とボタンが同じところに聞く。VAL Tracker 単体の答えと比べると
         「新しいものは無い」になり、いますぐ更新も「それでも更新する」も効かなかった。"""
@@ -461,10 +473,11 @@ class UpdaterTest(unittest.TestCase):
             pid=4321,
             pause=0,
             site="https://hangar.example",
+            notes=lambda site: asked.append(site) or {},
         )
         self.updater = hangar
         state = self.press(force=True)
-        self.assertEqual(asked, ["https://hangar.example"])
+        self.assertEqual(asked, ["https://hangar.example"] * 2)  # 最新ビルドと、変わったこと
         self.assertEqual(state["state"], "installing")
         self.assertTrue(self.started)
 

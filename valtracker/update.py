@@ -119,6 +119,12 @@ def ask_site(site: str) -> object:
     return _latest(site)
 
 
+def ask_notes(site: str) -> object:
+    from valtracker.desktop import _changes
+
+    return _changes(site)
+
+
 def fetch(url: str, target: Path, told, opener=urllib.request.urlopen, rate: int = 0, sleep=time.sleep) -> None:
     """``url`` を ``target`` にダウンロードする（https、GitHub から）。進み具合を ``told(done, total)`` で伝える。
     ``rate``: 速さの上限（バイト/秒、0 なら無し）。"""
@@ -318,9 +324,10 @@ class Updater:
         pid=None,
         pause=1.0,
         site: str = "",
+        notes=None,
     ):
         self.app, self.home, self.moment, self.close = app, home, moment, close
-        self.site = site
+        self.site, self.notes = site, notes or ask_notes
         self.ask, self.fetch, self.start, self.pid = ask, fetch, start, pid or os.getpid()
         #: ウィンドウが消える前にページが「インストール中」を読む時間（秒）。
         self.pause = pause
@@ -347,11 +354,17 @@ class Updater:
     def look(self) -> dict | None:
         """最新ビルドを今サイトに聞く（設定ページのボタン）: 新しいもの（{"commit", "date", "url", "ready"}）か None。
         サイトに聞けなければ UpdateError（network）。"""
+        site = self.site or self.app.config["VAL_PUBLIC"]
         try:
-            told = self.ask(self.site or self.app.config["VAL_PUBLIC"])
+            told = self.ask(site)
         except (OSError, ValueError, http.client.HTTPException) as error:
             raise UpdateError("network", type(error).__name__) from error
         found = release.newer(self.app.config.get("VAL_BUILD"), told, time.time())
+        if found and found["ready"]:  # 何が変わったかも（読めなくても、新しいビルドは知らせる）
+            try:
+                found["notes"] = release.since(self.app.config["VAL_BUILD"], told, self.notes(site))
+            except OSError, ValueError, http.client.HTTPException:
+                found["notes"] = []
         self.app.config["VAL_UPDATE_LOOKED"] = time.time()
         # 作っている途中のビルドはまだ出さない（できたら desktop.look_for_updates が知らせる）
         self.app.config["VAL_UPDATE"] = found if found and found["ready"] else None

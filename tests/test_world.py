@@ -46,6 +46,9 @@ class WorldTest(unittest.TestCase):
         self.assertIn('href="https://playvalorant.com/ja-jp/news/game-updates/valorant-patch-notes-11-10"', text)
         self.assertIn('href="https://www.youtube.com/watch?v=abcdefghijk"', text, "a video's own page")
         self.assertNotIn("//example.com/merch", text)
+        # an article with nowhere to go (its address is refused) is not a link: it would open this page once more
+        self.assertNotIn('href=""', text)
+        self.assertIn('<div class="news-card">', text)
         self.assertTrue(any("valorant_news_page_list?locale=ja_JP" in url for url, _ in self.fetch.asked))
         self.assertFalse(any("api.henrikdev.xyz" in url for url, _ in self.fetch.asked), "Riot's own list first")
         text = self.page("/news?category=esports")
@@ -59,6 +62,19 @@ class WorldTest(unittest.TestCase):
         self.client.set_cookie("lang", "en-GB")
         self.assertIn("Patch notes", self.page("/news"))
         self.assertTrue(any("locale=en_GB" in url for url, _ in self.fetch.asked))
+
+    def test_riots_own_http_pages_open_with_https(self):
+        from valtracker import riotweb
+
+        found = riotweb._slim_news(
+            {
+                "data": [
+                    {"title": "Flashback", "action": {"payload": {"url": "http://flashback.playvalorant.com/"}}},
+                    {"title": "Script", "action": {"payload": {"url": "javascript:alert(1)"}}},
+                ]
+            }
+        )
+        self.assertEqual([item["url"] for item in found], ["https://flashback.playvalorant.com/", ""])
 
     def test_a_page_narrowed_down_says_so_in_its_title(self):
         """ブラウザーのタブと履歴で、どの絞り込みだったかが分かる。"""

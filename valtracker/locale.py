@@ -3035,6 +3035,22 @@ TEXTS = {
     "戻る": {"ko": "뒤로", "en-GB": "Back", "zh-TW": "上一頁"},
     "進む": {"ko": "앞으로", "en-GB": "Forward", "zh-TW": "下一頁"},
     "再読み込み": {"ko": "새로고침", "en-GB": "Reload", "zh-TW": "重新載入"},
+    # Hangar の中（ウィンドウの上のバーがアプリの設定と更新を持つ）
+    "VAL Tracker の設定": {
+        "ko": "VAL Tracker 설정",
+        "en-GB": "VAL Tracker settings",
+        "zh-TW": "VAL Tracker 設定",
+    },
+    "アップデート、起動、通知は、アプリの設定にあります（どの画面でも右上の「設定」から）。": {
+        "ko": "업데이트, 시작, 알림은 앱 설정에 있습니다(어느 화면에서나 오른쪽 위의 '설정').",
+        "en-GB": "Updates, start-up and notifications are in the app's settings (“Settings” at the top right of every screen).",
+        "zh-TW": "更新、啟動與通知都在應用程式設定中（任何畫面右上角的「設定」）。",
+    },
+    "アプリの設定を開く": {
+        "ko": "앱 설정 열기",
+        "en-GB": "Open the app's settings",
+        "zh-TW": "開啟應用程式設定",
+    },
     "アップデートがあります。": {
         "ko": "업데이트가 있습니다.",
         "en-GB": "An update is available.",
@@ -4207,6 +4223,7 @@ TEXTS = {
         "en-GB": "Crosshair, sensitivity, economy",
         "zh-TW": "準星、靈敏度、經濟",
     },
+    "アカウント・API キー": {"ko": "계정·API 키", "en-GB": "Accounts, API key", "zh-TW": "帳號、API 金鑰"},
     "通知・起動・アップデート": {
         "ko": "알림·시작·업데이트",
         "en-GB": "Alerts, start-up, updates",
