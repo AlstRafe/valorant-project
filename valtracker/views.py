@@ -1966,11 +1966,26 @@ def register(app: Flask) -> None:
             },
         )
 
-    from valtracker import analysis, compare, find, gallery, home, maps, owner, seasons, skinlib, tools, weapons, world
+    from valtracker import (
+        analysis,
+        compare,
+        crowd,
+        find,
+        gallery,
+        home,
+        maps,
+        owner,
+        seasons,
+        skinlib,
+        tools,
+        weapons,
+        world,
+    )
 
     tools.register(app)
     analysis.register(app)
     gallery.register(app)
+    crowd.register(app)
     seasons.register(app)
     world.register(app)
     skinlib.register(app)

@@ -9986,6 +9986,7 @@ main[data-page="player"] .player-missing {
 }
 /* クロスヘアのギャラリー */
 .gallery li {
+  container-type: inline-size; /* 大きいクロスヘアの絵もカードの幅に収める（.xhair svg の cqi） */
   display: grid;
   gap: 0.4rem;
   justify-items: start;
@@ -9996,6 +9997,11 @@ main[data-page="player"] .player-missing {
   gap: 0.3rem 0.8rem;
   align-items: center;
   margin: 0;
+}
+.gallery-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 .xh-share {
   margin-top: 0.6rem;

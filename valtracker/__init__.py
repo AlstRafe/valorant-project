@@ -11,12 +11,13 @@ import hashlib
 import json
 import os
 import sys
+from functools import partial
 from pathlib import Path
 from urllib.parse import urlencode
 
 from flask import Flask, current_app, g, request, url_for
 
-from valtracker import content, i18n, net, paths, phrases, release, security, store, theme
+from valtracker import content, crowd, i18n, net, paths, phrases, release, security, store, theme
 from valtracker.activity import COLLECT_SECONDS, Activity, Collector
 from valtracker.archive import FILL_SECONDS, Archive, Filler
 from valtracker.cache import TTLCache
@@ -126,8 +127,14 @@ def create_app(
         True  # ページの日本語・中国語に文節の <wbr>（テストは書いた HTML そのままを見るので切る）
     )
     security.init_app(app, instance, mount)
-    app.config["VAL_RATINGS"] = Ratings(instance, app.config["SECRET_KEY"])  # security.secret_key(): bytes
-    app.config["VAL_GALLERY"] = Gallery(instance, app.config["SECRET_KEY"])  # クロスヘアの共有（gallery.py）
+    # スキンの評価（ratings.py）とクロスヘアの共有（gallery.py）。PC アプリでは公開サイトのもの（crowd.py）
+    if local is None:
+        app.config["VAL_RATINGS"] = Ratings(instance, app.config["SECRET_KEY"])  # security.secret_key(): bytes
+        app.config["VAL_GALLERY"] = Gallery(instance, app.config["SECRET_KEY"])
+    else:
+        # ページが待つので、つながらないときは早めにあきらめる
+        ask = crowd.asker(app.config["VAL_PUBLIC"], partial(send, timeout=crowd.WAIT) if send is net.send else send)
+        app.config["VAL_RATINGS"], app.config["VAL_GALLERY"] = crowd.FarRatings(ask), crowd.FarGallery(ask)
 
     sweeper = store.Sweeper(henrik.lasts, archive, app.config["VAL_RIOT"].own_puuids)
     app.config["VAL_SWEEPER"] = sweeper
@@ -232,6 +239,7 @@ def create_app(
             "picture": picture,
             "site_name": NAME,
             "home": request.environ.get("homepage.home", ""),
+            "account_url": crowd.account_url(),
             "owner": security.is_owner(),
             # 持ち主の Riot アカウント（別のものを表示するボタン用、_accounts.html）
             "own_accounts": lambda: app.config["VAL_RIOT"].accounts() if security.is_owner() else [],

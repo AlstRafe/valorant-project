@@ -120,6 +120,8 @@ def init_app(app: Flask, instance: Path, mount: str) -> None:
             return
         if request.headers.get("Sec-Fetch-Site", "") == "cross-site":
             abort(403)
+        if request.endpoint == "crowd" and request.mimetype == "application/json":
+            return  # PC アプリから（crowd.py）。ほかのサイトのページは、許しが無いとこの種類の本文を送れない
         expected = session.get("csrf")
         supplied = request.form.get("csrf", "") or request.headers.get("X-CSRF-Token", "")
         if not expected or not hmac.compare_digest(str(supplied).encode(), str(expected).encode()):

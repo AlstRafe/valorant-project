@@ -8,7 +8,8 @@
 <a href="#search-help">{{ t('プレイヤー検索') }}</a>
 <a href="#riot-id">{{ t('Riot ID の確認方法') }}</a>
 <a href="#not-found">{{ t('見つからない場合') }}</a>
-<a href="#fresh">{{ t('データの更新') }}</a>
+{% if account_url %}<a href="#account">{{ t('アカウント') }}</a>
+{% endif %}<a href="#fresh">{{ t('データの更新') }}</a>
 <a href="#hidden">{{ t('非公開のプレイヤー') }}</a>
 <a href="#numbers">{{ t('用語集') }}</a>
 <a href="#sources">{{ t('データ提供元') }}</a>
@@ -20,7 +21,7 @@
 <h2 id="find-title">{{ t('プレイヤー検索') }}</h2>
 <p>{{ t('Riot ID（名前#タグ）で検索します。例: Name#JP1。全角の # でも検索できます。') }}</p>
 <p>{{ t('エージェント、マップ、武器、スキンの名前でも探せます。') }}</p>
-<p>{{ t('☆ を押したプレイヤーはお気に入りに、開いたプレイヤーは履歴に残ります。保存先はこのブラウザだけです。') }}</p>
+<p>{{ t('☆ を押したプレイヤーはお気に入りに、開いたプレイヤーは履歴に残ります。保存先はこのブラウザーです。') }}</p>
 {% if owner and not desktop %}<p>{{ t('持ち主としてサインインした端末では、お気に入りと履歴をサーバーに置くので、どの端末でも同じ一覧になります。') }}</p>{% endif %}
 <p><a class="button" href="{{ url_for('top') }}">{{ t('プレイヤー検索') }}</a></p>
 </section>
@@ -42,7 +43,14 @@
 </ul>
 </section>
 
-<section class="help" id="fresh" aria-labelledby="fresh-title">
+{% if account_url %}<section class="help" id="account" aria-labelledby="account-title">
+<h2 id="account-title">{{ t('アカウント') }}</h2>
+<p>{{ t('アカウントが無くても、このサイトはそのまま使えます。') }}</p>
+<p>{{ t('サイト一覧のアカウントにログインすると、お気に入り・履歴・保存した設定・目標・スキンの評価・載せたクロスヘアが、どの端末でも同じになります。') }}</p>
+<p><a class="button" href="{{ account_url }}">{{ t('アカウント') }}</a></p>
+</section>
+
+{% endif %}<section class="help" id="fresh" aria-labelledby="fresh-title">
 <h2 id="fresh-title">{{ t('データの更新') }}</h2>
 <p>{{ t('試合結果の反映には数分かかることがあります。') }}</p>
 <p>{{ t('ランクは 5 分、試合は 3 分キャッシュされます。プレイヤーページの「データを更新」ですぐ取得し直せます（1 分に 1 回）。') }}</p>

@@ -1021,7 +1021,7 @@ TEXTS = {
         "en-GB": "No ratings yet.",
         "zh-TW": "目前還沒有評分。",
     },
-    "サインイン不要。1 スキンにつき 1 回、あとから変更できます。": {
+    "ログイン不要。1 スキンにつき 1 回、あとから変更できます。": {
         "ko": "로그인 불필요. 스킨당 한 번, 나중에 바꿀 수 있습니다.",
         "en-GB": "No account needed. One rating per skin, and you can change it later.",
         "zh-TW": "不需登入。每款造型可評價一次，之後可以修改。",
@@ -1246,10 +1246,10 @@ TEXTS = {
         "en-GB": "Save in this browser",
         "zh-TW": "儲存在此瀏覽器",
     },
-    "保存先はこのブラウザだけです。": {
-        "ko": "이 브라우저에만 저장됩니다.",
-        "en-GB": "Saved in this browser only.",
-        "zh-TW": "只儲存在此瀏覽器。",
+    "保存先はこのブラウザーです。アカウントにログインすると、ほかの端末でも同じ一覧になります。": {
+        "ko": "이 브라우저에 저장됩니다. 계정에 로그인하면 다른 기기에서도 같은 목록이 됩니다.",
+        "en-GB": "Saved in this browser. Sign in to an account to have the same list on your other devices.",
+        "zh-TW": "儲存在此瀏覽器。登入帳號後，其他裝置也會有相同的清單。",
     },
     "直近の試合（最大 {count} 試合）の平均。": {
         "ko": "최근 경기(최대 {count}경기) 평균.",
@@ -1621,10 +1621,10 @@ TEXTS = {
         "en-GB": "Search by Riot ID (Name#Tag), e.g. Name#JP1.",
         "zh-TW": "以 Riot ID（名稱#標籤）搜尋，例如 Name#JP1。全形的 # 也可以。",
     },
-    "☆ を押したプレイヤーはお気に入りに、開いたプレイヤーは履歴に残ります。保存先はこのブラウザだけです。": {
-        "ko": "☆를 누른 플레이어는 즐겨찾기에, 열어 본 플레이어는 기록에 남습니다. 이 브라우저에만 저장됩니다.",
-        "en-GB": "Players you star go to Favourites; players you open stay in Recently viewed. Both live in this browser only.",
-        "zh-TW": "按 ☆ 的玩家會加入我的最愛，看過的玩家會留在紀錄中。兩者都只儲存在此瀏覽器。",
+    "☆ を押したプレイヤーはお気に入りに、開いたプレイヤーは履歴に残ります。保存先はこのブラウザーです。": {
+        "ko": "☆를 누른 플레이어는 즐겨찾기에, 열어 본 플레이어는 기록에 남습니다. 이 브라우저에 저장됩니다.",
+        "en-GB": "Players you star go to Favourites; players you open stay in Recently viewed. Both are kept in this browser.",
+        "zh-TW": "按 ☆ 的玩家會加入我的最愛，看過的玩家會留在紀錄中。兩者都儲存在此瀏覽器。",
     },
     "持ち主としてサインインした端末では、お気に入りと履歴をサーバーに置くので、どの端末でも同じ一覧になります。": {
         "ko": "소유자로 로그인한 기기에서는 즐겨찾기와 기록을 서버에 두므로 어느 기기에서나 같은 목록이 됩니다.",
@@ -4550,7 +4550,7 @@ TEXTS = {
         "en-GB": "Too many shares right now. Please try again in a while.",
         "zh-TW": "目前分享太多，請稍後再試。",
     },
-    "よく使われている順": {"ko": "많이 쓰는 순", "en-GB": "Most used", "zh-TW": "最常使用"},
+    "使われた順": {"ko": "많이 쓰는 순", "en-GB": "Most used", "zh-TW": "最常使用"},
     "新しい順": {"ko": "최신순", "en-GB": "Newest", "zh-TW": "最新"},
     "まだ共有されたクロスヘアがありません。クロスヘアのページでコードを表示して「ギャラリーで共有」を押すと載ります。": {
         "ko": "아직 공유된 조준선이 없습니다. 조준선 페이지에서 코드를 표시하고 ‘갤러리에 공유’를 누르면 올라갑니다.",
@@ -4559,6 +4559,56 @@ TEXTS = {
     },
     "使われた数 {count}": {"ko": "사용 {count}", "en-GB": "Used by {count}", "zh-TW": "使用人數 {count}"},
     "使っている": {"ko": "사용 중", "en-GB": "Using", "zh-TW": "使用中"},
+    "評価を取り消しました。": {"ko": "평가를 취소했습니다.", "en-GB": "Rating removed.", "zh-TW": "已取消評分。"},
+    "評価を取り消す": {"ko": "평가 취소", "en-GB": "Remove my rating", "zh-TW": "取消評分"},
+    "サイトにつながりませんでした。しばらくしてからお試しください。": {
+        "ko": "사이트에 연결하지 못했습니다. 잠시 후 다시 시도하세요.",
+        "en-GB": "Couldn't reach the site. Try again shortly.",
+        "zh-TW": "無法連上網站，請稍後再試。",
+    },
+    "評価はアカウントに残り、ログインしたどの端末でも同じです。": {
+        "ko": "평가는 계정에 남아, 로그인한 모든 기기에서 같습니다.",
+        "en-GB": "Your ratings are kept with your account and are the same on every device where you sign in.",
+        "zh-TW": "評分會存在帳號裡，在登入的每台裝置上都相同。",
+    },
+    "アカウントにログインすると、どの端末でも同じ評価になります。": {
+        "ko": "계정에 로그인하면 어느 기기에서나 평가가 같아집니다.",
+        "en-GB": "Sign in to an account to see the same ratings on all your devices.",
+        "zh-TW": "登入帳號後，每台裝置上的評分都會相同。",
+    },
+    "自分が評価したスキン（{count}）": {
+        "ko": "내가 평가한 스킨 ({count})",
+        "en-GB": "Skins you rated ({count})",
+        "zh-TW": "你評分過的造型（{count}）",
+    },
+    "ギャラリーから消しました。": {
+        "ko": "갤러리에서 지웠습니다.",
+        "en-GB": "Removed from the gallery.",
+        "zh-TW": "已從藝廊移除。",
+    },
+    "ギャラリーから消す": {"ko": "갤러리에서 지우기", "en-GB": "Remove from the gallery", "zh-TW": "從藝廊移除"},
+    "自分の物（{count}）": {"ko": "내 것 ({count})", "en-GB": "Yours ({count})", "zh-TW": "我的（{count}）"},
+    "消す": {"ko": "지우기", "en-GB": "Remove", "zh-TW": "移除"},
+    "まだ何も載せていません。クロスヘアのページでコードを表示して「ギャラリーで共有」を押すと載ります。": {
+        "ko": "아직 올린 것이 없습니다. 조준선 페이지에서 코드를 표시하고 ‘갤러리에 공유’를 누르면 올라갑니다.",
+        "en-GB": "You haven't shared any yet. Show a code on the Crosshair page and select “Share to gallery”.",
+        "zh-TW": "你還沒有分享。在準星頁面顯示代碼後按「分享到藝廊」即可加入。",
+    },
+    "載せた物は、このブラウザーから消せます。アカウントにログインすると、どの端末からでも消せます。": {
+        "ko": "올린 것은 이 브라우저에서 지울 수 있습니다. 계정에 로그인하면 어느 기기에서나 지울 수 있습니다.",
+        "en-GB": "You can remove what you shared from this browser. Sign in to an account to do it from any device.",
+        "zh-TW": "你分享的準星可以在這個瀏覽器移除。登入帳號後，在任何裝置上都能移除。",
+    },
+    "アカウントが無くても、このサイトはそのまま使えます。": {
+        "ko": "계정이 없어도 이 사이트를 그대로 쓸 수 있습니다.",
+        "en-GB": "You can use this site without an account.",
+        "zh-TW": "沒有帳號也能使用本站。",
+    },
+    "サイト一覧のアカウントにログインすると、お気に入り・履歴・保存した設定・目標・スキンの評価・載せたクロスヘアが、どの端末でも同じになります。": {
+        "ko": "사이트 목록의 계정에 로그인하면 즐겨찾기, 기록, 저장한 설정, 목표, 스킨 평가, 올린 조준선이 어느 기기에서나 같아집니다.",
+        "en-GB": "Sign in to an account on the site list, and your Favourites, Recently viewed, saved settings, goals, skin ratings and shared crosshairs are the same on every device.",
+        "zh-TW": "登入網站列表的帳號後，我的最愛、紀錄、儲存的設定、目標、造型評分和分享的準星，在每台裝置上都會相同。",
+    },
     "詳しく": {"ko": "자세히", "en-GB": "Details", "zh-TW": "詳細"},
     "前へ": {"ko": "이전", "en-GB": "Previous", "zh-TW": "上一頁"},
     "次へ": {"ko": "다음", "en-GB": "Next", "zh-TW": "下一頁"},

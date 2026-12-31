@@ -7,26 +7,28 @@
 <section class="hero">
 <h1>{{ t('クロスヘアのギャラリー') }}</h1>
 <p class="lead">{{ t('訪問者が共有したクロスヘア。押せばコードをコピーでき、使った数で並べられます。')|phrases }}</p>
-{% if said == 'added' %}<p class="note" role="status">{{ t('ギャラリーに載せました。') }}</p>{% elif said == 'there' %}<p class="note" role="status">{{ t('このクロスヘアはもう載っています。') }}</p>{% elif said == 'busy' %}<p class="problem" role="alert">{{ t('いまは共有が多すぎます。しばらくしてからもう一度どうぞ。') }}</p>{% endif %}
+{% if said == 'added' %}<p class="note" role="status">{{ t('ギャラリーに載せました。') }}</p>{% elif said == 'there' %}<p class="note" role="status">{{ t('このクロスヘアはもう載っています。') }}</p>{% elif said == 'dropped' %}<p class="note" role="status">{{ t('ギャラリーから消しました。') }}</p>{% elif said == 'away' or away %}<p class="problem" role="alert">{{ t('サイトにつながりませんでした。しばらくしてからお試しください。') }}</p>{% elif said == 'busy' %}<p class="problem" role="alert">{{ t('いまは共有が多すぎます。しばらくしてからもう一度どうぞ。') }}</p>{% endif %}
 </section>
 <nav class="spans" aria-label="{{ t('並び順') }}">
-<a href="{{ url_for('crosshair_gallery') }}"{% if order == 'top' %} aria-current="true"{% endif %}>{{ t('よく使われている順') }}</a><a href="{{ url_for('crosshair_gallery', order='new') }}"{% if order == 'new' %} aria-current="true"{% endif %}>{{ t('新しい順') }}</a>
+<a href="{{ url_for('crosshair_gallery') }}"{% if order == 'top' %} aria-current="true"{% endif %}>{{ t('使われた順') }}</a><a href="{{ url_for('crosshair_gallery', order='new') }}"{% if order == 'new' %} aria-current="true"{% endif %}>{{ t('新しい順') }}</a>{% if own or order == 'mine' %}<a href="{{ url_for('crosshair_gallery', order='mine') }}"{% if order == 'mine' %} aria-current="true"{% endif %}>{{ t('自分の物（{count}）', count=own) }}</a>{% endif %}
 </nav>
 {% if not listed %}
-<p class="note">{{ t('まだ共有されたクロスヘアがありません。クロスヘアのページでコードを表示して「ギャラリーで共有」を押すと載ります。') }}</p>
+{% if not away %}<p class="note">{% if order == 'mine' %}{{ t('まだ何も載せていません。クロスヘアのページでコードを表示して「ギャラリーで共有」を押すと載ります。') }}{% else %}{{ t('まだ共有されたクロスヘアがありません。クロスヘアのページでコードを表示して「ギャラリーで共有」を押すと載ります。') }}{% endif %}</p>{% endif %}
 {% else %}
 <ul class="presets gallery" id="gallery">
 {% for item in listed %}<li>
 {{ draw(item.shapes, t('使われた数 {count}', count=item.uses), zoom=3) }}
 <p class="gallery-tools"><button type="button" class="quiet copy" data-copy="{{ item.code }}" data-done="{{ t('コピーしました') }}">{{ t('コードをコピー') }}</button>
 <a href="{{ url_for('crosshair', code=item.code) }}">{{ t('詳しく') }}</a></p>
-<form method="post" action="{{ url_for('crosshair_use') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="code" value="{{ item.code }}"><input type="hidden" name="order" value="{{ order }}"><button type="submit" class="button quiet"{% if item.mine %} aria-pressed="true" disabled{% endif %}>{{ t('使っている') if item.mine else t('使う') }}</button></form>
+<div class="gallery-acts"><form method="post" action="{{ url_for('crosshair_use') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="code" value="{{ item.code }}"><input type="hidden" name="order" value="{{ order }}"><button type="submit" class="button quiet"{% if item.mine %} aria-pressed="true" disabled{% endif %}>{{ t('使っている') if item.mine else t('使う') }}</button></form>
+{% if item.can_drop %}<form method="post" action="{{ url_for('crosshair_drop') }}"><input type="hidden" name="csrf" value="{{ csrf_token() }}"><input type="hidden" name="code" value="{{ item.code }}"><input type="hidden" name="order" value="{{ order }}"><button type="submit" class="quiet" title="{{ t('ギャラリーから消す') }}" aria-label="{{ t('ギャラリーから消す') }}">{{ t('消す') }}</button></form>{% endif %}</div>
 </li>
 {% endfor %}</ul>
 {% if pages > 1 %}<nav class="pages" aria-label="{{ t('ページ') }}">
-{% if page > 1 %}<a class="button quiet" href="{{ url_for('crosshair_gallery', order=order if order == 'new' else None, page=page - 1) }}" rel="prev">← {{ t('前へ') }}</a>{% endif %}
+{% if page > 1 %}<a class="button quiet" href="{{ url_for('crosshair_gallery', order=order if order != 'top' else None, page=page - 1) }}" rel="prev">← {{ t('前へ') }}</a>{% endif %}
 <span>{{ t('{page} / {pages} ページ', page=page, pages=pages) }}</span>
-{% if page < pages %}<a class="button quiet" href="{{ url_for('crosshair_gallery', order=order if order == 'new' else None, page=page + 1) }}" rel="next">{{ t('次へ') }} →</a>{% endif %}
+{% if page < pages %}<a class="button quiet" href="{{ url_for('crosshair_gallery', order=order if order != 'top' else None, page=page + 1) }}" rel="next">{{ t('次へ') }} →</a>{% endif %}
 </nav>{% endif %}
 {% endif %}
+{% if own and not signed and account_url %}<p class="note">{{ t('載せた物は、このブラウザーから消せます。アカウントにログインすると、どの端末からでも消せます。') }} <a href="{{ account_url }}">{{ t('アカウント') }}</a></p>{% endif %}
 {% endblock %}

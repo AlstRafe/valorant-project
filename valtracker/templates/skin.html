@@ -40,16 +40,17 @@
 <section aria-labelledby="rate" class="rating">
 <h2 id="rate">{{ t('評価') }}</h2>
 <p class="score">{% if score.average is not none %}<strong>★ {{ score.average }}</strong> <small>{{ t('{count} 人の評価', count=score.count) }}</small>{% elif score.count %}{{ t('{count} 人が評価（平均は 3 人から表示）', count=score.count) }}{% else %}{{ t('まだ評価はありません。') }}{% endif %}</p>
-{% if rated == '1' %}<p class="verdict ok" role="status">{{ t('評価しました。') }}</p>{% elif rated == 'busy' %}<p class="verdict no" role="status">{{ t('評価が集中しています。しばらくしてからお試しください。') }}</p>{% endif %}
+{% if rated == '1' %}<p class="verdict ok" role="status">{{ t('評価しました。') }}</p>{% elif rated == '0' %}<p class="verdict ok" role="status">{{ t('評価を取り消しました。') }}</p>{% elif rated == 'away' %}<p class="verdict no" role="status">{{ t('サイトにつながりませんでした。しばらくしてからお試しください。') }}</p>{% elif rated == 'busy' %}<p class="verdict no" role="status">{{ t('評価が集中しています。しばらくしてからお試しください。') }}</p>{% endif %}
 <form class="stars" method="post" action="{{ url_for('rate_skin', uuid=uuid) }}">
 <input type="hidden" name="csrf" value="{{ csrf_token() }}">
 <fieldset>
 <legend>{{ t('あなたの評価') }}</legend>
 {% for number in range(1, 6) %}<label><input type="radio" name="stars" value="{{ number }}" required{% if score.mine == number %} checked{% endif %}><span aria-hidden="true">{{ '★' * number }}</span><span class="sr">{{ t('星 {count}', count=number) }}</span></label>
 {% endfor %}</fieldset>
-<button type="submit">{{ t('評価する') if not score.mine else t('評価を変更') }}</button>
+<button type="submit">{{ t('評価する') if not score.mine else t('評価を変更') }}</button>{% if score.mine %}
+<button type="submit" class="quiet" name="drop" value="1">{{ t('評価を取り消す') }}</button>{% endif %}
 </form>
-<p class="note">{{ t('サインイン不要。1 スキンにつき 1 回、あとから変更できます。') }}</p>
+<p class="note">{% if signed %}{{ t('評価はアカウントに残り、ログインしたどの端末でも同じです。') }}{% else %}{{ t('ログイン不要。1 スキンにつき 1 回、あとから変更できます。') }}{% if account_url %} {{ t('アカウントにログインすると、どの端末でも同じ評価になります。') }} <a href="{{ account_url }}">{{ t('アカウント') }}</a>{% endif %}{% endif %}</p>
 </section>
 
 {% if series %}

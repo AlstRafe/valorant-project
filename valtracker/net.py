@@ -176,14 +176,14 @@ class _Stay(urllib.request.HTTPRedirectHandler):
 _OPENER = urllib.request.build_opener(_Stay, urllib.request.HTTPSHandler(context=_RIOT_TLS))
 
 
-def send(method: str, url: str, headers: dict | None = None, body: bytes | None = None):
+def send(method: str, url: str, headers: dict | None = None, body: bytes | None = None, timeout: float = TIMEOUT):
     """持ち主の Riot アカウント用の ``fetch``: 任意のメソッド、本文、答えのヘッダー（Set-Cookie、Location）。
     リダイレクトは追わずに返す。"""
     request = urllib.request.Request(
         url, data=body, method=method, headers={"User-Agent": USER_AGENT, **(headers or {})}
     )
     try:
-        with _OPENER.open(request, timeout=TIMEOUT) as answer:
+        with _OPENER.open(request, timeout=timeout) as answer:
             return answer.status, list(answer.headers.items()), answer.read(MAX_BYTES + 1)[:MAX_BYTES]
     except urllib.error.HTTPError as error:
         try:
