@@ -45,5 +45,6 @@
 {% endfor %}</tbody>
 </table></div>
 <p class="note">{{ t('ピック率はそのエージェントを選んだチームの割合。{few} 試合未満は勝率を表示しません。', few=few) }}</p>
-{% endif %}
+{% if queue == 'competitive' and not band %}<p class="note">{{ t('全ランクをまとめた数字は、ランク帯ごとの数字を、その帯の人数の割合で平均したものです。') }}</p>
+{% endif %}{% endif %}
 {% endblock %}

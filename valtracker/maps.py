@@ -37,13 +37,15 @@ def _maps(lang: str) -> list[dict]:
 
 
 def _sides(counted: dict | None) -> dict | None:
-    """攻守の勝率（FEW 試合から）: ``{"atk", "def"（%）, "rounds", "matches"}``。"""
+    """攻守の勝率（FEW 試合から）: ``{"atk", "def"（%）, "rounds", "matches"}``。勝率は帯の人数の割合に合わせたもの
+    （activity.maps の shares。前の版のサイトが答えるアプリでは、数えたまま）。"""
     if not counted or counted.get("matches", 0) < FEW:
         return None
     won, played = (as_list(counted.get("atk")) + [0, 0])[:2]
     if not played:
         return None
-    attack = round(100 * won / played, 1)
+    attack = as_dict(counted.get("shares")).get("atk")
+    attack = attack if isinstance(attack, (int, float)) else round(100 * won / played, 1)
     return {"atk": attack, "def": round(100 - attack, 1), "rounds": played, "matches": counted["matches"]}
 
 
@@ -55,15 +57,13 @@ def _sites(counted: dict | None) -> list[dict]:
     planted = sum(value[0] for value in sites.values())
     if not planted:
         return []
-    return [
-        {
-            "site": site,
-            "share": round(100 * value[0] / planted, 1),
-            "won": round(100 * value[1] / value[0], 1) if value[0] else 0.0,
-            "plants": value[0],
-        }
-        for site, value in sorted(sites.items())
-    ]
+    shares = as_dict(as_dict(counted.get("shares")).get("sites"))
+    rows = []
+    for site, value in sorted(sites.items()):
+        counted_as_seen = [100 * value[0] / planted, 100 * value[1] / value[0] if value[0] else 0.0]
+        share, won = shares.get(site) or [round(part, 1) for part in counted_as_seen]
+        rows.append({"site": site, "share": share, "won": won, "plants": value[0]})
+    return rows
 
 
 def _list_page() -> dict:

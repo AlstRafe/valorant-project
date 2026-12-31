@@ -69,7 +69,8 @@
 </tr>
 {% endfor %}</tbody>
 </table></div>
-<p class="meta"><a href="{{ stats_url }}">{{ t('すべてのエージェント') }} →</a></p>
+{% if queue == 'competitive' %}<p class="note">{{ t('全ランクをまとめた数字は、ランク帯ごとの数字を、その帯の人数の割合で平均したものです。') }}</p>
+{% endif %}<p class="meta"><a href="{{ stats_url }}">{{ t('すべてのエージェント') }} →</a></p>
 {% else %}
 <p class="note">{{ t('集計できる試合がまだ足りません。') }}</p>
 {% endif %}

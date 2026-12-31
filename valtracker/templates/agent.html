@@ -36,7 +36,8 @@
 <div><dt>{{ t('ピック') }}</dt><dd>{{ '{:,}'.format(overall.picks) }}<small>{{ t('{count} 試合のうち', count='{:,}'.format(overall.matches)) }}</small></dd></div>
 </dl>
 <p class="note">{{ t('直近 {days} 日の{queue}（当サイト集計）。{few} 試合未満は勝率を表示しません。', days=days, queue=queue_name, few=few) }}</p>
-{% if maps %}
+{% if queue == 'competitive' %}<p class="note">{{ t('全ランクをまとめた数字は、ランク帯ごとの数字を、その帯の人数の割合で平均したものです。') }}</p>
+{% endif %}{% if maps %}
 <h3>{{ t('マップ別') }}</h3>
 <div class="table-wrap"><table class="board plain">
 <thead><tr><th scope="col">{{ t('マップ', one=True) }}</th><th scope="col">{{ t('ピック率') }}</th><th scope="col">{{ t('勝率') }}</th><th scope="col">{{ t('試合') }}</th></tr></thead>

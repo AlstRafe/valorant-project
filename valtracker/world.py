@@ -147,9 +147,11 @@ def agent_numbers(uuid: str) -> dict:
             "few": picks < FEW,
         }
 
+    # 全体とマップの率は、帯の人数の割合に合わせたもの（前の版のサイトが答えるアプリでは、数えたまま）
+    rates = as_dict(found.get("rates"))
     known = content.map_index(g.lang)
     maps = [
-        line(*counted) | {"name": known[key].get("displayName") or "", "uuid": key}
+        line(*counted) | as_dict(rates.get(key)) | {"name": known[key].get("displayName") or "", "uuid": key}
         for key, counted in as_dict(found.get("maps")).items()
         if key in known and len(counted) == 3
     ]
@@ -164,7 +166,9 @@ def agent_numbers(uuid: str) -> dict:
     ]
     agents = {key: value | {"uuid": key} for key, value in content.agent_index(g.lang).items()}
     return {
-        "overall": line(found["picks"], found["wins"], found["matches"]) | {"matches": found["matches"]}
+        "overall": line(found["picks"], found["wins"], found["matches"])
+        | as_dict(rates.get(""))
+        | {"matches": found["matches"]}
         if found["matches"]
         else None,
         "maps": maps,
