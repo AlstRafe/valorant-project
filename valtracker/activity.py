@@ -102,6 +102,10 @@ ORDERED_AGENTS = (
 )
 #: 持ち主のリージョンの道（walk.py）は、どのランク帯も同じくらい見る: エージェントなどのランク帯別の数字の多くはここから
 EVENLY = walk.evenly(BANDS)
+#: 帯 -> そこにいる人のおおよその割合（ランク分布が出せるまでの代わり。_shares）
+TYPICAL_BANDS = {name: sum(walk.TYPICAL[tier] for tier in range(low, high + 1)) for name, low, high in BANDS}
+#: 「全ランク」の数字での 1 試合の重みの上限（_weights）: 試合の少ない帯の偶然で、全体の数字を動かさない
+HEAVIEST = 5.0
 #: ランク帯の名前を出す SQL の式（band() と同じ。tier から）。
 BAND_SQL = (
     "CASE "
@@ -117,6 +121,15 @@ def _unix(value) -> int:
         return int(datetime.fromisoformat(str(value)).timestamp())
     except TypeError, ValueError:
         return 0
+
+
+def _percent(part: float, whole: float) -> float:
+    return round(100 * part / whole, 1) if whole else 0.0
+
+
+def _rates(picks: float, wins: float, games: float) -> dict:
+    """エージェントのピック率（1 試合に 2 チーム）と勝率（%）。"""
+    return {"pick": _percent(picks, 2 * games), "win": _percent(wins, picks)}
 
 
 def quiet_hours(shares: list[float]) -> tuple[int, int] | None:
@@ -1038,16 +1051,48 @@ class Activity:
             self._count_comp(found, place, comp, games, to_int(wins))
         return found
 
+    def _shares(self) -> dict[str, float]:
+        """帯 -> そこにいる人の割合: ランク分布（ranks）を全リージョンまとめたもの。まだ出せなければ、おおよその割合。"""
+        kept = self._summary.get(("ranks",))
+        people: Counter = Counter()
+        for region in kept[2].values() if kept else ():
+            for tier, count in as_dict(as_dict(region).get("tiers")).items():
+                people[band(tier)] += count
+        people.pop("", None)
+        return dict(people) if people.total() else TYPICAL_BANDS
+
+    def _weights(self, queue: str, seen: dict[str, int]) -> dict[str, float]:
+        """「全ランク」の数字での、帯 -> その帯の 1 試合の重み（平均 1）。``seen``: 帯 -> 見た試合の数。
+
+        読む試合は上のランクに寄る: 持ち主のリージョンの道はどの帯も同じくらい見て（EVENLY）、訪問者が調べる人も上のランクが
+        多い。そのまま足すと、全体の 66% いるアイアン〜ゴールドの試合が 23% しか無く、ピック率が上のランクのものになった
+        （クローヴ 68%。その帯だけなら 52%。2026-12-31）。帯ごとの試合が、そこにいる人の割合だけ数えられるようにする。"""
+        if queue != "competitive":
+            return {}
+        shares = {name: share for name, share in self._shares().items() if seen.get(name)}
+        every, people = sum(seen[name] for name in shares), sum(shares.values())
+        return {name: min(HEAVIEST, share / people * every / seen[name]) for name, share in shares.items()}
+
+    @staticmethod
+    def _by_band(games: dict[tuple, int]) -> dict[str, int]:
+        """_picked の games から、帯 -> 試合の数（全マップ）。"""
+        seen: Counter = Counter()
+        for (_, named), count in games.items():
+            seen[named] += count
+        return seen
+
     def agents(self, queue: str = "competitive", band_name: str = "", map_id: str = "") -> dict:
         """直近 WINDOW_DAYS 日に見た試合での各エージェントのピック率とチームの勝率:
         ``{"matches", "agents": [{"agent", "picks", "wins", "pick"（チームに対する %）, "win"（%）
-        }], "maps": {map: 試合数}}``（ピックの多い順）。キュー、ランク帯（BANDS の名前）、マップで絞る。"""
+        }], "maps": {map: 試合数}}``（ピック率の高い順）。キュー、ランク帯（BANDS の名前）、マップで絞る。
+        率だけは帯の人数の割合に合わせる（_weights）。試合とピックの数は、見たまま。"""
         shared = self._ask("agents", {"queue": queue, "band": band_name, "map": map_id})
         if shared is not None:
             return shared
         found = self._picked(queue)
+        weights = {} if band_name else self._weights(queue, self._by_band(found["games"]))
         maps: dict[str, int] = {}
-        matches = 0
+        matches, heavy = 0, 0.0
         for (place, named), games in found["games"].items():
             if band_name and named != band_name:
                 continue
@@ -1055,29 +1100,27 @@ class Activity:
                 maps[place] = maps.get(place, 0) + games
             if not map_id or place == map_id:
                 matches += games
-        counts: dict[str, list[int]] = {}
+                heavy += games * weights.get(named, 1.0)
+        counts: dict[str, list[float]] = {}
         for (agent, place, named), (picks, wins) in found["cells"].items():
             if (band_name and named != band_name) or (map_id and place != map_id):
                 continue
-            counted = counts.setdefault(agent, [0, 0])
-            counted[0] += picks
-            counted[1] += wins
+            weight = weights.get(named, 1.0)
+            counted = counts.setdefault(agent, [0, 0, 0.0, 0.0])
+            for index, value in enumerate((picks, wins, picks * weight, wins * weight)):
+                counted[index] += value
         listed = [
-            {
-                "agent": agent,
-                "picks": picks,
-                "wins": wins,
-                "pick": round(100 * picks / (2 * matches), 1) if matches else 0.0,
-                "win": round(100 * wins / picks, 1) if picks else 0.0,
-            }
-            for agent, (picks, wins) in counts.items()
+            {"agent": agent, "picks": picks, "wins": wins, **_rates(picked, won, heavy)}
+            for agent, (picks, wins, picked, won) in counts.items()
         ]
-        listed.sort(key=lambda item: (-item["picks"], item["agent"]))
+        listed.sort(key=lambda item: (-item["pick"], -item["picks"], item["agent"]))
         return {"matches": matches, "agents": listed, "maps": maps}
 
     def maps(self, queue: str = "competitive") -> dict:
         """直近 WINDOW_DAYS 日のマップごとの攻守とサイト（ラウンドまで読んだ試合から）: ``{"matches", "maps": {map:
-        {"matches", "atk": [攻撃側が取ったラウンド, ラウンド], "sites": {"A": [設置, そのうち攻撃側が取った]}}}}``。"""
+        {"matches", "atk": [攻撃側が取ったラウンド, ラウンド], "sites": {"A": [設置, そのうち攻撃側が取った]}}}}``。率はここから
+        ではなく ``"shares": {"atk": 攻撃側の勝率, "sites": {"A": [設置の割合, 設置後の勝率]}}``（%。_weights で帯の人数の割合に
+        合わせたもの）から。"""
         shared = self._ask("maps", {"queue": queue})
         if shared is not None:
             return shared
@@ -1086,13 +1129,14 @@ class Activity:
     def _read_maps(self, queue: str) -> dict:
         since = int(self.clock() - WINDOW_DAYS * 86400)
         rows = self._select(
-            "SELECT map, atk, rounds, sites FROM sides WHERE queue = ? AND +started >= ?", (queue, since)
+            "SELECT map, tier, atk, rounds, sites FROM sides WHERE queue = ? AND +started >= ?", (queue, since)
         )
-        maps: dict[str, dict] = {}
-        counted_rows = 0
-        for map_id, won, played, sites in rows:
-            counted_rows += 1
-            item = maps.setdefault(map_id, {"matches": 0, "atk": [0, 0], "sites": {}})
+        by_band: dict[tuple, dict] = {}
+        seen: Counter = Counter()
+        for map_id, tier, won, played, sites in rows:
+            named = band(to_int(tier))
+            seen[named] += 1
+            item = by_band.setdefault((map_id, named), {"matches": 0, "atk": [0, 0], "sites": {}})
             item["matches"] += 1
             item["atk"][0] += won
             item["atk"][1] += played
@@ -1105,7 +1149,28 @@ class Activity:
                     total = item["sites"].setdefault(str(site), [0, 0])
                     total[0] += to_int(counted[0])
                     total[1] += to_int(counted[1])
-        return {"matches": counted_rows, "maps": maps}
+        weights = self._weights(queue, seen)
+        maps: dict[str, dict] = {}
+        heavy: dict[str, dict] = {}
+        for (map_id, named), item in by_band.items():
+            for into, weight in ((maps, 1), (heavy, weights.get(named, 1.0))):
+                whole = into.setdefault(map_id, {"matches": 0, "atk": [0, 0], "sites": {}})
+                whole["matches"] += item["matches"] * weight
+                for total, counted in [(whole["atk"], item["atk"])] + [
+                    (whole["sites"].setdefault(site, [0, 0]), counted) for site, counted in item["sites"].items()
+                ]:
+                    total[0] += counted[0] * weight
+                    total[1] += counted[1] * weight
+        for map_id, whole in heavy.items():
+            planted = sum(total[0] for total in whole["sites"].values())
+            maps[map_id]["shares"] = {
+                "atk": _percent(*whole["atk"]),
+                "sites": {
+                    site: [_percent(total[0], planted), _percent(total[1], total[0])]
+                    for site, total in whole["sites"].items()
+                },
+            }
+        return {"matches": seen.total(), "maps": maps}
 
     def comps(self, queue: str = "competitive", map_id: str = "", agent: str = "") -> dict:
         """直近 WINDOW_DAYS 日の 5 体の構成ごとの試合数と勝率: ``{"teams": 5 体がそろったチームの数, "comps":
@@ -1126,16 +1191,21 @@ class Activity:
 
     def agent(self, uuid: str, queue: str = "competitive") -> dict:
         """1 体のエージェントの直近 WINDOW_DAYS 日: ``{"matches"（全試合）, "picks", "wins", "maps": {map: [ピック, 勝ち,
-        そのマップの試合]}, "bands": {帯: [ピック, 勝ち, その帯の試合]}}``。ピック率はピック ÷ (2 × 試合)。"""
+        そのマップの試合]}, "bands": {帯: [ピック, 勝ち, その帯の試合]}}``。帯のピック率はピック ÷ (2 × 試合)。全体とマップの率は
+        ``"rates": {map（"" は全体）: {"pick", "win"}}``（%。帯の人数の割合に合わせたもの: _weights）。"""
         shared = self._ask("agent", {"queue": queue, "agent": uuid})
         if shared is not None:
             return shared
         picked = self._picked(queue)
         by_map: dict[str, int] = {}
         by_band: dict[str, int] = {}
+        weights = self._weights(queue, self._by_band(picked["games"]))
+        heavy: dict[str, list[float]] = {}  # マップ（"" は全体） -> 重みをかけた [ピック, 勝ち, 試合]
         found: dict = {"matches": 0, "picks": 0, "wins": 0, "maps": {}, "bands": {}}
         for (place, named), games in picked["games"].items():
             found["matches"] += games
+            for part in {"", place}:
+                heavy.setdefault(part, [0.0, 0.0, 0.0])[2] += games * weights.get(named, 1.0)
             named = named if queue == "competitive" else ""
             if place:
                 by_map[place] = by_map.get(place, 0) + games
@@ -1146,6 +1216,10 @@ class Activity:
                 continue
             found["picks"] += picks
             found["wins"] += wins
+            for part in {"", place}:
+                counted = heavy.setdefault(part, [0.0, 0.0, 0.0])
+                counted[0] += picks * weights.get(named, 1.0)
+                counted[1] += wins * weights.get(named, 1.0)
             named = named if queue == "competitive" else ""
             for part, name in (("maps", place), ("bands", named)):
                 if name:
@@ -1155,6 +1229,9 @@ class Activity:
         for part, seen in (("maps", by_map), ("bands", by_band)):
             for name, counted in found[part].items():
                 counted[2] = seen.get(name, 0)
+        found["rates"] = {
+            place: _rates(*counted) for place, counted in heavy.items() if not place or place in found["maps"]
+        }
         return found
 
     def ranks(self, region: str) -> dict:

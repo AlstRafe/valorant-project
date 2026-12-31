@@ -33,7 +33,9 @@ COMP = (
 OTHER = tuple(f"44444444-4444-4444-8444-44444444444{n}" for n in range(5))
 
 
-def game(number: int, started: int, won_red: bool = True, queue: str = "competitive", rounds: int = 20) -> dict:
+def game(
+    number: int, started: int, won_red: bool = True, queue: str = "competitive", rounds: int = 20, tier: int = 16
+) -> dict:
     """ラウンドのダイジェストつきの作りものの試合: Red が COMP、Blue が OTHER。前半 Red が攻撃。"""
     found = {
         "metadata": {
@@ -49,7 +51,7 @@ def game(number: int, started: int, won_red: bool = True, queue: str = "competit
             {
                 "puuid": f"p{number}-{place}",
                 "team_id": "Red" if place < 5 else "Blue",
-                "tier": {"id": 16},
+                "tier": {"id": tier},
                 "agent": {"id": (COMP + OTHER)[place]},
             }
             for place in range(10)
@@ -242,6 +244,12 @@ class GameDataPagesTest(unittest.TestCase):
         self.assertIn("75.0%", text, "Red won 3 of 4")
         self.assertIn(f'href="/maps/{ASCENT}"', text)
         self.assertIn("アセント", text)
+        ranks = "全ランクをまとめた数字は"
+        self.assertIn(ranks, text)
+        self.assertIn(ranks, self.page("/agents/stats"))
+        self.assertIn(ranks, self.page(f"/maps/{ASCENT}"))
+        self.assertNotIn(ranks, self.page("/agents/stats?band=ascendant"), "one band is what it is")
+        self.assertNotIn(ranks, self.page("/agents/stats?queue=unrated"))
         self.client.set_cookie("lang", "ko")
         self.assertIn("맵별", self.page(f"/agents/{JETT}"))
 
@@ -326,6 +334,58 @@ class SidesAndCompsTest(unittest.TestCase):
         self.assertEqual(found["maps"][ASCENT], [4, 3, 4])
         self.assertEqual(found["bands"]["plat-diamond"], [4, 3, 4])
         self.assertEqual(self.activity.agent("nobody")["picks"], 0)
+
+    def test_all_ranks_together_follow_how_many_people_are_in_each(self):
+        """上のランクの試合ばかり集まっても、「全ランク」のピック率と勝率は人の多い帯の数字に近い。試合の数は見たまま。"""
+        low = [game(n, NOON - n * 60, won_red=n % 2 == 0, tier=10) for n in range(4)]
+        high = [game(n, NOON - n * 60, tier=22) for n in range(10, 22)]
+        for one in high:  # 上のランクだけ、Blue もジェット
+            one["players"][5]["agent"] = {"id": JETT}
+        self.activity.seen([*low, *high])
+        found = self.activity.agents()
+        jett = next(item for item in found["agents"] if item["agent"] == JETT)
+        self.assertEqual((found["matches"], jett["picks"], jett["wins"]), (16, 28, 14))
+        # 人は 66% と 6.6%: アイアン〜ゴールドの 50% が 10/11、アセンダントの 100% が 1/11
+        self.assertEqual(jett["pick"], 54.5, "87.5% counted as seen")
+        self.assertEqual(found["agents"][0]["agent"], JETT, "by the pick rate")
+        one = self.activity.agent(JETT)
+        self.assertEqual(
+            one["rates"], {"": {"pick": 54.5, "win": jett["win"]}, ASCENT: {"pick": 54.5, "win": jett["win"]}}
+        )
+        self.assertEqual(self.activity.agents(map_id=ASCENT)["agents"], found["agents"])
+        self.assertEqual(self.activity.agents(band_name="ascendant")["agents"][0]["pick"], 100.0)
+        # ランク分布が出せれば、その割合で
+        self.activity._summary["ranks",] = (self.now, None, {"read": 9, "ap": {"tiers": {10: 1.0, 22: 3.0}}})
+        self.assertEqual(self.activity.agents()["agents"][0]["pick"], 87.5)
+
+    def test_a_few_matches_of_a_band_do_not_move_all_ranks(self):
+        """1 試合しか無い帯が、そこに人が多いからといって全体の数字を決めない（重みは HEAVIEST まで）。"""
+        self.activity.seen([game(n, NOON - n * 60, tier=22) for n in range(1, 40)])
+        odd = game(0, NOON, tier=10)
+        odd["players"][0]["agent"] = {"id": "55555555-5555-4555-8555-555555555555"}
+        self.activity.seen([odd])
+        jett = next(item for item in self.activity.agents()["agents"] if item["agent"] == JETT)
+        self.assertGreater(jett["pick"], 20)
+
+    def test_unrated_is_counted_as_seen(self):
+        self.activity.seen([game(1, NOON, queue="unrated", tier=10), game(2, NOON, queue="unrated", tier=22)])
+        self.activity.seen([game(3, NOON, queue="unrated", tier=22, won_red=False)])
+        jett = next(item for item in self.activity.agents("unrated")["agents"] if item["agent"] == JETT)
+        self.assertEqual((jett["pick"], jett["win"]), (50.0, 66.7))
+
+    def test_attack_wins_follow_the_ranks_too(self):
+        """マップの攻撃側の勝率と設置の割合も。"""
+        low = [game(n, NOON - n * 60, tier=10) for n in range(2)]
+        high = [game(n, NOON - n * 60, tier=22) for n in range(10, 18)]
+        for one in high:  # 上のランクでは防衛側が全部取り、A にだけ設置
+            for each in one["digest"]["rounds"]:
+                each["w"] = "Blue" if each["a"] == "Red" else "Red"
+                each["s"] = "A" if each["s"] else ""
+        self.activity.seen([*low, *high])
+        ascent = self.activity.maps()["maps"][ASCENT]
+        self.assertEqual((ascent["matches"], ascent["atk"]), (10, [26, 200]))
+        self.assertEqual(ascent["shares"]["atk"], 59.1, "65% x 10/11, and nothing above; 13% counted as seen")
+        self.assertEqual(ascent["shares"]["sites"]["B"], [42.0, 100.0])
 
     def test_broken_site_numbers_are_left_out(self):
         self.activity.seen([game(1, NOON)])

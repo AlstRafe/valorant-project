@@ -65,7 +65,11 @@ class ActivityTest(unittest.TestCase):
         self.assertEqual(by[jett]["win"], 50.0, "a mirror wins once a match")
         self.assertEqual(by[sova]["picks"], 8)
         self.assertEqual(by[sova]["pick"], 50.0)
-        self.assertEqual(by[sova]["win"], 75.0)
+        # アイアン〜ゴールドは 6 試合で 4 勝、アセンダントは 2 試合で 2 勝。人は 66% と 6.6% いる: 数えたままの 75% ではない
+        self.assertEqual(by[sova]["win"], 69.7)
+        self.assertEqual(
+            {item["agent"]: item for item in self.activity.agents(band_name="iron-gold")["agents"]}[sova]["win"], 66.7
+        )
         self.assertEqual(found["maps"], {"7eaecc1b-4337-bbf6-6ab9-04b8f06b3319": 8})
         self.assertEqual(self.activity.agents(band_name="ascendant")["matches"], 2)
         self.assertEqual(self.activity.agents(map_id="nowhere")["matches"], 0)

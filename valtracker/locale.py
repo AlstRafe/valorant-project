@@ -1230,6 +1230,11 @@ TEXTS = {
         "en-GB": "Pick rate is the share of teams that picked the agent. No win rate under {few} matches.",
         "zh-TW": "選用率是選了該特務的隊伍比例。不足 {few} 場不顯示勝率。",
     },
+    "全ランクをまとめた数字は、ランク帯ごとの数字を、その帯の人数の割合で平均したものです。": {
+        "ko": "모든 랭크를 합친 수치는 랭크 구간별 수치를 각 구간의 인원 비율로 평균한 값입니다.",
+        "en-GB": "Numbers for all ranks together average the rank bands, weighted by how many players are in each.",
+        "zh-TW": "合計所有牌位的數字，是將各牌位區間的數字依該區間的人數比例加權平均。",
+    },
     "2 人の戦績を並べて比較": {
         "ko": "두 플레이어의 전적 비교",
         "en-GB": "Two players side by side",
