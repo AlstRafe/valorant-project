@@ -1241,15 +1241,15 @@ TEXTS = {
         "zh-TW": "並排比較兩名玩家的戰績",
     },
     "{count} 項目で優勢": {"ko": "{count}개 항목에서 우위", "en-GB": "Ahead on {count}", "zh-TW": "{count} 項領先"},
-    "このブラウザに保存": {
-        "ko": "이 브라우저에 저장",
-        "en-GB": "Save in this browser",
-        "zh-TW": "儲存在此瀏覽器",
+    "この端末に保存": {
+        "ko": "이 기기에 저장",
+        "en-GB": "Save on this device",
+        "zh-TW": "儲存在此裝置",
     },
-    "保存先はこのブラウザーです。アカウントにログインすると、ほかの端末でも同じ一覧になります。": {
-        "ko": "이 브라우저에 저장됩니다. 계정에 로그인하면 다른 기기에서도 같은 목록이 됩니다.",
-        "en-GB": "Saved in this browser. Sign in to an account to have the same list on your other devices.",
-        "zh-TW": "儲存在此瀏覽器。登入帳號後，其他裝置也會有相同的清單。",
+    "保存先はこの端末です。アカウントにログインすると、ほかの端末でも同じ一覧になります。": {
+        "ko": "이 기기에 저장됩니다. 계정에 로그인하면 다른 기기에서도 같은 목록이 됩니다.",
+        "en-GB": "Saved on this device. Sign in to an account to have the same list on your other devices.",
+        "zh-TW": "儲存在此裝置。登入帳號後，其他裝置也會有相同的清單。",
     },
     "直近の試合（最大 {count} 試合）の平均。": {
         "ko": "최근 경기(최대 {count}경기) 평균.",
@@ -1621,10 +1621,10 @@ TEXTS = {
         "en-GB": "Search by Riot ID (Name#Tag), e.g. Name#JP1.",
         "zh-TW": "以 Riot ID（名稱#標籤）搜尋，例如 Name#JP1。全形的 # 也可以。",
     },
-    "☆ を押したプレイヤーはお気に入りに、開いたプレイヤーは履歴に残ります。保存先はこのブラウザーです。": {
-        "ko": "☆를 누른 플레이어는 즐겨찾기에, 열어 본 플레이어는 기록에 남습니다. 이 브라우저에 저장됩니다.",
-        "en-GB": "Players you star go to Favourites; players you open stay in Recently viewed. Both are kept in this browser.",
-        "zh-TW": "按 ☆ 的玩家會加入我的最愛，看過的玩家會留在紀錄中。兩者都儲存在此瀏覽器。",
+    "☆ を押したプレイヤーはお気に入りに、開いたプレイヤーは履歴に残ります。保存先はこの端末です。": {
+        "ko": "☆를 누른 플레이어는 즐겨찾기에, 열어 본 플레이어는 기록에 남습니다. 이 기기에 저장됩니다.",
+        "en-GB": "Players you star go to Favourites; players you open stay in Recently viewed. Both are kept on this device.",
+        "zh-TW": "按 ☆ 的玩家會加入我的最愛，看過的玩家會留在紀錄中。兩者都儲存在此裝置。",
     },
     "持ち主としてサインインした端末では、お気に入りと履歴をサーバーに置くので、どの端末でも同じ一覧になります。": {
         "ko": "소유자로 로그인한 기기에서는 즐겨찾기와 기록을 서버에 두므로 어느 기기에서나 같은 목록이 됩니다.",
@@ -2906,6 +2906,11 @@ TEXTS = {
         "ko": "ssid는 로그인 상태 그 자체입니다. 이 서버에만 저장하며 화면에 표시하지 않습니다. Riot에서 비밀번호를 바꾸거나 로그아웃하면 무효가 되니 그때는 다시 붙여 넣으세요. 로그인 후의 주소(playvalorant.com/opt_in#access_token=…)로도 1시간 동안 쓸 수 있습니다.",
         "en-GB": "The ssid is your sign-in itself. It is stored on this server only and never shown. Changing your Riot password or logging out ends it; paste a new one then. The address you land on after logging in (playvalorant.com/opt_in#access_token=…) also works, for one hour.",
         "zh-TW": "ssid 等同於你的登入狀態，只儲存在此伺服器，不會顯示在畫面上。在 Riot 變更密碼或登出後會失效，屆時請重新貼上。登入後的網址（playvalorant.com/opt_in#access_token=…）也能使用，但只有 1 小時。",
+    },
+    "ssid はサインイン状態そのものです。この PC にのみ保存し、画面には表示しません。Riot でパスワード変更やサインアウトをすると無効になるので、その場合は貼り直してください。サインイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。": {
+        "ko": "ssid는 로그인 상태 그 자체입니다. 이 PC에만 저장하며 화면에 표시하지 않습니다. Riot에서 비밀번호를 바꾸거나 로그아웃하면 무효가 되니 그때는 다시 붙여 넣으세요. 로그인 후의 주소(playvalorant.com/opt_in#access_token=…)로도 1시간 동안 쓸 수 있습니다.",
+        "en-GB": "The ssid is your sign-in itself. It is stored on this PC only and never shown. Changing your Riot password or logging out ends it; paste a new one then. The address you land on after logging in (playvalorant.com/opt_in#access_token=…) also works, for one hour.",
+        "zh-TW": "ssid 等同於你的登入狀態，只儲存在這台電腦，不會顯示在畫面上。在 Riot 變更密碼或登出後會失效，屆時請重新貼上。登入後的網址（playvalorant.com/opt_in#access_token=…）也能使用，但只有 1 小時。",
     },
     "API キーを削除しました。": {
         "ko": "API 키를 삭제했습니다.",
@@ -4307,10 +4312,10 @@ TEXTS = {
         "zh-TW": "根據低於同場玩家的數據，以及較難取勝的情況。",
     },
     "目標": {"ko": "목표", "en-GB": "Goals", "en-GB:1": "Goal", "zh-TW": "目標"},
-    "目標はこのブラウザーに保存されます。このサイトのアカウントにログインしていれば、ほかの端末でも同じ目標が出ます。": {
-        "ko": "목표는 이 브라우저에 저장됩니다. 이 사이트의 계정에 로그인하면 다른 기기에서도 같은 목표가 나옵니다.",
-        "en-GB": "Goals are saved in this browser. Sign in to an account on this site and your other devices show them too.",
-        "zh-TW": "目標會儲存在這個瀏覽器中。登入本站帳號後，其他裝置也會顯示相同的目標。",
+    "目標はこの端末に保存されます。このサイトのアカウントにログインしていれば、ほかの端末でも同じ目標が出ます。": {
+        "ko": "목표는 이 기기에 저장됩니다. 이 사이트의 계정에 로그인하면 다른 기기에서도 같은 목표가 나옵니다.",
+        "en-GB": "Goals are saved on this device. Sign in to an account on this site and your other devices show them too.",
+        "zh-TW": "目標會儲存在這台裝置。登入本站帳號後，其他裝置也會顯示相同的目標。",
     },
     "数値": {"ko": "수치", "en-GB": "Stat", "zh-TW": "數據"},
     "追加": {"ko": "추가", "en-GB": "Add", "zh-TW": "新增"},
@@ -4520,10 +4525,10 @@ TEXTS = {
     "試合の流れ": {"ko": "경기 흐름", "en-GB": "How the match went", "zh-TW": "對戰走勢"},
     "いまの値を保存": {"ko": "현재 값 저장", "en-GB": "Save these values", "zh-TW": "儲存目前的值"},
     "保存した設定": {"ko": "저장한 설정", "en-GB": "Saved settings", "zh-TW": "已儲存的設定"},
-    "入力した値に名前を付けて、このブラウザーに保存できます（最大 10 件）。": {
-        "ko": "입력한 값에 이름을 붙여 이 브라우저에 저장할 수 있습니다(최대 10개).",
-        "en-GB": "Name the values you entered and save them in this browser (up to 10).",
-        "zh-TW": "可以為輸入的值取名，儲存在這個瀏覽器中（最多 10 筆）。",
+    "入力した値に名前を付けて、この端末に保存できます（最大 10 件）。": {
+        "ko": "입력한 값에 이름을 붙여 이 기기에 저장할 수 있습니다(최대 10개).",
+        "en-GB": "Name the values you entered and save them on this device (up to 10).",
+        "zh-TW": "可以為輸入的值取名，儲存在這台裝置（最多 10 筆）。",
     },
     "振り向き cm（感度の代わり・任意）": {
         "ko": "360° 회전 거리 cm(감도 대신·선택)",
@@ -4611,10 +4616,10 @@ TEXTS = {
         "en-GB": "You haven't shared any yet. Show a code on the Crosshair page and select “Share to gallery”.",
         "zh-TW": "你還沒有分享。在準星頁面顯示代碼後按「分享到藝廊」即可加入。",
     },
-    "載せた物は、このブラウザーから消せます。アカウントにログインすると、どの端末からでも消せます。": {
-        "ko": "올린 것은 이 브라우저에서 지울 수 있습니다. 계정에 로그인하면 어느 기기에서나 지울 수 있습니다.",
-        "en-GB": "You can remove what you shared from this browser. Sign in to an account to do it from any device.",
-        "zh-TW": "你分享的準星可以在這個瀏覽器移除。登入帳號後，在任何裝置上都能移除。",
+    "載せた物は、この端末から消せます。アカウントにログインすると、どの端末からでも消せます。": {
+        "ko": "올린 것은 이 기기에서 지울 수 있습니다. 계정에 로그인하면 어느 기기에서나 지울 수 있습니다.",
+        "en-GB": "You can remove what you shared from this device. Sign in to an account to do it from any device.",
+        "zh-TW": "你分享的準星可以在這台裝置移除。登入帳號後，在任何裝置上都能移除。",
     },
     "アカウントが無くても、このサイトはそのまま使えます。": {
         "ko": "계정이 없어도 이 사이트를 그대로 쓸 수 있습니다.",
@@ -4860,9 +4865,9 @@ TEXTS = {
     # 診断（survey.html）
     "自分のアカウント": {"ko": "내 계정", "en-GB": "Your account", "zh-TW": "自己的帳號"},
     "使わない": {"ko": "사용 안 함", "en-GB": "Don't use one", "zh-TW": "不使用"},
-    "選ぶと、直近の試合の数字も合わせて弱いところを決めます。数字はこのブラウザに残っているものだけを使います。": {
-        "ko": "고르면 최근 경기 수치도 함께 보고 약한 부분을 정합니다. 이 브라우저에 남아 있는 수치만 씁니다.",
-        "en-GB": "Pick one and your recent match numbers count towards your weak spots too. Only numbers already kept in this browser are used.",
-        "zh-TW": "選擇後，也會參考最近幾場的數據來判斷弱點。只使用留在這個瀏覽器中的數據。",
+    "選ぶと、直近の試合の数字も合わせて弱いところを決めます。数字はこの端末に残っているものだけを使います。": {
+        "ko": "고르면 최근 경기 수치도 함께 보고 약한 부분을 정합니다. 이 기기에 남아 있는 수치만 씁니다.",
+        "en-GB": "Pick one and your recent match numbers count towards your weak spots too. Only numbers already kept on this device are used.",
+        "zh-TW": "選擇後，也會參考最近幾場的數據來判斷弱點。只使用留在這台裝置的數據。",
     },
 }

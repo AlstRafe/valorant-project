@@ -30,5 +30,5 @@
 {% if page < pages %}<a class="button quiet" href="{{ url_for('crosshair_gallery', order=order if order != 'top' else None, page=page + 1) }}" rel="next">{{ t('次へ') }} →</a>{% endif %}
 </nav>{% endif %}
 {% endif %}
-{% if own and not signed and account_url %}<p class="note">{{ t('載せた物は、このブラウザーから消せます。アカウントにログインすると、どの端末からでも消せます。') }} <a href="{{ account_url }}">{{ t('アカウント') }}</a></p>{% endif %}
+{% if own and not signed and account_url %}<p class="note">{{ t('載せた物は、この端末から消せます。アカウントにログインすると、どの端末からでも消せます。') }} <a href="{{ account_url }}">{{ t('アカウント') }}</a></p>{% endif %}
 {% endblock %}

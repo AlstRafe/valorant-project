@@ -32,13 +32,14 @@
 <a class="skip" href="#main">{{ t('本文へスキップ') }}</a>
 <header class="top">
 <div class="bar">
-{#- サイト一覧（Home Page のポータル）へ: どのページでもヘッダーの左端に。PC アプリ（home が無い）には無い #}
-{% if home %}<a class="home-link" href="{{ home }}" title="{{ t('サイト一覧へ戻る') }}" aria-label="{{ t('サイト一覧へ戻る') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg><span>{{ t('サイト一覧') }}</span></a>{% endif %}
+{#- サイト一覧（Home Page のポータル）へ: どのページでもヘッダーの左端に。PC アプリには無い（home が無いか、
+    Hangar のバー（bar）がサイトを切り替える） #}
+{% if home and not bar %}<a class="home-link" href="{{ home }}" title="{{ t('サイト一覧へ戻る') }}" aria-label="{{ t('サイト一覧へ戻る') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5"/></svg><span>{{ t('サイト一覧') }}</span></a>{% endif %}
 <a class="brand" href="{{ url_for('top') }}"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 6h6l6 13 6-13h6L19 27h-6z"/></svg><span>{{ site_name }}</span></a>
 <nav class="tabs" aria-label="{{ t('メニュー') }}">
 {% set here = request.endpoint %}
 {#- スマホ: サイト一覧へは下のタブバーの最初のタブから（ヘッダーの .home-link はスマホでは隠す。home-page docs/CONVENTIONS.md） #}
-{% if home %}<a class="home-tab" href="{{ home }}" title="{{ t('サイト一覧へ戻る') }}" aria-label="{{ t('サイト一覧へ戻る') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5"/></svg><span>{{ t('サイト一覧') }}</span></a>
+{% if home and not bar %}<a class="home-tab" href="{{ home }}" title="{{ t('サイト一覧へ戻る') }}" aria-label="{{ t('サイト一覧へ戻る') }}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 5.5 4.5 12l6.5 6.5"/></svg><span>{{ t('サイト一覧') }}</span></a>
 {% endif %}{#- PC アプリ: トップページは持ち主のホーム（app_home.html） #}<a href="{{ url_for('top') }}"{% if desktop %} title="{{ t('ホーム') }} (Ctrl+1)"{% endif %}{% if here in ('top', 'search', 'player', 'match', 'seasons_page') %} aria-current="page"{% endif %}>{% if desktop %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20h-5.5v-5.5h-5V20H4z"/></svg><span>{{ t('ホーム') }}</span>{% else %}<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg><span>{{ t('検索') }}</span>{% endif %}</a>
 {% if owner %}<a href="{{ url_for('live') }}"{% if desktop %} title="{{ t('ライブ') }}"{% endif %} class="live-tab" data-live-state="{{ url_for('live_state') }}"{% if desktop %} data-live-push="{{ url_for('live_next') }}" data-push-version="{{ push_version }}"{% endif %}{% if here in ('live', 'progress', 'friends') %} aria-current="page"{% endif %} data-live-said="{{ t('エージェント選択が始まりました') }}|{{ t('ライブで選ぶ') }}|{{ t('閉じる') }}|{{ t('ライブ（{state}）') }}|{{ t('試合が見つかりました') }}"><span class="live-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2.2"/><path d="M8.2 8.2a5.4 5.4 0 0 0 0 7.6M15.8 8.2a5.4 5.4 0 0 1 0 7.6M5.3 5.3a9.5 9.5 0 0 0 0 13.4M18.7 5.3a9.5 9.5 0 0 1 0 13.4"/></svg><i class="live-dot" aria-hidden="true"></i></span><span>{{ t('ライブ') }}</span></a>
 {% endif %}<a href="{{ url_for('leaderboard') }}"{% if desktop %} title="{{ t('ランキング') }}"{% endif %}{% if here in ('leaderboard',) %} aria-current="page"{% endif %}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v4a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg><span>{{ t('ランキング') }}</span></a>
@@ -67,7 +68,7 @@
 <a class="to-top" href="#main" title="{{ t('ページの先頭へ') }}" aria-label="{{ t('ページの先頭へ') }}" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M5.5 11.5 12 5l6.5 6.5"/></svg></a>
 <footer class="foot">
 <p class="foot-links"><a class="help-link" href="{{ url_for('help_page') }}">{{ t('ヘルプ') }}</a> <a class="help-link" href="{{ url_for('survey_page') }}">{{ t('プレイスタイル診断') }}</a> <a class="help-link" href="{{ url_for('changes_page') }}">{{ t('リリースノート') }}</a></p>
-{% if home %}<p><a class="back" href="{{ home }}">← {{ t('サイト一覧へ戻る') }}</a></p>{% endif %}
+{% if home and not bar %}<p><a class="back" href="{{ home }}">← {{ t('サイト一覧へ戻る') }}</a></p>{% endif %}
 <p class="legal">{{ t('VAL Tracker は Riot Games の承認を受けたものではなく、Riot Games や VALORANT の制作・運営に関わる人の見解を示すものではありません。VALORANT と Riot Games は Riot Games, Inc. の商標または登録商標です。') }}</p>
 <p class="legal">{{ t('データ提供: Riot Games 公式サイト、HenrikDev API、valorant-api.com') }}</p>
 </footer>
