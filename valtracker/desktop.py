@@ -745,12 +745,16 @@ def open_window(page: str, mini: bool = False) -> bool:
     try:
         import webview
 
-        size = MINI_SIZE if mini else (1100, 760)
+        place = {"width": MINI_SIZE[0], "height": MINI_SIZE[1]} if mini else {"width": 1100, "height": 760}
+        screens = _screens(webview)
+        if screens and not mini:
+            place = fitted(**place, screen=screens[0])
+            step = 32 * (1 + len(OTHERS) % 5)  # 前のウィンドウにぴったり重ねない
+            place = {**place, "x": max(screens[0][0], place["x"] - step), "y": max(screens[0][1], place["y"] - step)}
         made = webview.create_window(
             f"{NAME} mini" if mini else NAME,
             BASE[0] + page,
-            width=size[0],
-            height=size[1],
+            **place,
             min_size=(260, 180) if mini else SMALLEST,
             on_top=mini,
             background_color="#f1eee6" if light_windows() else "#0e1722",
@@ -851,9 +855,26 @@ def look_for_updates(app, stop: threading.Event, read=_latest, notes=None) -> No
 PLACE = "window.json"
 
 
+def fitted(width: int, height: int, screen: tuple[int, int, int, int]) -> dict:
+    """``screen``（x, y, 幅, 高さ）の真ん中に、画面より大きくせずに（小さい画面や拡大表示: 1366 x 768、
+    1920 x 1080 で 150 %）置いた create_window の大きさと位置。下にタスクバーの場所を空ける。
+    位置をいつも言うのは、pywebview の「真ん中に開く」が効かず（枠ができた後に頼むので）、Windows が左上から
+    ずらした所に開くため: 小さい画面では右端のボタン（設定）と下のタブが画面の外に出ていた。"""
+    left, top, wide, high = screen
+    width = max(SMALLEST[0], min(width, wide))
+    height = max(SMALLEST[1], min(height, high - TASKBAR))
+    return {
+        "width": width,
+        "height": height,
+        "x": left + max(0, (wide - width) // 2),
+        "y": top + max(0, (high - TASKBAR - height) // 2),
+    }
+
+
 def placed(folder: Path, screens: list[tuple[int, int, int, int]]) -> dict:
     """前に閉じた場所からの create_window の大きさと位置: 大きさ（最小以上、画面以下）、
-    位置は左上が今の ``screens``（x, y, 幅, 高さ）のどれかにあるときだけ、最大化していたか。"""
+    位置は左上が今の ``screens``（x, y, 幅, 高さ）のどれかにあるときだけ（無ければメイン画面の真ん中）、
+    最大化していたか。"""
     try:
         saved = json.loads((folder / PLACE).read_text(encoding="utf-8"))
     except OSError, ValueError:
@@ -871,19 +892,21 @@ def placed(folder: Path, screens: list[tuple[int, int, int, int]]) -> dict:
         "maximized": saved.get("maximized") is True,
     }
     x, y = number("x", -20000, 20000, None), number("y", -20000, 20000, None)
-    screen = screens[0] if screens else None  # メイン画面（位置の無いウィンドウはここに開く）
-    if x is not None and y is not None:
-        # タイトルバーの左端は画面の上にないといけない（その後外した画面なら真ん中に開く）
-        for left, top, wide, high in screens:
-            if left <= x + 40 < left + wide and top <= y + 10 < top + high:
-                found |= {"x": x, "y": y}
-                screen = (left, top, wide, high)
-                break
-    if screen:
-        # 画面より大きくしない（小さい画面や拡大表示: 1366 x 768、1920 x 1080 で 150 %）。下にタスクバーの場所を空ける
-        found["width"] = max(SMALLEST[0], min(found["width"], screen[2]))
-        found["height"] = max(SMALLEST[1], min(found["height"], screen[3] - TASKBAR))
-    return found
+
+    def on(x, y):
+        """その点のある画面。"""
+        return next((one for one in screens if one[0] <= x < one[0] + one[2] and one[1] <= y < one[1] + one[3]), None)
+
+    # タイトルバーの左端は画面の上にないといけない（その後外した画面なら真ん中に開く）
+    screen = on(x + 40, y + 10) if x is not None and y is not None else None
+    if screen is None:  # メイン画面
+        return found | fitted(found["width"], found["height"], screens[0]) if screens else found
+    middle = fitted(found["width"], found["height"], screen)
+    found |= {"width": middle["width"], "height": middle["height"]}
+    if on(x + found["width"] - 16, y + 10) is None:  # 右端のボタンが画面の外（画面が小さくなった）: 入る所まで寄せる
+        x = max(screen[0], screen[0] + screen[2] - found["width"])
+    y = max(screen[1], min(y, screen[1] + screen[3] - TASKBAR - found["height"]))
+    return found | {"x": x, "y": y}
 
 
 def left(form) -> dict | None:

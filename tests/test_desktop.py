@@ -879,7 +879,22 @@ class PlaceTest(unittest.TestCase):
         (self.folder / desktop.PLACE).write_text(json.dumps(values), encoding="utf-8")
 
     def test_first_start(self):
-        self.assertEqual(desktop.placed(self.folder, self.SCREENS), {"width": 1180, "height": 860, "maximized": False})
+        """In the middle of the main screen, above the taskbar, said as numbers: pywebview's own middle does not work, and
+        Windows' own place put the right edge (the settings) outside a small screen."""
+        middle = {"x": 370, "y": 86, "width": 1180, "height": 860, "maximized": False}
+        self.assertEqual(desktop.placed(self.folder, self.SCREENS), middle)
+
+    def test_the_whole_window_is_on_the_screen(self):
+        small = (0, 0, 1366, 768)
+        for saved in ({}, {"x": 700, "y": 500, "width": 1180, "height": 700}, {"x": 40, "y": 700}):
+            self.save(**saved)
+            found = desktop.placed(self.folder, [small])
+            self.assertTrue(0 <= found["x"] <= 1366 - found["width"], found)
+            self.assertTrue(0 <= found["y"] <= 768 - desktop.TASKBAR - found["height"], found)
+        self.save(x=1700, y=40, width=1000, height=800)  # 2 つの画面にまたがっていた: そのまま
+        self.assertEqual(desktop.placed(self.folder, self.SCREENS)["x"], 1700)
+        self.save(x=-8, y=0, width=976, height=1040)  # 画面の左半分に付けた（枠は 8 px 外）: そのまま
+        self.assertEqual(desktop.placed(self.folder, self.SCREENS)["x"], -8)
 
     def test_where_it_was_left(self):
         self.save(x=2100, y=40, width=1400, height=1000, maximized=False)
@@ -890,26 +905,28 @@ class PlaceTest(unittest.TestCase):
 
     def test_never_larger_than_its_screen(self):
         small = [(0, 0, 1366, 768)]
-        self.assertEqual(desktop.placed(self.folder, small), {"width": 1180, "height": 720, "maximized": False})
+        middle = {"x": 93, "y": 0, "width": 1180, "height": 720, "maximized": False}
+        self.assertEqual(desktop.placed(self.folder, small), middle)
         enlarged = [(0, 0, 1280, 720)]  # 1920 x 1080、150 %
-        self.assertEqual(desktop.placed(self.folder, enlarged), {"width": 1180, "height": 672, "maximized": False})
+        middle = {"x": 50, "y": 0, "width": 1180, "height": 672, "maximized": False}
+        self.assertEqual(desktop.placed(self.folder, enlarged), middle)
         # 2 つ目の画面に大きく残していたが、今日はその画面が小さい
         self.save(x=1940, y=20, width=2400, height=1300, maximized=False)
         found = desktop.placed(self.folder, [(0, 0, 1920, 1080), (1920, 0, 1600, 900)])
-        self.assertEqual(found, {"x": 1940, "y": 20, "width": 1600, "height": 852, "maximized": False})
+        self.assertEqual(found, {"x": 1920, "y": 0, "width": 1600, "height": 852, "maximized": False})
         tiny = [(0, 0, 320, 480)]
         self.assertEqual(desktop.placed(self.folder, tiny)["width"], desktop.SMALLEST[0], "never under the smallest")
 
     def test_a_screen_unplugged_since(self):
         self.save(x=5000, y=40, width=1400, height=1000, maximized=True)
         found = desktop.placed(self.folder, self.SCREENS)
-        self.assertNotIn("x", found)
-        self.assertEqual((found["width"], found["maximized"]), (1400, True))
+        self.assertEqual((found["x"], found["width"], found["maximized"]), (260, 1400, True), "in the middle")
         self.assertNotIn("x", desktop.placed(self.folder, []), "the screens not known: in the middle")
 
     def test_nonsense_is_ignored(self):
         self.save(x="a", y=None, width=50, height=99999, maximized="yes")
-        self.assertEqual(desktop.placed(self.folder, self.SCREENS), {"width": 1180, "height": 860, "maximized": False})
+        middle = {"x": 370, "y": 86, "width": 1180, "height": 860, "maximized": False}
+        self.assertEqual(desktop.placed(self.folder, self.SCREENS), middle)
         (self.folder / desktop.PLACE).write_text("[1, 2", encoding="utf-8")
         self.assertEqual(desktop.placed(self.folder, self.SCREENS)["width"], 1180)
 
