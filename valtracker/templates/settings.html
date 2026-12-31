@@ -89,7 +89,7 @@
 <input id="riot-ssid" name="riot" type="password" autocomplete="off" spellcheck="false" maxlength="8000">
 <div class="row"><button type="submit" name="do" value="riot">{{ t('連携') }}</button></div>
 </form>
-<details class="more"><summary>{{ t('ssid について') }}</summary><p>{{ t('ssid はサインイン状態そのものです。このサーバーにのみ保存し、画面には表示しません。Riot でパスワード変更やサインアウトをすると無効になるので、その場合は貼り直してください。サインイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。') }}</p></details>
+<details class="more"><summary>{{ t('ssid について') }}</summary><p>{% if desktop %}{{ t('ssid はサインイン状態そのものです。この PC にのみ保存し、画面には表示しません。Riot でパスワード変更やサインアウトをすると無効になるので、その場合は貼り直してください。サインイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。') }}{% else %}{{ t('ssid はサインイン状態そのものです。このサーバーにのみ保存し、画面には表示しません。Riot でパスワード変更やサインアウトをすると無効になるので、その場合は貼り直してください。サインイン後の URL（playvalorant.com/opt_in#access_token=…）でも 1 時間だけ使えます。') }}{% endif %}</p></details>
 {% if desktop or accounts %}</details>{% endif %}
 </section>
 {% endblock %}
